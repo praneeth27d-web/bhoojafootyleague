@@ -202,9 +202,9 @@ export type StandingRow = {
   points: number;
 };
 
-export function computeStandings(matches: Match[]): StandingRow[] {
+export function computeStandings(matches: Match[], eligibleTeams: Team[] = teams): StandingRow[] {
   const base = new Map(
-    teams.map((t) => [t.slug, { team: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 }]),
+    eligibleTeams.map((t) => [t.slug, { team: t, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 }]),
   );
 
   for (const m of matches.filter((m) => m.status === "completed")) {

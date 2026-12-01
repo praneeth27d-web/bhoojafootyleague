@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSeason } from "@/components/season-context";
 import { calculatePlayerStatistics } from "@/lib/player-statistics";
 import { rosterForSeason, type SeasonRoster } from "@/lib/transfer-deals";
+import { useClubs } from "@/lib/club-data";
 import {
   computeStandings,
   slugify,
@@ -16,6 +17,7 @@ import {
 export const leagueQueryKey = ["league"] as const;
 
 type RawPlayer = {
+  introduced_season?: number;
   id: string;
   slug: string;
   name: string;
@@ -132,6 +134,7 @@ const liveListeners = new Set<() => void>();
 export function useLeague(scope: "season" | "all" = "season") {
   const queryClient = useQueryClient();
   const { season } = useSeason();
+  const { teams, allClubs, loading: clubsLoading } = useClubs();
   const { data, isLoading, isFetching } = useQuery({
     queryKey: leagueQueryKey,
     queryFn: fetchLeague,
@@ -246,7 +249,7 @@ export function useLeague(scope: "season" | "all" = "season") {
     // Player stats only count the matches in scope.
     const statData = { ...raw, matches: raw.matches.filter((m) => effectiveScope === "all" || m.season === seasonNumber) };
 
-    const players: Player[] = raw.players.map((p) => ({
+    const players: Player[] = raw.players.filter((p) => (effectiveScope === "all" || (p.introduced_season ?? 1) <= seasonNumber)).map((p) => ({
       id: p.id,
       slug: p.slug,
       name: p.name,
@@ -294,15 +297,17 @@ export function useLeague(scope: "season" | "all" = "season") {
     const knockouts = matches.filter((m) => !!m.round);
 
     return {
-      loading: isLoading,
+      loading: isLoading || clubsLoading,
       refreshing: isFetching,
       season: seasonNumber,
+      teams,
+      allClubs,
       players,
       matches: leagueMatches,
       allMatches,
       knockouts,
       transfers,
-      standings: computeStandings(leagueMatches),
+      standings: computeStandings(leagueMatches, teams),
       matchdays: [...new Set(leagueMatches.map((m) => m.matchday))].sort((a, b) => a - b),
       completedMatches: leagueMatches.filter((m) => m.status === "completed"),
       upcomingMatches: leagueMatches.filter((m) => m.status === "upcoming"),
@@ -338,7 +343,7 @@ export function useLeague(scope: "season" | "all" = "season") {
             ],
           })),
     };
-  }, [raw, isLoading, isFetching, scope, season]);
+  }, [raw, isLoading, isFetching, scope, season, teams, allClubs, clubsLoading]);
 }
 
 /** Raw league snapshot for pages that compute their own scoped statistics. Shares the league query cache. */

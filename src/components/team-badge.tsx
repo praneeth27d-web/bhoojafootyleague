@@ -5,7 +5,7 @@ import arsenal from "@/assets/arsenal.png.asset.json";
 import manCity from "@/assets/man-city.png.asset.json";
 import { useSeason } from "@/components/season-context";
 import { season1Name } from "@/lib/season1";
-import { teamName } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
 import { cn } from "@/lib/utils";
 
 const crests: Record<string, string> = {
@@ -23,13 +23,15 @@ const season1Crests: Record<string, string> = {
 /** Team name for the currently selected season (Season 1 rebrands apply). */
 export function useTeamName(slug: string) {
   const { season } = useSeason();
+  const { teamName } = useClubs();
   return (season === "1" ? season1Name(slug) : undefined) ?? teamName(slug);
 }
 
 export function TeamCrest({ slug, className }: { slug: string; className?: string | undefined }) {
   const { season } = useSeason();
+  const { allClubs } = useClubs();
   const name = useTeamName(slug);
-  const src = (season === "1" ? season1Crests[slug] : undefined) ?? crests[slug];
+  const src = (season === "1" ? season1Crests[slug] : undefined) ?? crests[slug] ?? allClubs.find((club) => club.slug === slug)?.crestUrl;
   if (!src) return <span className="font-semibold">{name}</span>;
   return (
     <img

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Add New club with crest upload and Season 3+ eligibility across admin and public club views.
+- [ ] Apply top-four playoffs and bottom-two elimination from Season 3; preserve earlier seasons and verify rules.
+
 - [x] Show knockout matches in Fixtures & Results and club fixtures with round labels; verify filters and preserve league-only standings.
 
 - [x] Add a Timeline tab beside Lineup only for completed live-tracked matches, using stored event times and verifying eligibility and event ordering.

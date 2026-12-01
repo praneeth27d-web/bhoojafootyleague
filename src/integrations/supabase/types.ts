@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      clubs: {
+        Row: {
+          created_at: string
+          crest_path: string | null
+          first_season: number
+          name: string
+          short: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          crest_path?: string | null
+          first_season?: number
+          name: string
+          short: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          crest_path?: string | null
+          first_season?: number
+          name?: string
+          short?: string
+          slug?: string
+        }
+        Relationships: []
+      }
       match_cards: {
         Row: {
           card_type: string
@@ -287,6 +314,7 @@ export type Database = {
           contact_preference: string | null
           created_at: string
           id: string
+          introduced_season: number
           jersey_number: number | null
           loan_from_slug: string | null
           loan_until: string | null
@@ -306,6 +334,7 @@ export type Database = {
           contact_preference?: string | null
           created_at?: string
           id?: string
+          introduced_season?: number
           jersey_number?: number | null
           loan_from_slug?: string | null
           loan_until?: string | null
@@ -325,6 +354,7 @@ export type Database = {
           contact_preference?: string | null
           created_at?: string
           id?: string
+          introduced_season?: number
           jersey_number?: number | null
           loan_from_slug?: string | null
           loan_until?: string | null
@@ -501,6 +531,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      club_eligible: {
+        Args: { p_season: number; p_slug: string }
+        Returns: boolean
+      }
       end_loan: {
         Args: { p_happened_on?: string; p_player_id: string; p_season: number }
         Returns: string
