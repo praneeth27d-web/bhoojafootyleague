@@ -106,7 +106,7 @@ function MatchDetail() {
 
         {completed ? (
           <>
-            <Card title={showTimeline ? undefined : "Lineup"}>
+            <Card {...(showTimeline ? {} : { title: "Lineup" })}>
               {showTimeline && <div role="tablist" aria-label="Match views" className="flex gap-1 border-b border-border px-4 pt-2">
                 <Button type="button" role="tab" id="match-lineup-tab" aria-controls="match-events-panel" aria-selected={view !== "timeline"} onClick={() => setView("lineup")} variant="ghost" className={view !== "timeline" ? "rounded-none border-b-2 border-primary text-foreground" : "rounded-none border-b-2 border-transparent text-muted-foreground"}>Lineup</Button>
                 <Button type="button" role="tab" id="match-timeline-tab" aria-controls="match-events-panel" aria-selected={view === "timeline"} onClick={() => setView("timeline")} variant="ghost" className={view === "timeline" ? "rounded-none border-b-2 border-primary text-foreground" : "rounded-none border-b-2 border-transparent text-muted-foreground"}>Timeline</Button>

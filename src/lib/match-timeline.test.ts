@@ -31,5 +31,5 @@ test("own goals appear on the benefiting side and do not display assists", () =>
 test("timeline retains replacement events and second-yellow dismissals", () => {
   const events = matchTimeline(match);
   assert.equal(events.some((event) => event.playerId === "p1" && event.kind === "own_goal"), true);
-  assert.equal(events[0].kind, "second_yellow_red");
+  assert.equal(events[0]?.kind, "second_yellow_red");
 });

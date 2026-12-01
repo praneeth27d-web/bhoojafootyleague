@@ -3,6 +3,7 @@ import { AppShell, Card } from "@/components/app-shell";
 import { MatchRows } from "@/components/league-tables";
 import { teams } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { filterFixtures } from "@/lib/match-fixtures";
 
 type Search = {
   team?: string | undefined;
@@ -31,6 +32,8 @@ export const Route = createFileRoute("/fixtures-results")({
         property: "og:description",
         content: "Completed results and upcoming fixtures for the BFL.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: FixturesResults,
@@ -42,20 +45,15 @@ const selectClass =
 function FixturesResults() {
   const { team, status, matchday } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { matches, matchdays } = useLeague();
+  const { matches, knockouts, matchdays } = useLeague();
 
-  const filtered = matches.filter(
-    (m) =>
-      (!team || m.homeSlug === team || m.awaySlug === team) &&
-      (!status || status === "all" || m.status === status) &&
-      (!matchday || m.matchday === matchday),
-  );
+  const filtered = filterFixtures([...matches, ...knockouts], { team, status, matchday });
 
   const update = (patch: Partial<Search>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
 
   return (
-    <AppShell title="Fixtures & Results" subtitle="Single round-robin · 10 matches">
+    <AppShell title="Fixtures & Results">
       <Card title="Filters" className="mb-5">
         <div className="flex flex-wrap gap-3 px-4 py-4">
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">

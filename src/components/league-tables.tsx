@@ -118,7 +118,7 @@ export function MatchRows({ matches, resultTeamSlug }: { matches: Match[]; resul
             params={{ matchId: m.id }}
             className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 transition-colors hover:bg-accent active:bg-accent/70"
           >
-            <span className="num w-12 shrink-0 text-xs text-muted-foreground">MD{m.matchday}</span>
+            <span className="num w-12 shrink-0 break-words text-xs text-muted-foreground">{m.round || `MD${m.matchday}`}</span>
             {m.status === "live" ? (
               <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
                 <TeamBadge slug={m.homeSlug} nameFirst className="min-w-0 justify-end" />
