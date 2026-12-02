@@ -13,7 +13,7 @@ async function fetchClubs(): Promise<Club[]> {
   const paths = data.flatMap((club) => club.crest_path ? [club.crest_path] : []);
   const signed = paths.length ? await supabase.storage.from("club-crests").createSignedUrls(paths, 3600) : null;
   const urls = new Map((signed?.data ?? []).map((image) => [image.path, image.signedUrl]));
-  return data.map((club) => ({ slug: club.slug, name: club.name, short: club.short, firstSeason: club.first_season, crestPath: club.crest_path, crestUrl: club.crest_path ? urls.get(club.crest_path) : undefined }));
+  return data.map((club) => ({ slug: club.slug, name: club.name, short: club.short, firstSeason: club.first_season, crestPath: club.crest_path, crestUrl: club.crest_path ? urls.get(club.crest_path) ?? undefined : undefined }));
 }
 
 export function useClubs(selectedSeason?: number | "all") {

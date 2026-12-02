@@ -3,6 +3,7 @@ import juventus from "@/assets/juventus.png.asset.json";
 import chelsea from "@/assets/chelsea.png.asset.json";
 import arsenal from "@/assets/arsenal.png.asset.json";
 import manCity from "@/assets/man-city.png.asset.json";
+import barcelona from "@/assets/barcelona.png.asset.json";
 import { useSeason } from "@/components/season-context";
 import { season1Name } from "@/lib/season1";
 import { useClubs } from "@/lib/club-data";
@@ -14,6 +15,7 @@ const crests: Record<string, string> = {
   juventus: juventus.url,
   chelsea: chelsea.url,
   arsenal: arsenal.url,
+  barcelona: barcelona.url,
 };
 
 const season1Crests: Record<string, string> = {
