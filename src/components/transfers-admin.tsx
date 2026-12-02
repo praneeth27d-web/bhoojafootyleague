@@ -4,7 +4,7 @@ import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { TransferRows } from "@/components/transfer-rows";
 import { supabase } from "@/integrations/supabase/client";
-import { teams, teamName } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
 import { validateTransferDeal, validateLoan, type DealType } from "@/lib/transfer-deals";
 
@@ -12,6 +12,7 @@ const inputClass = "mt-1 w-full rounded-md border border-border bg-surface px-3 
 const labelClass = "block text-xs font-semibold text-muted-foreground";
 
 export function TransfersAdmin({ league, refresh, activeSeason }: { league: ReturnType<typeof useLeague>; refresh: () => Promise<void>; activeSeason: number }) {
+  const { teams, teamName } = useClubs(activeSeason);
   const [dealType, setDealType] = useState<DealType | "loan">("cash");
   const [loanUntil, setLoanUntil] = useState("");
   const [playerId, setPlayerId] = useState("");

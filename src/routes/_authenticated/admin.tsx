@@ -7,11 +7,10 @@ import { AdminLineupEditor } from "@/components/admin-lineup-editor";
 import { AdminLiveMatch } from "@/components/admin-live-match";
 import { supabase } from "@/integrations/supabase/client";
 import { useSeason } from "@/components/season-context";
+import { useClubs } from "@/lib/club-data";
 import {
   isoToIstInput,
   istInputToIso,
-  teams,
-  teamName,
   slugify,
   type Match,
 } from "@/lib/league";
@@ -205,12 +204,14 @@ function MatchesAdmin({
   refresh,
   activeSeason,
 }: AdminProps & { activeSeason: number }) {
+  const { season: clubSeason } = useSeason();
+  const { teams, teamName } = useClubs(Number(clubSeason) || undefined);
   const [error, setError] = useState<string | null>(null);
   const season = activeSeason;
   const [round, setRound] = useState("");
   const [matchday, setMatchday] = useState(1);
-  const [home, setHome] = useState(teams[0]!.slug);
-  const [away, setAway] = useState(teams[1]!.slug);
+  const [home, setHome] = useState(teams[0]?.slug ?? "");
+  const [away, setAway] = useState(teams[1]?.slug ?? "");
   const [kickoff, setKickoff] = useState("");
   const [venue, setVenue] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -378,6 +379,8 @@ function MatchesAdmin({
 
 
 function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) {
+  const { season: clubSeason } = useSeason();
+  const { teams, teamName } = useClubs(Number(clubSeason) || undefined);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -701,9 +704,11 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
 }
 
 function SquadsAdmin({ league, refresh }: AdminProps) {
+  const { season: clubSeason } = useSeason();
+  const { teams, teamName } = useClubs(Number(clubSeason) || undefined);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [team, setTeam] = useState(teams[0]!.slug);
+  const [team, setTeam] = useState(teams[0]?.slug ?? "");
   const [captain, setCaptain] = useState(false);
 
   async function addPlayer(e: React.FormEvent) {
@@ -711,7 +716,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
     setError(null);
     const { error: err } = await supabase
       .from("players")
-      .insert({ name: name.trim(), slug: slugify(name), team_slug: team, captain });
+      .insert({ name: name.trim(), slug: slugify(name), team_slug: team, captain, introduced_season: Math.max(1, Number(clubSeason) || 1) });
     if (err) setError(err.message);
     else {
       setName("");
