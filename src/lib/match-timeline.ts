@@ -1,7 +1,7 @@
 import type { Match } from "./league";
 
 export function hasMatchTimeline(match: Pick<Match, "status" | "livePeriod">) {
-  return match.status === "completed" && match.livePeriod === "full_time";
+  return match.status === "live" || (match.status === "completed" && match.livePeriod === "full_time");
 }
 
 export type TimelineEvent = {

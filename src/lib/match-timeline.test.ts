@@ -6,7 +6,7 @@ import { hasMatchTimeline, matchTimeline } from "./match-timeline";
 test("timeline only appears after a live-tracked match reaches full time", () => {
   assert.equal(hasMatchTimeline({ status: "completed", livePeriod: "full_time" }), true);
   assert.equal(hasMatchTimeline({ status: "completed", livePeriod: "first" }), false);
-  assert.equal(hasMatchTimeline({ status: "live", livePeriod: "second" }), false);
+  assert.equal(hasMatchTimeline({ status: "live", livePeriod: "second" }), true);
   assert.equal(hasMatchTimeline({ status: "upcoming", livePeriod: "full_time" }), false);
 });
 

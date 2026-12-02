@@ -1,3 +1,4 @@
+import { liveScore } from "@/lib/live-match";
 import { Link } from "@tanstack/react-router";
 import { CircleDot, Flag, Goal, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,6 @@ export function MatchTimeline({ match }: { match: Match }) {
         </div>
       </li>)}
     </ol>
-    <p className="mt-4 border-t border-border pt-4 text-center text-xs font-bold uppercase text-muted-foreground">Full time · {match.homeGoals ?? 0}–{match.awayGoals ?? 0}</p>
+    <p className="mt-4 border-t border-border pt-4 text-center text-xs font-bold uppercase text-muted-foreground">{match.status === "live" ? <>Live · {liveScore(match).home}–{liveScore(match).away}</> : <>Full time · {match.homeGoals ?? 0}–{match.awayGoals ?? 0}</>}</p>
   </section>;
 }
