@@ -23,6 +23,7 @@ export type Database = {
           short: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crest_path?: string | null
@@ -50,6 +51,7 @@ export type Database = {
           minute: number | null
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           card_type: string
           created_at?: string
@@ -94,6 +96,7 @@ export type Database = {
           minute: number | null
           scorer_id: string
         }
+        ComputedFields: never
         Insert: {
           assist_id?: string | null
           created_at?: string
@@ -151,6 +154,7 @@ export type Database = {
           side: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -201,6 +205,7 @@ export type Database = {
           minute: number | null
           player_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
@@ -256,6 +261,7 @@ export type Database = {
           status: string
           venue: string | null
         }
+        ComputedFields: never
         Insert: {
           away_formation?: string
           away_goals?: number | null
@@ -329,6 +335,7 @@ export type Database = {
           vice_captain: boolean
           warnings: number | null
         }
+        ComputedFields: never
         Insert: {
           captain?: boolean
           contact_preference?: string | null
@@ -384,6 +391,7 @@ export type Database = {
           updated_at: string
           vice_captain: boolean
         }
+        ComputedFields: never
         Insert: {
           captain?: boolean
           created_at?: string
@@ -426,6 +434,7 @@ export type Database = {
           number: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -458,6 +467,7 @@ export type Database = {
           swap_player_id: string | null
           to_slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deal_type?: string
@@ -512,6 +522,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
