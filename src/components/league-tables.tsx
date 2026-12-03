@@ -8,9 +8,16 @@ import { TeamBadge } from "@/components/team-badge";
 import { cn } from "@/lib/utils";
 import { teamResult, teamResultStyles } from "@/lib/team-form";
 import { TableForm } from "@/components/table-form";
+import { useSeason } from "@/components/season-context";
+import { qualification } from "@/lib/clubs";
 
 export function StandingsTable({ highlight, compact = true }: { highlight?: string; compact?: boolean }) {
   const { standings: rows, matches, knockouts } = useLeague();
+  const { season } = useSeason();
+  const barClass = (pos: number) => {
+    const q = qualification(Number(season), pos, rows.length);
+    return q === "qualified" ? "bg-pos-top" : q === "playoffs" ? (Number(season) >= 3 ? "bg-pos-top" : "bg-pos-mid") : q === "eliminated" ? "bg-pos-low" : "bg-transparent";
+  };
   return (
     <div className="overflow-x-auto">
       <table className={cn("w-full text-sm", compact ? "min-w-[360px]" : "min-w-[760px]")}>
@@ -46,11 +53,7 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
                     aria-hidden="true"
                     className={
                       "block h-7 w-1 rounded-r-sm " +
-                      (r.pos === 1
-                        ? "bg-pos-top"
-                        : r.pos <= 3
-                          ? "bg-pos-mid"
-                          : "bg-pos-low")
+                      barClass(r.pos)
                     }
                   />
                   <span className="num text-muted-foreground">{r.pos}</span>

@@ -5,6 +5,7 @@ import { useSeason } from "@/components/season-context";
 import { PositionLegend, Season1Knockouts, Season1Table } from "@/components/season1-views";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { QualificationLegend } from "@/components/qualification-legend";
 import { TeamForm } from "@/components/team-form";
 import { getTeam } from "@/lib/league";
 
@@ -38,5 +39,5 @@ function TeamTable() {
     );
   }
 
-  return <><TeamForm teamSlug={teamSlug} />{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card></>;
+  return <><TeamForm teamSlug={teamSlug} />{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card><QualificationLegend /></>;
 }

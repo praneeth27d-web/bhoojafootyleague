@@ -146,7 +146,9 @@ export const slugify = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-export const getTeam = (slug: string) => teams.find((t) => t.slug === slug);
+// Clubs that joined from Season 3 onwards; kept out of `teams` so earlier seasons stay unchanged.
+export const laterTeams: Team[] = [{ slug: "barcelona", name: "Barcelona", short: "BAR" }];
+export const getTeam = (slug: string) => [...teams, ...laterTeams].find((t) => t.slug === slug);
 export const teamName = (slug: string) => getTeam(slug)?.name ?? slug;
 
 const IST_TIME_ZONE = "Asia/Kolkata";
