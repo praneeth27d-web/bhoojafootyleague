@@ -6,7 +6,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Bank-statement ledger for one club. Balances start at 0; income is league grants and fees received. */
 export function buildLedger(slug: string, transfers: FinanceTransfer[], grants: FundGrant[]): LedgerRow[] {
-  const entries: Omit<LedgerRow, "balance">[] & { sort: string }[] = [];
+  const entries: (Omit<LedgerRow, "balance"> & { sort: string })[] = [];
   for (const g of grants) {
     if (g.club_slug !== slug) continue;
     entries.push({ id: g.id, date: g.granted_on, counterparty: null, label: g.note || "League Distribution", expense: 0, income: Number(g.amount_cr), sort: g.granted_on + g.created_at });
