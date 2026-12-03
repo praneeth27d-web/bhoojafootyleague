@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      club_fund_grants: {
+        Row: {
+          amount_cr: number
+          club_slug: string
+          created_at: string
+          granted_on: string
+          id: string
+          note: string | null
+          season: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cr: number
+          club_slug: string
+          created_at?: string
+          granted_on?: string
+          id?: string
+          note?: string | null
+          season: number
+        }
+        Update: {
+          amount_cr?: number
+          club_slug?: string
+          created_at?: string
+          granted_on?: string
+          id?: string
+          note?: string | null
+          season?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_fund_grants_club_slug_fkey"
+            columns: ["club_slug"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       clubs: {
         Row: {
           created_at: string

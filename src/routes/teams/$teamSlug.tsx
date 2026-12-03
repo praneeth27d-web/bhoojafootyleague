@@ -15,6 +15,7 @@ const tabs = [
   { id: "results", label: "Results", to: "/teams/$teamSlug/results" },
   { id: "squad", label: "Squad", to: "/teams/$teamSlug/squad" },
   { id: "transfers", label: "Transfers", to: "/teams/$teamSlug/transfers" },
+  { id: "finance", label: "Finance", to: "/teams/$teamSlug/finance" },
   { id: "history", label: "History", to: "/teams/$teamSlug/history" },
 ] as const;
 

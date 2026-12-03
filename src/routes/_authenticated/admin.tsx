@@ -19,6 +19,7 @@ import { seasonLabel, seasonsQueryKey, useSeasons } from "@/lib/seasons";
 import { useAuth } from "@/lib/use-auth";
 import { cn } from "@/lib/utils";
 import { TransfersAdmin } from "@/components/transfers-admin";
+import { FinanceAdmin } from "@/components/finance-admin";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -53,7 +54,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const tabs = ["matches", "squads", "transfers"] as const;
+const tabs = ["matches", "squads", "transfers", "finance"] as const;
 type Tab = (typeof tabs)[number];
 
 function AdminPage() {
@@ -186,6 +187,7 @@ function AdminPage() {
         )}
         {tab === "squads" && <SquadsAdmin league={league} refresh={refresh} />}
         {tab === "transfers" && <TransfersAdmin league={league} refresh={refresh} activeSeason={activeSeason} />}
+        {tab === "finance" && <FinanceAdmin activeSeason={activeSeason} />}
       </div>
     </AppShell>
   );
