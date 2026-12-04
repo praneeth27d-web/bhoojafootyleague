@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { TeamBadge } from "@/components/team-badge";
-import { computeStandings, teams } from "@/lib/league";
+import { computeStandings } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
+import { clubsForSeason } from "@/lib/clubs";
 import { useLeague } from "@/lib/league-data";
 import { formatCr, marketValueAmount, superAverageValue } from "@/lib/market-value";
 import { useSeasons } from "@/lib/seasons";
@@ -65,6 +67,7 @@ function ClubStatsPage() {
   const { seasons } = useSeasons();
   const { allMatches, players, loading } = useLeague("all");
   const [scope, setScope] = useState<"all" | number>("all");
+  const { teams, allClubs, loading: clubsLoading } = useClubs(scope);
   const [sortBy, setSortBy] = useState<MetricKey>("points");
   const metric = METRICS.find((m) => m.key === sortBy) ?? METRICS[0];
 
@@ -79,14 +82,14 @@ function ClubStatsPage() {
     const inScope =
       scope === "all" ? allMatches.filter((m) => m.season >= 2) : allMatches.filter((m) => m.season === scope);
     const league = inScope.filter((m) => !m.round);
-    const standings = computeStandings(league);
+    const standings = computeStandings(league, teams);
 
     // Medals count seasons whose league fixtures are all completed.
     const medals = new Map(teams.map((t) => [t.slug, { gold: 0, silver: 0, bronze: 0 }]));
     for (const season of new Set(league.map((m) => m.season))) {
       const seasonMatches = league.filter((m) => m.season === season);
       if (seasonMatches.length === 0 || !seasonMatches.every((m) => m.status === "completed")) continue;
-      for (const r of computeStandings(seasonMatches)) {
+      for (const r of computeStandings(seasonMatches, clubsForSeason(allClubs, season))) {
         const medal = medals.get(r.team.slug);
         if (!medal) continue;
         if (r.pos === 1) medal.gold++;
@@ -119,7 +122,7 @@ function ClubStatsPage() {
       const diff = metric.dir === "asc" ? a[sortBy] - b[sortBy] : b[sortBy] - a[sortBy];
       return diff || b.points - a.points || b.gold - a.gold || a.slug.localeCompare(b.slug);
     });
-  }, [allMatches, players, scope, sortBy, metric]);
+  }, [allMatches, players, scope, sortBy, metric, teams, allClubs]);
 
   return (
     <AppShell
@@ -164,7 +167,7 @@ function ClubStatsPage() {
           </div>
         }
       >
-        {loading ? (
+        {loading || clubsLoading ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">Loading club stats…</p>
         ) : (
           <div className="overflow-x-auto">

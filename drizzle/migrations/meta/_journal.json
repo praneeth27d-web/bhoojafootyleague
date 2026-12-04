@@ -71,6 +71,13 @@
       "when": 1796266080934,
       "tag": "0009_club_fund_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796347891355,
+      "tag": "0010_register_new_players_in_season_rosters",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clubsForSeason, qualification, validateNewClub, type Club } from "./clubs";
-import { computeStandings } from "./league";
+import { computeStandings, getTeam } from "./league";
 
 const oldClub: Club = { slug: "arsenal", name: "Arsenal", short: "ARS", firstSeason: 1, crestPath: null };
 const newClub: Club = { slug: "new-club", name: "New Club", short: "NEW", firstSeason: 3, crestPath: null };
@@ -33,4 +33,12 @@ test("earlier-season qualification rules remain unchanged", () => {
 test("standings include only the supplied season-eligible clubs, including clubs without matches", () => {
   assert.equal(computeStandings([], clubsForSeason([oldClub, newClub], 2)).length, 1);
   assert.equal(computeStandings([], clubsForSeason([oldClub, newClub], 3)).length, 2);
+});
+test("Barcelona resolves as a club and is eligible only from Season 3", () => {
+  const barcelona = getTeam("barcelona");
+  assert.equal(barcelona?.name, "Barcelona");
+  assert.ok(barcelona);
+  const clubs: Club[] = [oldClub, { ...barcelona, firstSeason: 3, crestPath: null }];
+  assert.equal(clubsForSeason(clubs, 2).some((club) => club.slug === "barcelona"), false);
+  assert.equal(clubsForSeason(clubs, 3).some((club) => club.slug === "barcelona"), true);
 });
