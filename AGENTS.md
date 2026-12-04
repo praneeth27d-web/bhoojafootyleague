@@ -25,3 +25,4 @@
 - Keep cash, swap and loan editing in TransfersAdmin and show deals through shared TransferRows; previous-season squads resolve from season roster snapshots rather than current player clubs.
 - Register each new player's introduction-season roster in an invoker database trigger so player creation and transfer eligibility are atomic; club statistics use the season-eligible clubs registry rather than a static list.
 - Public fixture lists use the shared fixture filter with selected-season league and knockout matches; keep the league-only standings input separate so knockout visibility never changes table points.
+- Finance uses a single immutable activation timestamp and creation-time filtering in both its queries and shared ledger; historical transfers remain intact but never affect opening balances.

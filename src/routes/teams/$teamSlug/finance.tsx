@@ -11,31 +11,31 @@ export const Route = createFileRoute("/teams/$teamSlug/finance")({
   head: ({ params }) => ({ meta: [
     { title: `${teamName(params.teamSlug)} Finance — Bhooja Football League` },
     { name: "description", content: `Club balance and statement for ${teamName(params.teamSlug)}.` },
+    { property: "og:title", content: `${teamName(params.teamSlug)} Finance — Bhooja Football League` },
+    { property: "og:description", content: `Club balance and statement for ${teamName(params.teamSlug)}.` },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
   component: TeamFinance,
 });
 
 function TeamFinance() {
   const { teamSlug } = useParams({ from: "/teams/$teamSlug" });
-  const { data, isLoading } = useFinance();
+  const { data, isLoading, error } = useFinance();
   const { teamName: clubName } = useClubs("all");
   const rows = data ? buildLedger(teamSlug, data.transfers, data.grants) : [];
   const balance = rows.at(-1)?.balance ?? 0;
 
   return (
     <div className="space-y-5">
-      <Card>
-        <div className="px-5 py-6">
+        <div className="border-b border-border py-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Money left</p>
-          <p className={cn("mt-1 text-4xl font-bold tabular-nums", balance < 0 && "text-destructive")}>{isLoading ? "…" : formatCr(balance)}</p>
+          <p className={cn("mt-1 text-4xl font-bold tabular-nums", balance < 0 && "text-destructive")}>{isLoading ? "…" : error ? "—" : formatCr(balance)}</p>
+          {error && <p role="alert" className="mt-2 text-sm text-destructive">Unable to load Finance. Please try again.</p>}
         </div>
-      </Card>
       <Card title="Statement">
-        {rows.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">{isLoading ? "Loading…" : "No money in or out yet."}</p>
-        ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[430px] text-sm">
               <thead className="text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-semibold">Details</th>
@@ -45,6 +45,7 @@ function TeamFinance() {
                 </tr>
               </thead>
               <tbody>
+                {rows.length === 0 && <tr><td colSpan={4} className="py-10 text-center text-sm text-muted-foreground">{isLoading ? "Loading…" : error ? "Statement unavailable." : "No money in or out yet."}</td></tr>}
                 {[...rows].reverse().map((r) => (
                   <tr key={r.id} className="border-b border-border last:border-0">
                     <td className="px-4 py-2.5">
@@ -52,7 +53,7 @@ function TeamFinance() {
                         {r.counterparty && <TeamCrest slug={r.counterparty} className="size-5 shrink-0" />}
                         <div className="min-w-0">
                           <p className="truncate font-semibold">{r.counterparty ? clubName(r.counterparty) : r.label}</p>
-                          <p className="text-xs text-muted-foreground">{r.date}</p>
+                          <p className="text-xs text-muted-foreground">{r.date}{r.counterparty ? ` · ${r.label === "swap" ? "Swap fee" : r.label === "loan" ? "Loan fee" : "Transfer fee"}` : ""}</p>
                         </div>
                       </div>
                     </td>
@@ -64,7 +65,6 @@ function TeamFinance() {
               </tbody>
             </table>
           </div>
-        )}
       </Card>
     </div>
   );

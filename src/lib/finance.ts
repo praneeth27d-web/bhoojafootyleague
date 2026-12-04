@@ -4,14 +4,21 @@ export type LedgerRow = { id: string; date: string; counterparty: string | null;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
+// Finance begins at activation, not at the start of a season or a deal's backdated date.
+export const FINANCE_STARTED_AT = "2026-12-04T01:36:38Z";
+export function isFinanceEntry(createdAt: string): boolean {
+  return Date.parse(createdAt) >= Date.parse(FINANCE_STARTED_AT);
+}
+
 /** Bank-statement ledger for one club. Balances start at 0; income is league grants and fees received. */
 export function buildLedger(slug: string, transfers: FinanceTransfer[], grants: FundGrant[]): LedgerRow[] {
   const entries: (Omit<LedgerRow, "balance"> & { sort: string })[] = [];
   for (const g of grants) {
-    if (g.club_slug !== slug) continue;
-    entries.push({ id: g.id, date: g.granted_on, counterparty: null, label: g.note || "League Distribution", expense: 0, income: Number(g.amount_cr), sort: g.granted_on + g.created_at });
+    if (g.club_slug !== slug || !isFinanceEntry(g.created_at)) continue;
+    entries.push({ id: g.id, date: g.granted_on, counterparty: null, label: "League Distribution", expense: 0, income: Number(g.amount_cr), sort: g.granted_on + g.created_at });
   }
   for (const t of transfers) {
+    if (!isFinanceEntry(t.created_at)) continue;
     const fee = t.fee_cr === null ? 0 : Number(t.fee_cr);
     if (!(fee > 0) || !t.from_slug || !t.fee_payer_slug) continue;
     const receiver = t.fee_payer_slug === t.to_slug ? t.from_slug : t.to_slug;

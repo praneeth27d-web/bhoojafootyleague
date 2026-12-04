@@ -1,10 +1,20 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildLedger } from "./finance";
+import { buildLedger, FINANCE_STARTED_AT } from "./finance";
 
-const t = (o: Partial<Parameters<typeof buildLedger>[1][number]>) => ({ id: "t", from_slug: "chelsea", to_slug: "arsenal", fee_cr: 5, fee_payer_slug: "arsenal", happened_on: "2026-01-02", created_at: "a", deal_type: "cash", ...o });
+const t = (o: Partial<Parameters<typeof buildLedger>[1][number]>) => ({ id: "t", from_slug: "chelsea", to_slug: "arsenal", fee_cr: 5, fee_payer_slug: "arsenal", happened_on: "2026-01-02", created_at: FINANCE_STARTED_AT, deal_type: "cash", ...o });
 
 describe("buildLedger", () => {
+  it("every club starts at 0 even with previous transfers", () => {
+    for (const slug of ["ac-milan", "arsenal", "barcelona", "chelsea", "juventus", "real-madrid"]) {
+      const rows = buildLedger(slug, [t({ created_at: "2026-12-04T01:36:37Z" })], []);
+      assert.equal(rows.at(-1)?.balance ?? 0, 0);
+      assert.deepEqual(rows, []);
+    }
+  });
+  it("a newly recorded backdated deal counts, unlike previous transfers", () => {
+    assert.equal(buildLedger("chelsea", [t({ happened_on: "2026-01-01" })], []).at(-1)?.balance, 5);
+  });
   it("starts at 0 and seller books the buyer as income", () => {
     const rows = buildLedger("chelsea", [t({})], []);
     assert.equal(rows.length, 1);
@@ -20,7 +30,7 @@ describe("buildLedger", () => {
     assert.equal(rows[0]?.balance, -5);
   });
   it("league grants are League Distribution income in date order", () => {
-    const rows = buildLedger("arsenal", [t({})], [{ id: "g", club_slug: "arsenal", amount_cr: 20, granted_on: "2026-01-01", created_at: "a", note: null }]);
+    const rows = buildLedger("arsenal", [t({})], [{ id: "g", club_slug: "arsenal", amount_cr: 20, granted_on: "2026-01-01", created_at: FINANCE_STARTED_AT, note: "League grant" }]);
     assert.deepEqual(rows.map((r) => [r.label, r.balance]), [["League Distribution", 20], ["cash", 15]]);
   });
   it("swap fee paid by the selling club flows the other way", () => {

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Finish Finance with zero opening balances, exclude all pre-update transfers, and verify grants and public statements.
+
 - [x] Fix Barcelona page and Club Stats visibility from Season 3; repair missing transfer roster entries and prevent recurrence.
 
 - [ ] Add New club with crest upload and Season 3+ eligibility across admin and public club views.
