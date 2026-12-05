@@ -1,4 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Trophy, Star } from "lucide-react";
+import { TeamCrest } from "@/components/team-badge";
+import { useAwardHistory } from "@/lib/use-award-history";
+import { AWARD_ORDER, AWARD_TITLES } from "@/lib/award-history";
+import { playerForm } from "@/lib/player-form";
+import { teamResultStyles } from "@/lib/team-form";
+import { formatKickoff } from "@/lib/league";
 import { AppShell, Card } from "@/components/app-shell";
 import { PlayerDetails } from "@/components/player-details";
 import { PlayerContact } from "@/components/player-contact";
@@ -12,6 +19,7 @@ const prettify = (slug: string) =>
     .join(" ");
 
 export const Route = createFileRoute("/players/$playerSlug")({
+  validateSearch: (search: Record<string, unknown>): { tab?: "form" } => (search["tab"] === "form" ? { tab: "form" } : {}),
   head: ({ params }) => {
     const name = prettify(params.playerSlug);
     return {
@@ -33,7 +41,9 @@ export const Route = createFileRoute("/players/$playerSlug")({
 
 function PlayerProfile() {
   const { playerSlug } = Route.useParams();
-  const { getPlayer, loading } = useLeague();
+  const { tab } = Route.useSearch();
+  const { getPlayer, loading, matches } = useLeague();
+  const { wins } = useAwardHistory();
   const player = getPlayer(playerSlug);
 
   if (!player) {
@@ -52,12 +62,87 @@ function PlayerProfile() {
     <AppShell title={player.name} subtitle={teamName(player.teamSlug)} back>
       <div className="max-w-2xl space-y-5">
         <PlayerContact player={player} />
-        <Card title="Player details">
-          <div className="px-4 py-4">
-            <PlayerDetails key={player.slug} player={player} />
-          </div>
-        </Card>
+        <div role="tablist" aria-label="Player views" className="flex gap-1 border-b border-border">
+          {([["stats", "Player Stats"], ["form", "Form"]] as const).map(([key, label]) => {
+            const active = (tab ?? "stats") === key;
+            return (
+              <Link key={key} role="tab" aria-selected={active} to="/players/$playerSlug" params={{ playerSlug }} search={key === "form" ? { tab: "form" } : {}} replace
+                className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+        {tab === "form" ? (
+          <PlayerFormList playerId={player.id} matches={matches} />
+        ) : (
+          <>
+            <PlayerAwards wins={wins.filter((w) => w.playerId === player.id)} />
+            <Card title="Player details">
+              <div className="px-4 py-4">
+                <PlayerDetails key={player.slug} player={player} />
+              </div>
+            </Card>
+          </>
+        )}
       </div>
     </AppShell>
+  );
+}
+
+function PlayerAwards({ wins }: { wins: ReturnType<typeof useAwardHistory>["wins"] }) {
+  const grouped = AWARD_ORDER.map((award) => ({ award, seasons: wins.filter((w) => w.award === award).map((w) => w.season).sort((a, b) => a - b) })).filter((g) => g.seasons.length);
+  return (
+    <Card title="Awards">
+      {grouped.length ? (
+        <ul className="divide-y divide-border">
+          {grouped.map(({ award, seasons }) => (
+            <li key={award} className="flex items-center gap-3 px-4 py-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/15 text-primary"><Trophy className="size-4" aria-hidden="true" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{AWARD_TITLES[award]}</p>
+                <p className="text-xs text-muted-foreground">{seasons.map((n) => `Season ${n}`).join(", ")}</p>
+              </div>
+              <span className="num text-sm font-bold text-primary">×{seasons.length}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-4 py-5 text-sm text-muted-foreground">No awards won yet. Awards are given once a season is finished.</p>
+      )}
+    </Card>
+  );
+}
+
+function PlayerFormList({ playerId, matches }: { playerId: string; matches: ReturnType<typeof useLeague>["matches"] }) {
+  const form = playerForm(playerId, matches);
+  return (
+    <Card title="Form">
+      {form.length ? (
+        <ul className="divide-y divide-border">
+          {form.map((f) => (
+            <li key={f.match.id}>
+              <Link to="/matches/$matchId" params={{ matchId: f.match.id }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-accent">
+                <div className="flex min-w-0 items-center gap-3">
+                  <TeamCrest slug={f.opponentSlug} className="size-7 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">vs {teamName(f.opponentSlug)}</p>
+                    <p className="text-xs text-muted-foreground">{formatKickoff(f.match.date)}</p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-xs font-semibold">
+                  <span className={`num rounded px-1.5 py-0.5 ${teamResultStyles[f.result].classes}`} aria-label={teamResultStyles[f.result].label}>{f.goalsFor}–{f.goalsAgainst}</span>
+                  <span className="num w-10 text-right" aria-label={`${f.goals} goals`}>{f.goals} G</span>
+                  <span className="num w-10 text-right" aria-label={`${f.assists} assists`}>{f.assists} A</span>
+                  <span className="w-14 text-right">{f.potm ? <span className="inline-flex items-center gap-1 text-primary"><Star className="size-3.5 fill-current" aria-hidden="true" />POTM</span> : <span className="text-muted-foreground">—</span>}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-4 py-5 text-sm text-muted-foreground">No completed matches played this season.</p>
+      )}
+    </Card>
   );
 }

@@ -9,8 +9,10 @@ import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { marketValueAmount } from "@/lib/market-value";
 import { calculatePlayerStatistics, compareStatisticValues } from "@/lib/player-statistics";
 import { useSeasons } from "@/lib/seasons";
+import { useAwardHistory } from "@/lib/use-award-history";
 
-const metrics = ["goals", "assists", "ga", "potm", "appearances", "marketValue", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned"] as const;
+const metrics = ["goals", "assists", "ga", "potm", "appearances", "marketValue", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
+const awardMetrics = new Set<string>(["awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"]);
 type Metric = (typeof metrics)[number];
 type Search = { metric: Metric; club: string; season: string };
 
@@ -32,6 +34,13 @@ const metricLabel: Record<Metric, string> = {
   redCards: "Red Cards",
   warnings: "Warnings",
   matchesBanned: "Matches Banned",
+  awards: "Total Awards",
+  boot: "Most Golden Boots",
+  playmaker: "Most Golden Playmakers",
+  crown: "Most Golden Crowns",
+  tournament: "Most Player of the Tournament",
+  glove: "Most Golden Gloves",
+  wall: "Most Golden Walls",
 };
 
 export const Route = createFileRoute("/stats")({
@@ -82,8 +91,14 @@ function StatsPage() {
     return basePlayers.map((p) => ({ ...p, ...calculatePlayerStatistics(p.id, statData) }));
   }, [basePlayers, raw, scope]);
 
-  const value = (p: Player) => (metric === "marketValue" ? marketValueAmount(p.marketValue) : metric === "ga" ? p.goals + p.assists : p[metric] ?? -1);
-  const displayValue = (p: Player) => metric === "penaltyConversion" ? (p.penaltyConversion === null ? "—" : `${Number(p.penaltyConversion.toFixed(1))}%`) : metric === "ga" ? p.goals + p.assists : p[metric] ?? "—";
+  const { counts } = useAwardHistory();
+  const isAward = awardMetrics.has(metric);
+  const awardCount = (p: Player) => {
+    const c = counts.get(p.id);
+    return c ? c[metric === "awards" ? "total" : (metric as keyof typeof c)] : 0;
+  };
+  const value = (p: Player) => isAward ? awardCount(p) : (metric === "marketValue" ? marketValueAmount(p.marketValue) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? -1);
+  const displayValue = (p: Player) => isAward ? awardCount(p) : metric === "penaltyConversion" ? (p.penaltyConversion === null ? "—" : `${Number(p.penaltyConversion.toFixed(1))}%`) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
 
   const rows = [...players]
     .filter((p) => club === "all" || p.teamSlug === club)
@@ -226,7 +241,7 @@ function StatsPage() {
           </table>
         </div>
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          All seasons combines every season except Season 1, whose data was inaccurate.
+          {isAward ? "Awards count every finished season from Season 2 onward, whatever season is selected." : "All seasons combines every season except Season 1, whose data was inaccurate."}
         </p>
       </Card>
     </AppShell>
