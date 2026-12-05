@@ -9,7 +9,7 @@
 
 - [x] Show knockout matches in Fixtures & Results and club fixtures with round labels; verify filters and preserve league-only standings.
 
-- [x] Add a Timeline tab beside Lineup only for completed live-tracked matches, using stored event times and verifying eligibility and event ordering.
+- [x] Timeline: shown for live and live-tracked full-time matches; live cards and penalties recorded from the lineup with auto minute and undo.
 
 - [x] Finish loan recording and ending in League Admin, public transfer labels, and verify squad/profile readback.
 

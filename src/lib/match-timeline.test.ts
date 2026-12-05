@@ -1,9 +1,9 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
 import { hasMatchTimeline, matchTimeline } from "./match-timeline";
 
-test("timeline only appears after a live-tracked match reaches full time", () => {
+test("timeline appears for live matches and live-tracked full-time matches", () => {
   assert.equal(hasMatchTimeline({ status: "completed", livePeriod: "full_time" }), true);
   assert.equal(hasMatchTimeline({ status: "completed", livePeriod: "first" }), false);
   assert.equal(hasMatchTimeline({ status: "live", livePeriod: "second" }), true);
