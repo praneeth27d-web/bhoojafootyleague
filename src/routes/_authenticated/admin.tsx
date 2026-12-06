@@ -1,3 +1,4 @@
+import { AwardPicksAdmin } from "@/components/award-picks-admin";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
@@ -54,7 +55,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const tabs = ["matches", "squads", "transfers", "finance"] as const;
+const tabs = ["matches", "squads", "transfers", "finance", "awards"] as const;
 type Tab = (typeof tabs)[number];
 
 function AdminPage() {
@@ -188,6 +189,7 @@ function AdminPage() {
         {tab === "squads" && <SquadsAdmin league={league} refresh={refresh} />}
         {tab === "transfers" && <TransfersAdmin league={league} refresh={refresh} activeSeason={activeSeason} />}
         {tab === "finance" && <FinanceAdmin activeSeason={activeSeason} />}
+        {tab === "awards" && <AwardPicksAdmin season={league.season} players={league.players} />}
       </div>
     </AppShell>
   );
@@ -275,6 +277,7 @@ function MatchesAdmin({
             >
               <option value="">League match</option>
               <option value="Semi-Final">Semi-Final</option>
+              <option value="3rd Place">3rd Place</option>
               <option value="Final">Final</option>
             </select>
           </Field>
@@ -535,6 +538,7 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
             >
               <option value="">League match</option>
               <option value="Semi-Final">Semi-Final</option>
+              <option value="3rd Place">3rd Place</option>
               <option value="Final">Final</option>
             </select>
           </Field>
@@ -739,11 +743,18 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
     else refresh();
   }
 
+  // Timelag: removing a player only drops them from the selected season; earlier seasons keep their record.
   async function removePlayer(id: string) {
-    if (!window.confirm("Delete this player? Their profile and squad listing are removed. This cannot be undone.")) return;
-    const { error: err } = await supabase.from("players").delete().eq("id", id);
-    if (err) setError(err.message);
-    else refresh();
+    const seasonNo = Number(clubSeason);
+    if (!window.confirm(`Remove this player from Season ${seasonNo}? Earlier seasons keep their record.`)) return;
+    const { error: err } = await supabase.from("season_rosters").delete().eq("player_id", id).eq("season", seasonNo);
+    if (err) { setError(err.message); return; }
+    const { count } = await supabase.from("season_rosters").select("id", { count: "exact", head: true }).eq("player_id", id);
+    if (count === 0) {
+      const { error: delErr } = await supabase.from("players").delete().eq("id", id);
+      if (delErr) setError(delErr.message);
+    }
+    refresh();
   }
 
   return (
@@ -817,7 +828,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
                     </button>
                   )}
                   <button type="button" className={ghostBtn} onClick={() => removePlayer(p.id)}>
-                    Delete
+                    Remove from season
                   </button>
                 </span>
                 </div>

@@ -470,6 +470,42 @@ export type Database = {
         }
         Relationships: []
       }
+      season_award_picks: {
+        Row: {
+          award: string
+          created_at: string
+          id: string
+          player_id: string
+          rank: number
+          season: number
+        }
+        ComputedFields: never
+        Insert: {
+          award: string
+          created_at?: string
+          id?: string
+          player_id: string
+          rank: number
+          season: number
+        }
+        Update: {
+          award?: string
+          created_at?: string
+          id?: string
+          player_id?: string
+          rank?: number
+          season?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_award_picks_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       season_rosters: {
         Row: {
           captain: boolean
@@ -477,6 +513,7 @@ export type Database = {
           id: string
           loan_from_slug: string | null
           loan_until: string | null
+          market_value: string | null
           player_id: string
           season: number
           team_slug: string
@@ -490,6 +527,7 @@ export type Database = {
           id?: string
           loan_from_slug?: string | null
           loan_until?: string | null
+          market_value?: string | null
           player_id: string
           season: number
           team_slug: string
@@ -502,6 +540,7 @@ export type Database = {
           id?: string
           loan_from_slug?: string | null
           loan_until?: string | null
+          market_value?: string | null
           player_id?: string
           season?: number
           team_slug?: string

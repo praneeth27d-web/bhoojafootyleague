@@ -3,7 +3,6 @@ import type { Match, Player } from "@/lib/league";
 export type AwardKey = "boot" | "playmaker" | "crown" | "tournament" | "glove" | "wall";
 export type AwardEntry = { player: Player; value: number; label: string };
 
-const DEFENSIVE = new Set(["CB", "LB", "RB", "CDM", "LWB", "RWB"]);
 
 /** Clean sheets and goals conceded for matches a player actually played (replacement games excluded). */
 export function defensiveRecord(playerId: string, matches: Match[], goalkeeperOnly: boolean) {
@@ -24,7 +23,8 @@ export function defensiveRecord(playerId: string, matches: Match[], goalkeeperOn
 /** Player of the Tournament rating: POTM weighted 3, plus goals and assists. */
 export const tournamentScore = (p: Player) => p.potm * 3 + p.goals + p.assists;
 
-export function computeAwards(players: Player[], matches: Match[]): Record<AwardKey, AwardEntry[]> {
+/** Golden Glove and Golden Wall are picked by the admin (top 4); they are never auto-calculated. */
+export function computeAwards(players: Player[], matches: Match[], picks: { glove: string[]; wall: string[] } = { glove: [], wall: [] }): Record<AwardKey, AwardEntry[]> {
   const top = (list: AwardEntry[], cmp: (a: AwardEntry, b: AwardEntry) => number, keepTies = false) => {
     const sorted = list.sort((a, b) => cmp(a, b) || a.player.name.localeCompare(b.player.name));
     if (!keepTies || !sorted.length) return sorted.slice(0, 4);
@@ -42,15 +42,9 @@ export function computeAwards(players: Player[], matches: Match[]): Record<Award
   const tournament = top(players.filter((p) => tournamentScore(p) > 0).map((p) => ({ player: p, value: tournamentScore(p), label: `${plural(p.potm, "POTM")} · ${p.goals + p.assists} G/A` })),
     (a, b) => b.value - a.value || b.player.potm - a.player.potm);
 
-  const defensive = (keeper: boolean) => players
-    .filter((p) => (keeper ? p.position === "GK" : DEFENSIVE.has((p.position ?? "").toUpperCase())))
-    .map((p) => ({ p, r: defensiveRecord(p.id, matches, keeper) }))
-    .filter(({ r }) => r.played > 0);
-  const defLabel = (r: ReturnType<typeof defensiveRecord>) => `${plural(r.cleanSheets, "clean sheet")} · ${r.perGame.toFixed(2)} conceded/game`;
-  const rankDef = (list: ReturnType<typeof defensive>) => list
-    .sort((a, b) => b.r.cleanSheets - a.r.cleanSheets || a.r.perGame - b.r.perGame || b.r.played - a.r.played || a.p.name.localeCompare(b.p.name))
-    .slice(0, 4)
-    .map(({ p, r }) => ({ player: p, value: r.cleanSheets, label: defLabel(r) }));
-
-  return { boot, playmaker, crown, tournament, glove: rankDef(defensive(true)), wall: rankDef(defensive(false)) };
+  const picked = (ids: string[]) => ids.flatMap((id, i) => {
+    const player = players.find((p) => p.id === id);
+    return player ? [{ player, value: 4 - i, label: `#${i + 1}` }] : [];
+  });
+  return { boot, playmaker, crown, tournament, glove: picked(picks.glove), wall: picked(picks.wall) };
 }

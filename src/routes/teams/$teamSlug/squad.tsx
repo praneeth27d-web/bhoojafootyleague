@@ -32,7 +32,7 @@ function TeamSquad() {
       {loading && list.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-muted-foreground">Loading squad…</p>
       ) : (
-        <PlayerRows players={list} showTeam={false} />
+        <PlayerRows players={list} showTeam={false} showRelease />
       )}
     </Card>
   );

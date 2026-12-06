@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { TeamBadge } from "@/components/team-badge";
 import { useLeague } from "@/lib/league-data";
 import { computeAwards, type AwardKey } from "@/lib/awards";
+import { picksForSeason, useAwardPicks } from "@/lib/award-picks";
 
 export const Route = createFileRoute("/awards")({
   head: () => ({
@@ -24,13 +25,14 @@ const awards: { key: AwardKey; title: string; criteria: string; icon: React.Elem
   { key: "boot", title: "Golden Boot", criteria: "Most goals", icon: Goal },
   { key: "playmaker", title: "Golden Playmaker", criteria: "Most assists", icon: Footprints },
   { key: "crown", title: "Golden Crown", criteria: "Most goals + assists", icon: Crown },
-  { key: "glove", title: "Golden Glove", criteria: "Best keeper: clean sheets, then fewest conceded per game", icon: Hand },
-  { key: "wall", title: "Golden Wall", criteria: "Best defender: clean sheets, then fewest conceded per game", icon: ShieldHalf },
+  { key: "glove", title: "Golden Glove", criteria: "Top 4 picked by the league admin", icon: Hand },
+  { key: "wall", title: "Golden Wall", criteria: "Top 4 picked by the league admin", icon: ShieldHalf },
 ];
 
 function AwardsPage() {
-  const { players, matches } = useLeague();
-  const results = computeAwards(players, matches);
+  const { players, matches, season } = useLeague();
+  const { picks } = useAwardPicks();
+  const results = computeAwards(players, matches, picksForSeason(picks, season));
 
   return (
     <AppShell title="Awards" subtitle="Live race for this season's honours">

@@ -38,3 +38,8 @@ export function formatCr(amount: number): string {
   const cr = Math.round((amount / 10_000_000) * 100) / 100;
   return `₹${Number.isInteger(cr) ? cr : cr.toFixed(2)}cr`;
 }
+/** Release clause: 10% above market value, shown in crores; null when market value is not set. */
+export function releaseClause(value: string | null): string | null {
+  const amount = marketValueAmount(value);
+  return amount < 0 ? null : formatCr(amount * 1.1);
+}

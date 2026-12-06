@@ -1,3 +1,5 @@
+import { releaseClause } from "@/lib/market-value";
+import { legInfo } from "@/lib/season-outcomes";
 import { LiveBadge } from "@/components/live-match";
 import { liveScore } from "@/lib/live-match";
 import { Link } from "@tanstack/react-router";
@@ -105,6 +107,7 @@ export function RedCardBlocks({ cards }: { cards: MatchCard[] }) {
 }
 
 export function MatchRows({ matches, resultTeamSlug }: { matches: Match[]; resultTeamSlug?: string }) {
+  const { allMatches } = useLeague("all");
   if (matches.length === 0) {
     return (
       <p className="px-4 py-8 text-center text-sm text-muted-foreground">
@@ -154,6 +157,7 @@ export function MatchRows({ matches, resultTeamSlug }: { matches: Match[]; resul
                 <TeamBadge slug={m.awaySlug} className="min-w-0" />
               </span>
             )}
+            <LegNote match={m} all={allMatches} />
           </Link>
         </li>
       ))}
@@ -165,10 +169,12 @@ export function PlayerRows({
   players,
   onSelect,
   showTeam = true,
+  showRelease = false,
 }: {
   players: Player[];
   onSelect?: (slug: string) => void;
   showTeam?: boolean;
+  showRelease?: boolean;
 }) {
   const sorted = [...players].sort(
     (a, b) =>
@@ -189,6 +195,7 @@ export function PlayerRows({
                 Team
               </th>
             )}
+            {showRelease && <th scope="col" className="px-3 py-2 text-right font-semibold" title="Release clause (market value + 10%)">Release</th>}
             {["G", "A", "G/A", "POTM"].map((h) => (
               <th key={h} scope="col" className="px-3 py-2 text-right font-semibold">
                 {h}
@@ -261,6 +268,7 @@ export function PlayerRows({
                   </Link>
                 </td>
               )}
+              {showRelease && <td className="num px-3 py-3 text-right text-muted-foreground">{releaseClause(p.marketValue) ?? "—"}</td>}
               <td className="num px-3 py-3 text-right">{p.goals}</td>
               <td className="num px-3 py-3 text-right">{p.assists}</td>
               <td className="num px-3 py-3 text-right font-bold">{p.goals + p.assists}</td>
@@ -271,4 +279,14 @@ export function PlayerRows({
       </table>
     </div>
   );
+}
+
+/** Leg: 1st leg score under an upcoming 2nd leg, aggregate under a completed one. */
+function LegNote({ match, all }: { match: Match; all: Match[] }) {
+  const { firstLeg, aggregate } = legInfo(match, all);
+  if (!firstLeg) return null;
+  const text = aggregate
+    ? `Agg ${aggregate.home}–${aggregate.away}`
+    : `1st leg: ${teamName(firstLeg.homeSlug)} ${firstLeg.homeGoals}–${firstLeg.awayGoals} ${teamName(firstLeg.awaySlug)}`;
+  return <span className="num col-start-2 -mt-2 text-center text-[11px] font-semibold text-muted-foreground">{text}</span>;
 }

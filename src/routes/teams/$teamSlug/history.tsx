@@ -1,6 +1,9 @@
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
 import { useLeague } from "@/lib/league-data";
+import { useClubs } from "@/lib/club-data";
+import { clubsForSeason } from "@/lib/clubs";
+import { seasonFinishes } from "@/lib/season-outcomes";
 import { season1LeagueFinish, season1Playoff, season1Table } from "@/lib/season1";
 
 export const Route = createFileRoute("/teams/$teamSlug/history")({
@@ -12,11 +15,17 @@ function TeamHistory() {
   const { allMatches } = useLeague("all");
   const inSeason1 = season1Table.some((r) => r.slug === teamSlug);
   const final = allMatches.find((m) => m.season === 1 && m.round === "Final") ?? null;
+  const { allClubs } = useClubs();
+  const ord = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+  const laterSeasons = [...new Set(allMatches.map((m) => m.season))].filter((s) => s >= 2).sort((a, b) => a - b).flatMap((season) => {
+    const f = seasonFinishes(allMatches.filter((m) => m.season === season), clubsForSeason(allClubs, season)).get(teamSlug);
+    return f ? [{ season, f }] : [];
+  });
 
 
   return (
     <Card title="History">
-      {inSeason1 ? (
+      {inSeason1 || laterSeasons.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[420px] text-sm">
             <caption className="sr-only">Season by season history</caption>
@@ -34,18 +43,20 @@ function TeamHistory() {
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-border last:border-0">
+              {inSeason1 && <tr className="border-b border-border last:border-0">
                 <td className="px-4 py-3 font-semibold">Season 1</td>
                 <td className="num px-4 py-3 text-muted-foreground">
                   {season1LeagueFinish(teamSlug)}
                 </td>
                 <td className="px-4 py-3 font-semibold">{season1Playoff(teamSlug, final)}</td>
-              </tr>
-              <tr>
-                <td className="px-4 py-3 font-semibold">Season 2</td>
-                <td className="px-4 py-3 text-muted-foreground">In progress</td>
-                <td className="px-4 py-3 text-muted-foreground">To be played</td>
-              </tr>
+              </tr>}
+              {laterSeasons.map(({ season, f }) => (
+                <tr key={season} className="border-b border-border last:border-0">
+                  <td className="px-4 py-3 font-semibold">Season {season}</td>
+                  <td className="num px-4 py-3 text-muted-foreground">{ord(f.leaguePos)} · {f.points} pts</td>
+                  <td className={f.playoff ? "px-4 py-3 font-semibold" : "px-4 py-3 text-muted-foreground"}>{f.playoff ?? "To be played"}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

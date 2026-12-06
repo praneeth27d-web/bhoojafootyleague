@@ -26,3 +26,7 @@
 - Register each new player's introduction-season roster in an invoker database trigger so player creation and transfer eligibility are atomic; club statistics use the season-eligible clubs registry rather than a static list.
 - Public fixture lists use the shared fixture filter with selected-season league and knockout matches; keep the league-only standings input separate so knockout visibility never changes table points.
 - Finance uses a single immutable activation timestamp and creation-time filtering in both its queries and shared ledger; historical transfers remain intact but never affect opening balances.
+- Timelag: season_rosters holds per-season membership and market_value; removing a player deletes only that season's roster row, and past seasons read market value from their snapshot so later edits never rewrite history.
+- Leg, History finish and 3rd place logic live in src/lib/season-outcomes.ts so fixture lists and History share one source.
+- Golden Glove/Wall come only from admin rows in season_award_picks (top 4); never auto-calculate them.
+- Live goal sync polls the league query every 3s only while a match is live, as a fallback for sleeping mobile realtime connections.

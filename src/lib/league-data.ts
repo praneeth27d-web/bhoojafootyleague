@@ -108,7 +108,7 @@ async function fetchLeague(): Promise<RawSnapshot> {
     supabase.from("match_lineups").select("*").order("position_index"),
     supabase.from("match_cards").select("*").order("minute", { nullsFirst: true }),
     supabase.from("match_penalty_events").select("*").order("minute", { nullsFirst: true }),
-    supabase.from("season_rosters").select("season,player_id,team_slug,captain,vice_captain,loan_from_slug,loan_until"),
+    supabase.from("season_rosters").select("season,player_id,team_slug,captain,vice_captain,loan_from_slug,loan_until,market_value"),
     supabase.from("match_substitutions").select("*").order("minute", { nullsFirst: true }),
   ]);
 
@@ -144,6 +144,9 @@ export function useLeague(scope: "season" | "all" = "season") {
     queryFn: fetchLeague,
     staleTime: 0,
     refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    // Live goal sync: poll while a match is live so phones whose realtime connection sleeps still update.
+    refetchInterval: (q) => (q.state.data?.matches.some((m) => m.status === "live") ? 3000 : false),
     placeholderData: (prev) => prev,
   });
 
@@ -254,7 +257,10 @@ export function useLeague(scope: "season" | "all" = "season") {
     // Player stats only count the matches in scope.
     const statData = { ...raw, matches: raw.matches.filter((m) => effectiveScope === "all" || m.season === seasonNumber) };
 
-    const players: Player[] = raw.players.filter((p) => (effectiveScope === "all" || (p.introduced_season ?? 1) <= seasonNumber)).map((p) => ({
+    // Timelag: a season with roster rows lists only the players registered in it, so removing a player from one season leaves others intact.
+    const seasonRows = (raw.rosters ?? []).filter((r) => r.season === seasonNumber);
+    const inSeason = new Set(seasonRows.map((r) => r.player_id));
+    const players: Player[] = raw.players.filter((p) => (effectiveScope === "all" || ((p.introduced_season ?? 1) <= seasonNumber && (seasonRows.length === 0 || inSeason.has(p.id))))).map((p) => ({
       id: p.id,
       slug: p.slug,
       name: p.name,
@@ -265,7 +271,7 @@ export function useLeague(scope: "season" | "all" = "season") {
       loanUntil: seasonNumber < latestRosterSeason ? selectedRoster.get(p.id)?.loan_until ?? null : p.loan_until ?? null,
       jerseyNumber: p.jersey_number,
       position: p.position ?? null,
-      marketValue: p.market_value ?? null,
+      marketValue: seasonNumber < latestRosterSeason && effectiveScope !== "all" ? selectedRoster.get(p.id)?.market_value ?? p.market_value ?? null : p.market_value ?? null,
       preferredFoot: p.preferred_foot ?? null,
       phone: p.phone ?? null,
       contactPreference: p.contact_preference === "call" || p.contact_preference === "whatsapp" || p.contact_preference === "both" ? p.contact_preference : null,

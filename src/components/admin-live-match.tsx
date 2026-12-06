@@ -20,15 +20,11 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
   const [penalty, setPenalty] = useState(false);
   const [eventPlayer, setEventPlayer] = useState("");
   const [eventType, setEventType] = useState<EventType>("yellow");
-  const [subSide, setSubSide] = useState<"home" | "away">("home");
-  const [subOut, setSubOut] = useState("");
-  const [subIn, setSubIn] = useState("");
   const live = match.status === "live";
   const now = useNow(live);
   const score = liveScore(match);
-  const lineup = match.lineups.filter((l) => l.played || l.role === "starter");
+  const lineup = match.lineups;
   const scorerEntry = lineup.find((l) => l.playerId === scorer);
-  const assistOptions = lineup.filter((l) => l.playerId !== scorer && (!scorerEntry || l.side === scorerEntry.side));
 
   async function update(patch: TablesUpdate<"matches">, done: string) {
     if (saving) return;
@@ -60,6 +56,8 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
     if (!error) {
       const after = liveScore({ ...match, goals: [...match.goals, { scorerId: scorer, isOwnGoal: ownGoal } as Match["goals"][number]] });
       await supabase.from("matches").update({ home_goals: after.home, away_goals: after.away }).eq("id", match.id);
+      const involved = [scorer, ownGoal ? "" : assist].filter(Boolean);
+      await supabase.from("match_lineups").update({ played: true }).eq("match_id", match.id).in("player_id", involved);
     }
     setSaving(false);
     if (error) setMessage(error.message);
@@ -90,36 +88,6 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
     else { setEventPlayer(""); await refresh(); setMessage(`${EVENT_LABELS[eventType]} recorded at ${minute}'.`); }
   }
 
-  const subs = match.substitutions ?? [];
-  const onPitch = (side: "home" | "away") => {
-    const ids = new Set(match.lineups.filter((l) => l.side === side && l.role === "starter").map((l) => l.playerId));
-    for (const s of [...subs].sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0))) if (s.side === side) { ids.delete(s.playerOutId); ids.add(s.playerInId); }
-    return match.lineups.filter((l) => l.side === side && ids.has(l.playerId));
-  };
-  const usedIn = new Set(subs.map((s) => s.playerInId));
-  const bench = match.lineups.filter((l) => l.side === subSide && !onPitch(subSide).some((p) => p.playerId === l.playerId));
-
-  async function makeSub() {
-    if (!subOut || !subIn || saving) return;
-    setSaving(true); setMessage(null);
-    const minute = eventMinute(match.livePeriod, liveSeconds(match.livePeriod, match.periodStartedAt, now));
-    const { error } = await supabase.from("match_substitutions").insert({ match_id: match.id, side: subSide, player_out_id: subOut, player_in_id: subIn, minute });
-    if (!error) await supabase.from("match_lineups").update({ played: true }).eq("match_id", match.id).eq("player_id", subIn);
-    setSaving(false);
-    if (error) setMessage(error.message);
-    else { setSubOut(""); setSubIn(""); await refresh(); setMessage(`Substitution made at ${minute}'.`); }
-  }
-
-  async function undoLastSub() {
-    const last = [...subs].sort((a, b) => (b.minute ?? 0) - (a.minute ?? 0))[0];
-    if (!last || !window.confirm(`Undo ${last.playerInName} on for ${last.playerOutName}?`)) return;
-    setSaving(true);
-    const { error } = await supabase.from("match_substitutions").delete().eq("id", last.id);
-    if (!error && subs.filter((s) => s.playerInId === last.playerInId).length === 1)
-      await supabase.from("match_lineups").update({ played: false }).eq("match_id", match.id).eq("player_id", last.playerInId).eq("role", "substitute");
-    setSaving(false);
-    if (error) setMessage(error.message); else { await refresh(); setMessage("Last substitution removed."); }
-  }
 
   async function undoLastEvent() {
     const all = [
@@ -162,21 +130,31 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
             {match.livePeriod === "second" && <Button type="button" variant="destructive" onClick={fullTime} disabled={saving}>Call full time</Button>}
           </div>
           {lineup.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Add the lineup below first — only lineup players can be picked for goals and assists.</p>
+            <p className="text-sm text-muted-foreground">Add the lineup below first — every lineup player appears as a tap button.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              <select className={inputClass} value={scorer} onChange={(e) => { setScorer(e.target.value); setAssist(""); }}>
-                <option value="">Who scored?</option>
-                {(["home", "away"] as const).map((side) => (
-                  <optgroup key={side} label={teamName(side === "home" ? match.homeSlug : match.awaySlug)}>
-                    {lineup.filter((l) => l.side === side).map((l) => <option key={l.id} value={l.playerId}>{l.playerName}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-              <select className={inputClass} value={assist} onChange={(e) => setAssist(e.target.value)} disabled={ownGoal || !scorer}>
-                <option value="">No assist</option>
-                {assistOptions.map((l) => <option key={l.id} value={l.playerId}>{l.playerName}</option>)}
-              </select>
+              {(["home", "away"] as const).map((side) => (
+                <div key={side} className="space-y-1 sm:col-span-2">
+                  <p className="text-xs font-semibold">{teamName(side === "home" ? match.homeSlug : match.awaySlug)} — tap scorer, then assist</p>
+                  <div className="flex flex-wrap gap-1">
+                    {lineup.filter((l) => l.side === side).map((l) => {
+                      const isScorer = scorer === l.playerId;
+                      const isAssist = assist === l.playerId;
+                      return (
+                        <Button key={l.id} type="button" size="sm" variant={isScorer ? "default" : isAssist ? "secondary" : "outline"}
+                          onClick={() => {
+                            if (isScorer) { setScorer(""); setAssist(""); }
+                            else if (isAssist) setAssist("");
+                            else if (!scorer || ownGoal || scorerEntry?.side !== side) { setScorer(l.playerId); setAssist(""); }
+                            else setAssist(l.playerId);
+                          }}>
+                          {l.playerName}{isScorer ? " ⚽" : isAssist ? " 🅰" : ""}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
               <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={ownGoal} onChange={(e) => setOwnGoal(e.target.checked)} />Own goal (counts for the other team)</label>
               <label className="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={penalty} disabled={ownGoal} onChange={(e) => setPenalty(e.target.checked)} />Penalty</label>
               <Button type="button" onClick={recordGoal} disabled={!scorer || saving}>Record goal</Button>
@@ -206,34 +184,6 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button type="button" onClick={recordEvent} disabled={!eventPlayer || saving}>Record {EVENT_LABELS[eventType].toLowerCase()}</Button>
                 <Button type="button" variant="outline" onClick={undoLastEvent} disabled={saving || match.cards.length + match.penaltyEvents.length === 0}>Undo last event</Button>
-              </div>
-            </div>
-          )}
-          {match.lineups.some((l) => l.role === "substitute") && (
-            <div className="space-y-2 border-t border-border pt-3">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Substitutions</h4>
-              <div className="flex gap-1">
-                {(["home", "away"] as const).map((side) => (
-                  <Button key={side} type="button" size="sm" variant={subSide === side ? "default" : "outline"} onClick={() => { setSubSide(side); setSubOut(""); setSubIn(""); }}>{teamName(side === "home" ? match.homeSlug : match.awaySlug)}</Button>
-                ))}
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold">Player off</p>
-                  <div className="flex flex-wrap gap-1">
-                    {onPitch(subSide).map((l) => <Button key={l.id} type="button" size="sm" variant={subOut === l.playerId ? "destructive" : "outline"} onClick={() => setSubOut(l.playerId)}>{l.playerName}</Button>)}
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold">Player on</p>
-                  <div className="flex flex-wrap gap-1">
-                    {bench.length === 0 ? <p className="text-sm text-muted-foreground">No one left on the bench.</p> : bench.map((l) => <Button key={l.id} type="button" size="sm" variant={subIn === l.playerId ? "default" : "outline"} onClick={() => setSubIn(l.playerId)}>{l.playerName}{usedIn.has(l.playerId) ? " (back on)" : ""}</Button>)}
-                  </div>
-                </div>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Button type="button" onClick={makeSub} disabled={!subOut || !subIn || saving}>Make substitution</Button>
-                <Button type="button" variant="outline" onClick={undoLastSub} disabled={saving || subs.length === 0}>Undo last substitution</Button>
               </div>
             </div>
           )}

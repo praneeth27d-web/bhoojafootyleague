@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { releaseClause } from "@/lib/market-value";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TeamBadge } from "@/components/team-badge";
@@ -57,6 +58,7 @@ export function PlayerDetails({ player }: { player: Player }) {
         { label: "Team", value: teamValue },
         { label: "Position", value: player.position || "Not set" },
         { label: "Market Value", value: player.marketValue || "Not set" },
+        { label: "Release Clause", value: releaseClause(player.marketValue) ?? "Not set" },
         { label: "Preferred Foot", value: player.preferredFoot ? player.preferredFoot.charAt(0).toUpperCase() + player.preferredFoot.slice(1) : "Not set" },
         { label: "Jersey Number", value: player.jerseyNumber ?? "Not set" },
       ],

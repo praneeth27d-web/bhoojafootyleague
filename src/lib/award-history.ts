@@ -29,8 +29,8 @@ export function finishedSeasons(matches: Match[], latestSeason: number): number[
 }
 
 /** Winners of one season: every tied leader for Boot, Playmaker and Crown; the top entry otherwise. */
-export function seasonWinners(season: number, seasonPlayers: Player[], seasonMatches: Match[]): AwardWin[] {
-  const results = computeAwards(seasonPlayers, seasonMatches);
+export function seasonWinners(season: number, seasonPlayers: Player[], seasonMatches: Match[], picks?: { glove: string[]; wall: string[] }): AwardWin[] {
+  const results = computeAwards(seasonPlayers, seasonMatches, picks);
   const wins: AwardWin[] = [];
   for (const award of AWARD_ORDER) {
     const list = results[award];
