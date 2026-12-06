@@ -46,7 +46,7 @@ export function liveScoreOf(match: Match) {
 
 /** Penalty shootout: score plus a green (scored) or red (missed) circle per kick. */
 export function ShootoutDots({ match, compact = false }: { match: Match; compact?: boolean }) {
-  if (!match.shootout?.length) return null;
+  if (!match.shootout?.length && match.livePeriod !== "penalties") return null;
   const s = shootoutState(match.shootout);
   const row = (kicks: typeof s.homeKicks, label: string) => (
     <span className="flex items-center gap-1" aria-label={`${label}: ${kicks.filter((k) => k.scored).length} of ${kicks.length} scored`}>

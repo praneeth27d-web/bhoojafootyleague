@@ -157,7 +157,7 @@ export function MatchRows({ matches, resultTeamSlug }: { matches: Match[]; resul
                 <TeamBadge slug={m.awaySlug} className="min-w-0" />
               </span>
             )}
-            {m.shootout?.length ? <span className="col-start-2 -mt-2 text-center"><ShootoutDots match={m} compact /></span> : null}
+            {m.shootout?.length || (m.status === "live" && m.livePeriod === "penalties") ? <span className="col-start-2 -mt-2 text-center"><ShootoutDots match={m} compact /></span> : null}
             <LegNote match={m} all={allMatches} />
           </Link>
         </li>

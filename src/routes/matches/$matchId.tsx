@@ -9,7 +9,7 @@ import { MatchTimeline } from "@/components/match-timeline";
 import { hasMatchTimeline } from "@/lib/match-timeline";
 import { LiveBadge, LiveClock, ShootoutDots } from "@/components/live-match";
 import { GoalCelebration } from "@/components/goal-celebration";
-import { liveScore } from "@/lib/live-match";
+import { liveScore, shootoutState } from "@/lib/live-match";
 import { RedCardBlocks } from "@/components/league-tables";
 import { formatKickoff, teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -87,6 +87,7 @@ function MatchDetail() {
       back
     >
       <GoalCelebration live={live} home={score.home ?? 0} away={score.away ?? 0} homeSlug={m.homeSlug} awaySlug={m.awaySlug} />
+      <GoalCelebration live={live} home={shootoutState(m.shootout).home} away={shootoutState(m.shootout).away} homeSlug={m.homeSlug} awaySlug={m.awaySlug} />
       <div className="max-w-2xl space-y-5">
         <Card>
           <div className="px-4 py-6 text-center">
