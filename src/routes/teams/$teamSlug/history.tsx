@@ -17,6 +17,8 @@ function TeamHistory() {
   const final = allMatches.find((m) => m.season === 1 && m.round === "Final") ?? null;
   const { allClubs } = useClubs();
   const ord = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+  const medal = (r: string | null | undefined) =>
+    r === "Champion" ? "text-[#D4AF37]" : r === "Runner-up" || r === "Silver" ? "text-[#A8A9AD]" : r === "3rd place" ? "text-[#CD7F32]" : "";
   const laterSeasons = [...new Set(allMatches.map((m) => m.season))].filter((s) => s >= 2).sort((a, b) => a - b).flatMap((season) => {
     const f = seasonFinishes(allMatches.filter((m) => m.season === season), clubsForSeason(allClubs, season)).get(teamSlug);
     return f ? [{ season, f }] : [];
@@ -48,13 +50,13 @@ function TeamHistory() {
                 <td className="num px-4 py-3 text-muted-foreground">
                   {season1LeagueFinish(teamSlug)}
                 </td>
-                <td className="px-4 py-3 font-semibold">{season1Playoff(teamSlug, final)}</td>
+                <td className={`px-4 py-3 font-semibold ${medal(season1Playoff(teamSlug, final))}`}>{season1Playoff(teamSlug, final)}</td>
               </tr>}
               {laterSeasons.map(({ season, f }) => (
                 <tr key={season} className="border-b border-border last:border-0">
                   <td className="px-4 py-3 font-semibold">Season {season}</td>
                   <td className="num px-4 py-3 text-muted-foreground">{ord(f.leaguePos)} · {f.points} pts</td>
-                  <td className={f.playoff ? "px-4 py-3 font-semibold" : "px-4 py-3 text-muted-foreground"}>{f.playoff ?? "To be played"}</td>
+                  <td className={f.playoff ? `px-4 py-3 font-semibold ${medal(f.playoff)}` : "px-4 py-3 text-muted-foreground"}>{f.playoff ?? "To be played"}</td>
                 </tr>
               ))}
             </tbody>
