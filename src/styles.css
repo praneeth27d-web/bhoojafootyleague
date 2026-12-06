@@ -221,3 +221,6 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
+
+@keyframes goal-flash { 0% { opacity: 0; } 10% { opacity: 1; } 25% { opacity: 0.3; } 40% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes goal-pop { 0% { transform: scale(0.3); opacity: 0; } 15% { transform: scale(1.15); opacity: 1; } 25% { transform: scale(1); } 85% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.9); opacity: 0; } }

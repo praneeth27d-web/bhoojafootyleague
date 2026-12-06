@@ -8,6 +8,7 @@ import { MatchLineupView } from "@/components/match-lineup";
 import { MatchTimeline } from "@/components/match-timeline";
 import { hasMatchTimeline } from "@/lib/match-timeline";
 import { LiveBadge, LiveClock } from "@/components/live-match";
+import { GoalCelebration } from "@/components/goal-celebration";
 import { liveScore } from "@/lib/live-match";
 import { RedCardBlocks } from "@/components/league-tables";
 import { formatKickoff, teamName } from "@/lib/league";
@@ -81,6 +82,7 @@ function MatchDetail() {
       badge={live ? "Live" : completed ? "Full time" : "Upcoming"}
       back
     >
+      <GoalCelebration live={live} home={score.home ?? 0} away={score.away ?? 0} homeSlug={m.homeSlug} awaySlug={m.awaySlug} />
       <div className="max-w-2xl space-y-5">
         <Card>
           <div className="px-4 py-6 text-center">
