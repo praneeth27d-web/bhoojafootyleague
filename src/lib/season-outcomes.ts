@@ -1,3 +1,4 @@
+import { shootoutState } from "./live-match";
 import { computeStandings, type Match, type Team } from "./league";
 
 const done = (m: Match) => m.status === "completed" && m.homeGoals != null && m.awayGoals != null;
@@ -25,7 +26,13 @@ export function legNumber(match: Match, all: Match[]): 1 | 2 | null {
   return legs[0]!.id === match.id ? 1 : 2;
 }
 
-const winnerOf = (m: Match) => (m.homeGoals! >= m.awayGoals! ? m.homeSlug : m.awaySlug);
+const winnerOf = (m: Match) => {
+  if (m.homeGoals === m.awayGoals && m.shootout?.length) {
+    const s = shootoutState(m.shootout);
+    if (s.home !== s.away) return s.home > s.away ? m.homeSlug : m.awaySlug;
+  }
+  return m.homeGoals! >= m.awayGoals! ? m.homeSlug : m.awaySlug;
+};
 const loserOf = (m: Match) => (winnerOf(m) === m.homeSlug ? m.awaySlug : m.homeSlug);
 export const isThirdPlace = (round: string | null | undefined) => !!round && /3rd|third/i.test(round);
 

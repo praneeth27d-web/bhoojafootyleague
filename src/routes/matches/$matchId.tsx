@@ -7,7 +7,7 @@ import { HeadToHead } from "@/components/head-to-head";
 import { MatchLineupView } from "@/components/match-lineup";
 import { MatchTimeline } from "@/components/match-timeline";
 import { hasMatchTimeline } from "@/lib/match-timeline";
-import { LiveBadge, LiveClock } from "@/components/live-match";
+import { LiveBadge, LiveClock, ShootoutDots } from "@/components/live-match";
 import { GoalCelebration } from "@/components/goal-celebration";
 import { liveScore } from "@/lib/live-match";
 import { RedCardBlocks } from "@/components/league-tables";
@@ -105,6 +105,7 @@ function MatchDetail() {
               </span>
               {completed && <RedCardBlocks cards={m.cards.filter((c) => c.side === "away" && c.cardType !== "yellow")} />}
             </div>
+            {completed && <ShootoutDots match={m} />}
             {aggregate ? <p className="num mt-2 text-sm font-semibold text-muted-foreground">Agg {aggregate.home}–{aggregate.away}</p>
               : firstLeg && <p className="num mt-2 text-sm font-semibold text-muted-foreground">1st leg: {teamName(firstLeg.homeSlug)} {firstLeg.homeGoals}–{firstLeg.awayGoals} {teamName(firstLeg.awaySlug)}</p>}
             {live && <div className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold"><LiveBadge /><LiveClock match={m} /></div>}

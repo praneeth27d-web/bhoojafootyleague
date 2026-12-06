@@ -55,6 +55,7 @@ type RawMatch = {
   period_started_at: string | null;
   extra_time_first: number;
   extra_time_second: number;
+  shootout?: unknown;
 };
 
 type RawGoal = {
@@ -223,6 +224,7 @@ export function useLeague(scope: "season" | "all" = "season") {
         periodStartedAt: m.period_started_at ?? null,
         extraTimeFirst: m.extra_time_first ?? 0,
         extraTimeSecond: m.extra_time_second ?? 0,
+        shootout: Array.isArray(m.shootout) ? (m.shootout as NonNullable<Match["shootout"]>) : [],
         homeGoals: m.home_goals,
         awayGoals: m.away_goals,
         goals: buildGoals(m.id),

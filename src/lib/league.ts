@@ -95,7 +95,9 @@ export type Match = {
   awaySlug: string;
   venue?: string | null;
   status: "completed" | "upcoming" | "live";
-  livePeriod: "first" | "half_time" | "second" | "full_time";
+  livePeriod: "first" | "half_time" | "second" | "et_break" | "et_first" | "et_half_time" | "et_second" | "penalties" | "full_time";
+  /** Penalty shootout kicks in order (extra time knockout ties). */
+  shootout?: { side: "home" | "away"; scored: boolean }[];
   periodStartedAt: string | null;
   extraTimeFirst: number;
   extraTimeSecond: number;

@@ -350,6 +350,7 @@ export type Database = {
           potm_player_id: string | null
           round: string | null
           season: number
+          shootout: NonNullable<Json>
           status: string
           venue: string | null
         }
@@ -372,6 +373,7 @@ export type Database = {
           potm_player_id?: string | null
           round?: string | null
           season?: number
+          shootout?: NonNullable<Json>
           status?: string
           venue?: string | null
         }
@@ -393,6 +395,7 @@ export type Database = {
           potm_player_id?: string | null
           round?: string | null
           season?: number
+          shootout?: NonNullable<Json>
           status?: string
           venue?: string | null
         }

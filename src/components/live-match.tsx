@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Match } from "@/lib/league";
-import { formatClock, HALF_MINUTES, liveScore, liveSeconds, periodLabel } from "@/lib/live-match";
+import { formatClock, liveScore, liveSeconds, periodCap, periodLabel, shootoutState } from "@/lib/live-match";
+import { cn } from "@/lib/utils";
 
 export function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -23,12 +24,13 @@ export function LiveBadge() {
 
 /** Clock text such as "07:32", "10:00 +2'", "Half time". */
 export function LiveClock({ match }: { match: Match }) {
-  const running = match.status === "live" && (match.livePeriod === "first" || match.livePeriod === "second");
+  const p = match.livePeriod;
+  const running = match.status === "live" && (p === "first" || p === "second" || p === "et_first" || p === "et_second");
   const now = useNow(running);
-  if (match.livePeriod === "half_time") return <span>Half time</span>;
+  if (!running) return <span>{periodLabel(p)}</span>;
   const secs = liveSeconds(match.livePeriod, match.periodStartedAt, now);
-  const extra = match.livePeriod === "second" ? match.extraTimeSecond : match.extraTimeFirst;
-  const cap = (match.livePeriod === "second" ? 2 : 1) * HALF_MINUTES * 60;
+  const extra = p === "second" || p === "et_second" ? match.extraTimeSecond : match.extraTimeFirst;
+  const cap = periodCap(p);
   return (
     <span className="num">
       {formatClock(secs)}
@@ -40,4 +42,26 @@ export function LiveClock({ match }: { match: Match }) {
 
 export function liveScoreOf(match: Match) {
   return liveScore(match);
+}
+
+/** Penalty shootout: score plus a green (scored) or red (missed) circle per kick. */
+export function ShootoutDots({ match, compact = false }: { match: Match; compact?: boolean }) {
+  if (!match.shootout?.length) return null;
+  const s = shootoutState(match.shootout);
+  const row = (kicks: typeof s.homeKicks, label: string) => (
+    <span className="flex items-center gap-1" aria-label={`${label}: ${kicks.filter((k) => k.scored).length} of ${kicks.length} scored`}>
+      {kicks.map((k, i) => <span key={i} className={cn("block rounded-full", compact ? "size-2" : "size-3", k.scored ? "bg-[#11E376]" : "bg-red-500")} />)}
+    </span>
+  );
+  if (compact) return <span className="num text-[11px] font-semibold text-muted-foreground">Pens {s.home}–{s.away}</span>;
+  return (
+    <div className="mt-2 flex flex-col items-center gap-1.5">
+      <p className="num text-sm font-semibold text-muted-foreground">Penalties {s.home}–{s.away}{s.suddenDeath ? " · Sudden death" : ""}</p>
+      <div className="flex items-center gap-4">
+        {row(s.homeKicks, "Home penalties")}
+        <span className="text-xs text-muted-foreground">·</span>
+        {row(s.awayKicks, "Away penalties")}
+      </div>
+    </div>
+  );
 }

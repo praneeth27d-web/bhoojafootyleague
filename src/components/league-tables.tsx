@@ -1,6 +1,6 @@
 import { releaseClause } from "@/lib/market-value";
 import { legInfo, legNumber } from "@/lib/season-outcomes";
-import { LiveBadge } from "@/components/live-match";
+import { LiveBadge, ShootoutDots } from "@/components/live-match";
 import { liveScore } from "@/lib/live-match";
 import { Link } from "@tanstack/react-router";
 import { type Match, type MatchCard, type Player } from "@/lib/league";
@@ -157,6 +157,7 @@ export function MatchRows({ matches, resultTeamSlug }: { matches: Match[]; resul
                 <TeamBadge slug={m.awaySlug} className="min-w-0" />
               </span>
             )}
+            {m.shootout?.length ? <span className="col-start-2 -mt-2 text-center"><ShootoutDots match={m} compact /></span> : null}
             <LegNote match={m} all={allMatches} />
           </Link>
         </li>

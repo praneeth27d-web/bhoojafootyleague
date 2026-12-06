@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { teamName, type Match } from "@/lib/league";
-import { eventMinute, liveScore, liveSeconds } from "@/lib/live-match";
-import { LiveBadge, LiveClock, useNow } from "@/components/live-match";
+import { eventMinute, liveScore, liveSeconds, shootoutState } from "@/lib/live-match";
+import { LiveBadge, LiveClock, ShootoutDots, useNow } from "@/components/live-match";
 
 type EventType = "yellow" | "red" | "second_yellow_red" | "earned" | "missed";
 const EVENT_LABELS: Record<EventType, string> = { yellow: "Yellow card", red: "Red card", second_yellow_red: "Second yellow", earned: "Penalty earned", missed: "Penalty missed" };
@@ -38,13 +38,27 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
   const start = () => update({ status: "live", live_period: "first", period_started_at: nowIso(), extra_time_first: 0, extra_time_second: 0, home_goals: score.home, away_goals: score.away }, "Kick-off! Match is live.");
   const halfTime = () => update({ live_period: "half_time", period_started_at: null }, "Half time.");
   const secondHalf = () => update({ live_period: "second", period_started_at: nowIso() }, "Second half under way.");
+  const p = match.livePeriod;
+  const running = p === "first" || p === "second" || p === "et_first" || p === "et_second";
+  const knockout = !!match.round;
+  const level = score.home === score.away;
+  const shoot = shootoutState(match.shootout);
+  const toExtraTime = () => update({ live_period: "et_break", period_started_at: null }, "Extra time next — 5 minutes each half.");
+  const startExtraTime = () => update({ live_period: "et_first", period_started_at: nowIso(), extra_time_first: 0, extra_time_second: 0 }, "Extra time under way.");
+  const etHalfTime = () => update({ live_period: "et_half_time", period_started_at: null }, "Extra time half time.");
+  const etSecond = () => update({ live_period: "et_second", period_started_at: nowIso() }, "Extra time 2nd half under way.");
+  const toPenalties = () => update({ live_period: "penalties", period_started_at: null, shootout: [] }, "Penalty shootout — 3 each, then sudden death.");
+  const kick = (scored: boolean) => update({ shootout: [...(match.shootout ?? []), { side: shoot.next, scored }] }, `${teamName(shoot.next === "home" ? match.homeSlug : match.awaySlug)} ${scored ? "scored" : "missed"}.`);
+  const undoKick = () => update({ shootout: (match.shootout ?? []).slice(0, -1) }, "Last penalty removed.");
   const addExtra = (n: number) => {
-    const key = match.livePeriod === "second" ? "extra_time_second" : "extra_time_first";
-    const cur = match.livePeriod === "second" ? match.extraTimeSecond : match.extraTimeFirst;
+    const second = p === "second" || p === "et_second";
+    const key = second ? "extra_time_second" : "extra_time_first";
+    const cur = second ? match.extraTimeSecond : match.extraTimeFirst;
     return update({ [key]: Math.max(0, cur + n) }, "Extra time updated.");
   };
   const fullTime = () => {
-    if (!window.confirm(`End the match at ${score.home}–${score.away}?`)) return;
+    const pens = match.shootout?.length ? ` (${shoot.home}–${shoot.away} on penalties)` : "";
+    if (!window.confirm(`End the match at ${score.home}–${score.away}${pens}?`)) return;
     return update({ status: "completed", live_period: "full_time", period_started_at: null, home_goals: score.home, away_goals: score.away }, "Full time — the game is done.");
   };
 
@@ -123,13 +137,36 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
           <div className="flex flex-wrap justify-center gap-2">
             {match.livePeriod === "first" && <Button type="button" variant="outline" onClick={halfTime} disabled={saving}>Call half time</Button>}
             {match.livePeriod === "half_time" && <Button type="button" onClick={secondHalf} disabled={saving}>Start 2nd half</Button>}
-            {match.livePeriod !== "half_time" && <>
-              <Button type="button" variant="outline" onClick={() => addExtra(1)} disabled={saving}>+1' extra time</Button>
+            {running && <>
+              <Button type="button" variant="outline" onClick={() => addExtra(1)} disabled={saving}>+1' stoppage</Button>
               <Button type="button" variant="outline" onClick={() => addExtra(-1)} disabled={saving}>−1'</Button>
             </>}
-            {match.livePeriod === "second" && <Button type="button" variant="destructive" onClick={fullTime} disabled={saving}>Call full time</Button>}
+            {p === "second" && knockout && level && <Button type="button" onClick={toExtraTime} disabled={saving}>Go to extra time</Button>}
+            {p === "et_break" && <Button type="button" onClick={startExtraTime} disabled={saving}>Start extra time (5')</Button>}
+            {p === "et_first" && <Button type="button" variant="outline" onClick={etHalfTime} disabled={saving}>Call extra time half time</Button>}
+            {p === "et_half_time" && <Button type="button" onClick={etSecond} disabled={saving}>Start extra time 2nd half</Button>}
+            {p === "et_second" && level && <Button type="button" onClick={toPenalties} disabled={saving}>Go to penalties</Button>}
+            {(p === "second" || p === "et_second") && <Button type="button" variant="destructive" onClick={fullTime} disabled={saving}>Call full time</Button>}
+            {p === "penalties" && <Button type="button" variant="destructive" onClick={fullTime} disabled={saving || !shoot.decided}>End shootout (full time)</Button>}
           </div>
-          {lineup.length === 0 ? (
+          {p === "penalties" && (
+            <div className="space-y-2 rounded-md border border-border p-3 text-center">
+              <ShootoutDots match={match} />
+              {shoot.decided ? (
+                <p className="text-sm font-semibold">{teamName(shoot.winner === "home" ? match.homeSlug : match.awaySlug)} win on penalties.</p>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold">Next kick: {teamName(shoot.next === "home" ? match.homeSlug : match.awaySlug)}</p>
+                  <div className="flex justify-center gap-2">
+                    <Button type="button" onClick={() => kick(true)} disabled={saving} className="bg-[#11E376] text-black hover:bg-[#11E376]/80">Scored</Button>
+                    <Button type="button" variant="destructive" onClick={() => kick(false)} disabled={saving}>Missed</Button>
+                  </div>
+                </>
+              )}
+              <Button type="button" size="sm" variant="outline" onClick={undoKick} disabled={saving || !match.shootout?.length}>Undo last penalty</Button>
+            </div>
+          )}
+          {!running ? null : lineup.length === 0 ? (
             <p className="text-sm text-muted-foreground">Add the lineup below first — every lineup player appears as a tap button.</p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
@@ -161,7 +198,7 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
               <Button type="button" variant="outline" onClick={undoLastGoal} disabled={saving || match.goals.length === 0}>Undo last goal</Button>
             </div>
           )}
-          {lineup.length > 0 && (
+          {running && lineup.length > 0 && (
             <div className="space-y-2 border-t border-border pt-3">
               <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Cards & penalties</h4>
               <div className="flex flex-wrap gap-1">
