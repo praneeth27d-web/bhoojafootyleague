@@ -69,6 +69,7 @@ type RawGoal = {
 
 type RawLineup = { id: string; match_id: string; player_id: string; side: "home" | "away"; role: "starter" | "substitute"; position_index: number; played: boolean; is_replacement: boolean };
 type RawCard = { id: string; match_id: string; player_id: string; minute: number | null; card_type: "yellow" | "red" | "second_yellow_red" };
+type RawSub = { id: string; match_id: string; player_out_id: string; player_in_id: string; side: string; minute: number | null };
 type RawPenaltyEvent = { id: string; match_id: string; player_id: string; minute: number | null; event_type: "earned" | "missed" };
 
 type RawTransfer = {
@@ -94,11 +95,12 @@ export type RawSnapshot = {
   lineups: RawLineup[];
   cards: RawCard[];
   penaltyEvents: RawPenaltyEvent[];
+  subs?: RawSub[];
   rosters?: SeasonRoster[];
 };
 
 async function fetchLeague(): Promise<RawSnapshot> {
-  const [playersRes, matchesRes, goalsRes, transfersRes, lineupsRes, cardsRes, penaltyEventsRes, rostersRes] = await Promise.all([
+  const [playersRes, matchesRes, goalsRes, transfersRes, lineupsRes, cardsRes, penaltyEventsRes, rostersRes, subsRes] = await Promise.all([
     supabase.from("players").select("*").order("name"),
     supabase.from("matches").select("*").order("kickoff"),
     supabase.from("match_goals").select("*").order("minute", { nullsFirst: true }),
@@ -107,6 +109,7 @@ async function fetchLeague(): Promise<RawSnapshot> {
     supabase.from("match_cards").select("*").order("minute", { nullsFirst: true }),
     supabase.from("match_penalty_events").select("*").order("minute", { nullsFirst: true }),
     supabase.from("season_rosters").select("season,player_id,team_slug,captain,vice_captain,loan_from_slug,loan_until"),
+    supabase.from("match_substitutions").select("*").order("minute", { nullsFirst: true }),
   ]);
 
   return {
@@ -118,6 +121,7 @@ async function fetchLeague(): Promise<RawSnapshot> {
     cards: (cardsRes.data ?? []) as RawCard[],
     penaltyEvents: (penaltyEventsRes.data ?? []) as RawPenaltyEvent[],
     rosters: rostersRes.data ?? [],
+    subs: (subsRes.data ?? []) as RawSub[],
   };
 }
 
@@ -151,7 +155,7 @@ export function useLeague(scope: "season" | "all" = "season") {
     liveListeners.add(invalidate);
     if (!liveChannel) {
       const channel = supabase.channel("league-live");
-      for (const table of ["players", "season_rosters", "matches", "match_goals", "transfers", "match_lineups", "match_cards", "match_penalty_events"] as const) {
+      for (const table of ["players", "season_rosters", "matches", "match_goals", "transfers", "match_lineups", "match_cards", "match_penalty_events", "match_substitutions"] as const) {
         channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
           liveListeners.forEach((fn) => fn());
         });
@@ -233,6 +237,7 @@ export function useLeague(scope: "season" | "all" = "season") {
           const side = raw.lineups.find((lineup) => lineup.match_id === m.id && lineup.player_id === entry.player_id)?.side ?? (player?.team_slug === m.away_slug ? "away" : "home");
           return { id: entry.id, playerId: entry.player_id, playerName: player?.name ?? "Unknown", side, minute: entry.minute, eventType: entry.event_type };
         }),
+        substitutions: (raw.subs ?? []).filter((e) => e.match_id === m.id).map((e) => ({ id: e.id, side: e.side === "away" ? "away" as const : "home" as const, minute: e.minute, playerOutId: e.player_out_id, playerOutName: byId.get(e.player_out_id)?.name ?? "Unknown", playerInId: e.player_in_id, playerInName: byId.get(e.player_in_id)?.name ?? "Unknown" })),
         homeFormation: m.home_formation,
         awayFormation: m.away_formation,
         potmId: m.potm_player_id,

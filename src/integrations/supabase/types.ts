@@ -278,6 +278,59 @@ export type Database = {
           },
         ]
       }
+      match_substitutions: {
+        Row: {
+          created_at: string
+          id: string
+          match_id: string
+          minute: number | null
+          player_in_id: string
+          player_out_id: string
+          side: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          match_id: string
+          minute?: number | null
+          player_in_id: string
+          player_out_id: string
+          side: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          match_id?: string
+          minute?: number | null
+          player_in_id?: string
+          player_out_id?: string
+          side?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_substitutions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_substitutions_player_in_id_fkey"
+            columns: ["player_in_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_substitutions_player_out_id_fkey"
+            columns: ["player_out_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matches: {
         Row: {
           away_formation: string

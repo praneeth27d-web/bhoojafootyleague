@@ -11,7 +11,7 @@ export type TimelineEvent = {
   playerId: string;
   playerName: string;
   label: string;
-  kind: "goal" | "own_goal" | "yellow" | "red" | "second_yellow_red" | "earned" | "missed";
+  kind: "goal" | "own_goal" | "yellow" | "red" | "second_yellow_red" | "earned" | "missed" | "substitution";
   assistId?: string | null;
   assistName?: string | null;
 };
@@ -39,6 +39,10 @@ export function matchTimeline(match: Match): TimelineEvent[] {
     ...match.penaltyEvents.map((event): TimelineEvent => ({
       ...event, id: `penalty-${event.id}`, kind: event.eventType,
       label: event.eventType === "earned" ? "Penalty earned" : "Penalty missed",
+    })),
+    ...(match.substitutions ?? []).map((sub): TimelineEvent => ({
+      id: `sub-${sub.id}`, minute: sub.minute, side: sub.side, kind: "substitution",
+      playerId: sub.playerInId, playerName: sub.playerInName, label: `Substitution · ${sub.playerOutName} off`,
     })),
   ].sort((a, b) => (a.minute ?? Infinity) - (b.minute ?? Infinity));
 }

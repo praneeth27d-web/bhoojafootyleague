@@ -82,6 +82,8 @@ export type MatchPenaltyEvent = {
   eventType: "earned" | "missed";
 };
 
+export type MatchSubstitution = { id: string; side: "home" | "away"; minute: number | null; playerOutId: string; playerOutName: string; playerInId: string; playerInName: string };
+
 export type Match = {
   id: string;
   season: number;
@@ -103,6 +105,7 @@ export type Match = {
   lineups: MatchLineup[];
   cards: MatchCard[];
   penaltyEvents: MatchPenaltyEvent[];
+  substitutions?: MatchSubstitution[];
   homeFormation: string;
   awayFormation: string;
   potmId?: string | null;

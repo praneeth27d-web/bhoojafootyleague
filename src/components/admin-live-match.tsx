@@ -20,6 +20,9 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
   const [penalty, setPenalty] = useState(false);
   const [eventPlayer, setEventPlayer] = useState("");
   const [eventType, setEventType] = useState<EventType>("yellow");
+  const [subSide, setSubSide] = useState<"home" | "away">("home");
+  const [subOut, setSubOut] = useState("");
+  const [subIn, setSubIn] = useState("");
   const live = match.status === "live";
   const now = useNow(live);
   const score = liveScore(match);
@@ -85,6 +88,37 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
     setSaving(false);
     if (error) setMessage(error.message);
     else { setEventPlayer(""); await refresh(); setMessage(`${EVENT_LABELS[eventType]} recorded at ${minute}'.`); }
+  }
+
+  const subs = match.substitutions ?? [];
+  const onPitch = (side: "home" | "away") => {
+    const ids = new Set(match.lineups.filter((l) => l.side === side && l.role === "starter").map((l) => l.playerId));
+    for (const s of [...subs].sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0))) if (s.side === side) { ids.delete(s.playerOutId); ids.add(s.playerInId); }
+    return match.lineups.filter((l) => l.side === side && ids.has(l.playerId));
+  };
+  const usedIn = new Set(subs.map((s) => s.playerInId));
+  const bench = match.lineups.filter((l) => l.side === subSide && !onPitch(subSide).some((p) => p.playerId === l.playerId));
+
+  async function makeSub() {
+    if (!subOut || !subIn || saving) return;
+    setSaving(true); setMessage(null);
+    const minute = eventMinute(match.livePeriod, liveSeconds(match.livePeriod, match.periodStartedAt, now));
+    const { error } = await supabase.from("match_substitutions").insert({ match_id: match.id, side: subSide, player_out_id: subOut, player_in_id: subIn, minute });
+    if (!error) await supabase.from("match_lineups").update({ played: true }).eq("match_id", match.id).eq("player_id", subIn);
+    setSaving(false);
+    if (error) setMessage(error.message);
+    else { setSubOut(""); setSubIn(""); await refresh(); setMessage(`Substitution made at ${minute}'.`); }
+  }
+
+  async function undoLastSub() {
+    const last = [...subs].sort((a, b) => (b.minute ?? 0) - (a.minute ?? 0))[0];
+    if (!last || !window.confirm(`Undo ${last.playerInName} on for ${last.playerOutName}?`)) return;
+    setSaving(true);
+    const { error } = await supabase.from("match_substitutions").delete().eq("id", last.id);
+    if (!error && subs.filter((s) => s.playerInId === last.playerInId).length === 1)
+      await supabase.from("match_lineups").update({ played: false }).eq("match_id", match.id).eq("player_id", last.playerInId).eq("role", "substitute");
+    setSaving(false);
+    if (error) setMessage(error.message); else { await refresh(); setMessage("Last substitution removed."); }
   }
 
   async function undoLastEvent() {
@@ -172,6 +206,34 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button type="button" onClick={recordEvent} disabled={!eventPlayer || saving}>Record {EVENT_LABELS[eventType].toLowerCase()}</Button>
                 <Button type="button" variant="outline" onClick={undoLastEvent} disabled={saving || match.cards.length + match.penaltyEvents.length === 0}>Undo last event</Button>
+              </div>
+            </div>
+          )}
+          {match.lineups.some((l) => l.role === "substitute") && (
+            <div className="space-y-2 border-t border-border pt-3">
+              <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Substitutions</h4>
+              <div className="flex gap-1">
+                {(["home", "away"] as const).map((side) => (
+                  <Button key={side} type="button" size="sm" variant={subSide === side ? "default" : "outline"} onClick={() => { setSubSide(side); setSubOut(""); setSubIn(""); }}>{teamName(side === "home" ? match.homeSlug : match.awaySlug)}</Button>
+                ))}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold">Player off</p>
+                  <div className="flex flex-wrap gap-1">
+                    {onPitch(subSide).map((l) => <Button key={l.id} type="button" size="sm" variant={subOut === l.playerId ? "destructive" : "outline"} onClick={() => setSubOut(l.playerId)}>{l.playerName}</Button>)}
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold">Player on</p>
+                  <div className="flex flex-wrap gap-1">
+                    {bench.length === 0 ? <p className="text-sm text-muted-foreground">No one left on the bench.</p> : bench.map((l) => <Button key={l.id} type="button" size="sm" variant={subIn === l.playerId ? "default" : "outline"} onClick={() => setSubIn(l.playerId)}>{l.playerName}{usedIn.has(l.playerId) ? " (back on)" : ""}</Button>)}
+                  </div>
+                </div>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Button type="button" onClick={makeSub} disabled={!subOut || !subIn || saving}>Make substitution</Button>
+                <Button type="button" variant="outline" onClick={undoLastSub} disabled={saving || subs.length === 0}>Undo last substitution</Button>
               </div>
             </div>
           )}

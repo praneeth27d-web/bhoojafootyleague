@@ -1,6 +1,6 @@
 import { liveScore } from "@/lib/live-match";
 import { Link } from "@tanstack/react-router";
-import { CircleDot, Flag, Goal, ShieldAlert } from "lucide-react";
+import { ArrowLeftRight, CircleDot, Flag, Goal, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TeamCrest } from "@/components/team-badge";
 import { teamName, type Match } from "@/lib/league";
@@ -14,7 +14,7 @@ function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
       <span className={`absolute right-0 top-0 h-4 w-2.5 rounded-[2px] ${kind === "yellow" ? "bg-pos-mid" : "bg-pos-low"} ${kind === "second_yellow_red" ? "rotate-6" : ""}`} />
     </span>;
   }
-  const Icon = kind === "goal" ? Goal : kind === "own_goal" ? ShieldAlert : kind === "earned" ? Flag : CircleDot;
+  const Icon = kind === "goal" ? Goal : kind === "own_goal" ? ShieldAlert : kind === "earned" ? Flag : kind === "substitution" ? ArrowLeftRight : CircleDot;
   return <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />;
 }
 
