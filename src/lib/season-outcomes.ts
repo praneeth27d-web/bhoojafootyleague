@@ -16,6 +16,15 @@ export function legInfo(match: Match, all: Match[]): { firstLeg: Match | null; a
   return { firstLeg: first, aggregate: { home: goalsFor(match, match.homeSlug) + goalsFor(first, match.homeSlug), away: goalsFor(match, match.awaySlug) + goalsFor(first, match.awaySlug) } };
 }
 
+/** Leg number (1 or 2) when the match is one of a two-legged tie, otherwise null. */
+export function legNumber(match: Match, all: Match[]): 1 | 2 | null {
+  if (!match.round) return null;
+  const legs = all.filter((m) => m.season === match.season && m.round === match.round && pairKey(m) === pairKey(match))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (legs.length !== 2) return null;
+  return legs[0]!.id === match.id ? 1 : 2;
+}
+
 const winnerOf = (m: Match) => (m.homeGoals! >= m.awayGoals! ? m.homeSlug : m.awaySlug);
 const loserOf = (m: Match) => (winnerOf(m) === m.homeSlug ? m.awaySlug : m.homeSlug);
 export const isThirdPlace = (round: string | null | undefined) => !!round && /3rd|third/i.test(round);

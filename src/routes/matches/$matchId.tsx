@@ -13,6 +13,7 @@ import { liveScore } from "@/lib/live-match";
 import { RedCardBlocks } from "@/components/league-tables";
 import { formatKickoff, teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { legInfo, legNumber } from "@/lib/season-outcomes";
 
 export const Route = createFileRoute("/matches/$matchId")({
   head: () => ({
@@ -50,6 +51,7 @@ function PlayerLink({ slug, name }: { slug: string | null; name: string }) {
 function MatchDetail() {
   const { matchId } = Route.useParams();
   const { getMatch, loading } = useLeague();
+  const { allMatches } = useLeague("all");
   const [view, setView] = useState<"details" | "lineup" | "timeline">("details");
   const m = getMatch(matchId);
 
@@ -66,6 +68,8 @@ function MatchDetail() {
   }
 
   const live = m.status === "live";
+  const legNo = legNumber(m, allMatches);
+  const { firstLeg, aggregate } = legInfo(m, allMatches);
   const showTimeline = hasMatchTimeline(m);
   const completed = m.status === "completed" || live;
   const score = live ? liveScore(m) : { home: m.homeGoals, away: m.awayGoals };
@@ -77,7 +81,7 @@ function MatchDetail() {
   return (
     <AppShell
       title={`${teamName(m.homeSlug)} vs ${teamName(m.awaySlug)}`}
-      subtitle={m.round ? `Season ${m.season} · ${m.round}` : `Season ${m.season} · Matchday ${m.matchday}`}
+      subtitle={m.round ? `Season ${m.season} · ${m.round}${legNo ? ` · Leg ${legNo}` : ""}` : `Season ${m.season} · Matchday ${m.matchday}`}
 
       badge={live ? "Live" : completed ? "Full time" : "Upcoming"}
       back
@@ -101,6 +105,8 @@ function MatchDetail() {
               </span>
               {completed && <RedCardBlocks cards={m.cards.filter((c) => c.side === "away" && c.cardType !== "yellow")} />}
             </div>
+            {aggregate ? <p className="num mt-2 text-sm font-semibold text-muted-foreground">Agg {aggregate.home}–{aggregate.away}</p>
+              : firstLeg && <p className="num mt-2 text-sm font-semibold text-muted-foreground">1st leg: {teamName(firstLeg.homeSlug)} {firstLeg.homeGoals}–{firstLeg.awayGoals} {teamName(firstLeg.awaySlug)}</p>}
             {live && <div className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold"><LiveBadge /><LiveClock match={m} /></div>}
             {m.livePeriod === "full_time" && m.status === "completed" && <p className="mt-3 text-sm font-semibold text-muted-foreground">Full time — the game is done</p>}
           </div>
