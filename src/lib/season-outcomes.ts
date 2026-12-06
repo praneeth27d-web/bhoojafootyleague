@@ -31,14 +31,14 @@ export function seasonFinishes(seasonMatches: Match[], clubs: Team[]): Map<strin
   if (!final) return out;
   const set = (slug: string, label: string) => { const f = out.get(slug); if (f) f.playoff = label; };
   set(winnerOf(final), "Champion");
-  set(loserOf(final), "Runner-up");
+  set(loserOf(final), "Silver");
   const third = seasonMatches.find((m) => isThirdPlace(m.round) && done(m));
-  if (third) { set(winnerOf(third), "3rd place"); set(loserOf(third), "4th place"); }
+  if (third) { set(winnerOf(third), "Bronze"); set(loserOf(third), "4th place"); }
   else {
     const finalists = new Set([final.homeSlug, final.awaySlug]);
     const semis = [...new Set(seasonMatches.filter((m) => m.round === "Semi-Final").flatMap((m) => [m.homeSlug, m.awaySlug]))]
       .filter((s) => !finalists.has(s)).sort((a, b) => (out.get(a)?.leaguePos ?? 99) - (out.get(b)?.leaguePos ?? 99));
-    semis.forEach((s, i) => set(s, i === 0 ? "3rd place" : "4th place"));
+    semis.forEach((s, i) => set(s, i === 0 ? "Bronze" : "4th place"));
   }
   for (const f of out.values()) if (!f.playoff) f.playoff = "Did not reach playoffs";
   return out;

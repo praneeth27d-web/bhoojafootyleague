@@ -18,7 +18,7 @@ function TeamHistory() {
   const { allClubs } = useClubs();
   const ord = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
   const medal = (r: string | null | undefined) =>
-    r === "Champion" ? "text-[#D4AF37]" : r === "Runner-up" || r === "Silver" ? "text-[#A8A9AD]" : r === "3rd place" ? "text-[#CD7F32]" : "";
+    r === "Champion" ? "text-[#D4AF37]" : r === "Silver" ? "text-[#A8A9AD]" : r === "Bronze" ? "text-[#CD7F32]" : "";
   const laterSeasons = [...new Set(allMatches.map((m) => m.season))].filter((s) => s >= 2).sort((a, b) => a - b).flatMap((season) => {
     const f = seasonFinishes(allMatches.filter((m) => m.season === season), clubsForSeason(allClubs, season)).get(teamSlug);
     return f ? [{ season, f }] : [];

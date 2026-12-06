@@ -28,8 +28,8 @@ describe("history finish", () => {
       m({ id: "t", round: "3rd Place", homeSlug: "c", awaySlug: "d", homeGoals: 0, awayGoals: 1 }),
     ], teams);
     assert.equal(f.get("a")?.playoff, "Champion");
-    assert.equal(f.get("b")?.playoff, "Runner-up");
-    assert.equal(f.get("d")?.playoff, "3rd place");
+    assert.equal(f.get("b")?.playoff, "Silver");
+    assert.equal(f.get("d")?.playoff, "Bronze");
     assert.equal(f.get("c")?.playoff, "4th place");
   });
   it("nothing applied before the final is done", () => {
