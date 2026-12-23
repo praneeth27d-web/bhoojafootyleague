@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { StandingsTable } from "@/components/league-tables";
+import { HomeSections } from "@/components/home-sections";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { useSeason } from "@/components/season-context";
 import { PositionLegend, Season1Knockouts, Season1Table } from "@/components/season1-views";
 import { Button } from "@/components/ui/button";
@@ -10,14 +12,14 @@ import { QualificationLegend } from "@/components/qualification-legend";
 export const Route = createFileRoute("/table")({
   head: () => ({
     meta: [
-      { title: "League Table — Bhooja Football League" },
+      { title: "Home — Bhooja Football League" },
       {
         name: "description",
         content:
-          "BFL standings calculated from completed results, sorted by points, goal difference and goals scored.",
+          "BFL standings, upcoming fixtures, results, latest transfers, top players and Team of the Week.",
       },
-      { property: "og:title", content: "BFL League Table" },
-      { property: "og:description", content: "Live BFL standings for all five teams." },
+      { property: "og:title", content: "Bhooja Football League" },
+      { property: "og:description", content: "Live BFL standings, fixtures, results, transfers and top players." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -49,13 +51,15 @@ function TablePage() {
     );
   }
 
+  const home = Number(season) >= SQUAD_RULES_FROM_SEASON;
   return (
-    <AppShell title="League Table">
+    <AppShell title={home ? "Home" : "League Table"}>
       {tableControls}
-      <Card>
+      <Card {...(home ? { title: "League table" } : {})}>
         <StandingsTable compact={compact} />
       </Card>
       <QualificationLegend />
+      {home && <HomeSections />}
     </AppShell>
   );
 }

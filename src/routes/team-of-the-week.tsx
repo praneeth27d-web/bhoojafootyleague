@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
-import { LineupPitch } from "@/components/lineup-pitch";
+import { TeamOfWeekPitch } from "@/components/team-of-week-pitch";
 import { Button } from "@/components/ui/button";
-import { formationCounts } from "@/lib/best-lineup";
-import { useLeague, useLeagueRaw } from "@/lib/league-data";
+import { useLeague } from "@/lib/league-data";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
-import { SEASON_TEAM, teamPicks, totwLabel, totwStats, totwWindows } from "@/lib/team-of-week";
+import { SEASON_TEAM, teamPicks, totwLabel, totwWindows } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
 
 export const Route = createFileRoute("/team-of-the-week")({
@@ -35,9 +34,7 @@ function TeamOfTheWeek() {
 }
 
 function Teams() {
-  const { players, allMatches, season } = useLeague();
-  const { players: everyone } = useLeague("all");
-  const raw = useLeagueRaw();
+  const { allMatches, season } = useLeague();
   const { picks, loading } = useTeamOfWeek();
   const [chosen, setChosen] = useState<number | null>(null);
   const options = [...totwWindows(allMatches, season), SEASON_TEAM];
@@ -45,13 +42,7 @@ function Teams() {
   // Open on the newest team; the Team of the Season comes last, so it takes over once it is picked.
   const current = chosen ?? published.at(-1) ?? options[0] ?? SEASON_TEAM;
   const team = teamPicks(picks, season, current);
-  const inSlot = (slot: number) => {
-    const id = team.find((p) => p.slot === slot)?.player_id;
-    return players.find((p) => p.id === id) ?? everyone.find((p) => p.id === id) ?? null;
-  };
   const formation = team[0]?.formation ?? "2-2";
-  let next = 1;
-  const rows = formationCounts(formation).map((n) => Array.from({ length: n }, () => inSlot(next++)));
 
   return (
     <div className="max-w-2xl space-y-5">
@@ -65,7 +56,7 @@ function Teams() {
       <Card title={totwLabel(current)} {...(team.length > 0 ? { action: <span className="num text-xs font-semibold text-muted-foreground">{formation}</span> } : {})}>
         <div className="px-4 py-4">
           {team.length > 0
-            ? <LineupPitch goalkeeper={inSlot(0)} rows={rows} stats={(player) => totwStats(player.id, raw, season, current)} showClub />
+            ? <TeamOfWeekPitch picks={picks} season={season} matchday={current} />
             : <p className="py-6 text-center text-sm text-muted-foreground">{loading ? "Loading…" : "This team hasn't been picked yet."}</p>}
         </div>
       </Card>

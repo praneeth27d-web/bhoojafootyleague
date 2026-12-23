@@ -106,7 +106,7 @@ async function fetchLeague(): Promise<RawSnapshot> {
     supabase.from("players").select("*").order("name"),
     supabase.from("matches").select("*").order("kickoff"),
     supabase.from("match_goals").select("*").order("minute", { nullsFirst: true }),
-    supabase.from("transfers").select("*").order("happened_on", { ascending: false }),
+    supabase.from("transfers").select("*").order("happened_on", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("match_lineups").select("*").order("position_index"),
     supabase.from("match_cards").select("*").order("minute", { nullsFirst: true }),
     supabase.from("match_penalty_events").select("*").order("minute", { nullsFirst: true }),
