@@ -1,10 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { buildBracket, tieWinner } from "./bracket";
-import { bestPartner, clubStreaks, lethalDuos, playerStreaks } from "./duos-streaks";
 import { newMoments, type LiveSnapshot } from "./live-moments";
 import { shootoutKicks } from "./shootout-kicks";
-import type { FormEntry } from "./player-form";
 import type { Match } from "./league";
 
 const m = (id: string, round: string | null, homeSlug: string, awaySlug: string, day: number, score?: [number, number], extra = {}) => ({
@@ -65,28 +63,5 @@ describe("bracket", () => {
   it("opens the next leg when there is one", () => {
     const b = buildBracket([m("a1", "Semi-Final", "mci", "rma", 1, [2, 1]), m("a2", "Semi-Final", "rma", "mci", 2)], table);
     assert.equal(b.semis[0].open?.id, "a2");
-  });
-});
-
-describe("duos and streaks", () => {
-  const goal = (assistId: string | null, scorerId: string, isOwnGoal = false) => ({ assistId, scorerId, isOwnGoal });
-  it("ranks who assists whom and leaves out own goals and replacements", () => {
-    const list = [
-      m("1", null, "a", "b", 1, [4, 0], { goals: [goal("x", "y"), goal("x", "y"), goal("y", "x"), goal(null, "y"), goal("x", "z", true)] }),
-      m("2", null, "a", "b", 2, [1, 0], { goals: [goal("x", "y")], lineups: [{ playerId: "y", isReplacement: true }] }),
-    ];
-    assert.deepEqual(lethalDuos(list), [{ assistId: "x", scorerId: "y", goals: 2 }, { assistId: "y", scorerId: "x", goals: 1 }]);
-    assert.deepEqual(bestPartner(lethalDuos(list), "y"), { partnerId: "x", goals: 3 });
-    assert.equal(bestPartner([], "y"), null);
-  });
-  it("counts club runs from the newest match", () => {
-    const list = [m("1", null, "a", "b", 1, [0, 3]), m("2", null, "a", "b", 2, [1, 1]), m("3", null, "b", "a", 3, [0, 2]), m("4", null, "a", "b", 4, [1, 0])];
-    assert.deepEqual(clubStreaks(list, "a"), ["2 wins in a row", "Unbeaten in 3 matches", "2 clean sheets in a row"]);
-    assert.deepEqual(clubStreaks(list, "b"), []);
-  });
-  it("counts player runs", () => {
-    const f = (goals: number, potm: boolean) => ({ goals, potm }) as FormEntry;
-    assert.deepEqual(playerStreaks([f(1, true), f(2, true), f(1, false), f(0, false)]), ["Scored in 3 matches in a row", "Back-to-back Player of the Match"]);
-    assert.deepEqual(playerStreaks([f(1, false), f(0, false)]), []);
   });
 });

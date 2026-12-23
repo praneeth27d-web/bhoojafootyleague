@@ -41,6 +41,6 @@
 - Team of the Week (Season 3+) lives in src/lib/team-of-week.ts. It needs a public.team_of_week_picks table: season integer, matchday integer (first of the pair, 0 = Team of the Season), slot integer 0-4, player_id uuid references players on delete cascade, formation text, unique (season, matchday, slot), public read and admin write like season_award_picks. Until it exists useTeamOfWeek reports available: false and saving is disabled.
 - Player form includes the previous season from Season 3, marked "Last season".
 - The home page is /table. From Season 3 it adds HomeSections; which matches it lists is decided in src/lib/home-matches.ts (first two matchdays with a match left, else playoffs once the league is finished).
-- From Season 3: LiveMoments replaces GoalCelebration on live matches (pop-ups queue one by one), the timeline ends with the shootout kicks, Home can switch to PlayoffBracket (src/lib/bracket.ts), and Lethal Duos and streaks come from src/lib/duos-streaks.ts.
+- From Season 3: LiveMoments replaces GoalCelebration on live matches (pop-ups queue one by one), the timeline ends with the shootout kicks, and Home can switch to PlayoffBracket (src/lib/bracket.ts).
 - Player profiles have a Career tab from Season 3 (src/lib/player-career.ts): goals, assists and total G/A per season from Season 2 on, with saves instead of G/A for goalkeepers.
 - Extra time and penalties in the referee view depend on tieState (src/lib/season-outcomes.ts): the total over both legs in a second leg, never in a first leg.

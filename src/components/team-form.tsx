@@ -2,15 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { useLeague } from "@/lib/league-data";
 import { formatShortDate, getTeam } from "@/lib/league";
 import { completedTeamMatches, teamResult, teamResultStyles } from "@/lib/team-form";
-import { clubStreaks } from "@/lib/duos-streaks";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
-import { Streaks } from "@/components/streaks";
 import { cn } from "@/lib/utils";
 import { TeamCrest } from "@/components/team-badge";
 
 export function TeamForm({ teamSlug }: { teamSlug: string }) {
-  const { teamMatches, knockouts, loading, season } = useLeague();
-  const streaks = season >= SQUAD_RULES_FROM_SEASON ? clubStreaks([...teamMatches(teamSlug), ...knockouts], teamSlug) : [];
+  const { teamMatches, knockouts, loading } = useLeague();
   const recent = completedTeamMatches([...teamMatches(teamSlug), ...knockouts], teamSlug).slice(0, 5).reverse();
 
   return (
@@ -40,7 +36,6 @@ export function TeamForm({ teamSlug }: { teamSlug: string }) {
           })}
         </div>
       )}
-      {streaks.length > 0 && <div className="mt-4"><Streaks items={streaks} /></div>}
     </section>
   );
 }
