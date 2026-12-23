@@ -28,7 +28,7 @@ type NavItem = {
 };
 
 const nav: NavItem[] = [
-  { to: "/table", label: "Table", icon: Table2 },
+  { to: "/table", label: "Home", icon: Table2 },
   { to: "/teams", label: "Teams", icon: Shield },
   { to: "/fixtures-results", label: "Fixtures & Results", icon: CalendarDays },
   { to: "/stats", label: "Player Stats", icon: BarChart3 },
