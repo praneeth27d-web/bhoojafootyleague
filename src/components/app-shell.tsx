@@ -44,8 +44,8 @@ const nav: NavItem[] = [
 ];
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
-  const { season } = useSeason();
-  const items = season === "1" ? nav.filter((i) => i.to === "/table" || i.to === "/teams") : nav.filter((i) => i.to !== "/team-of-the-week" || Number(season) >= SQUAD_RULES_FROM_SEASON);
+  const { season, ready } = useSeason();
+  const items = season === "1" ? nav.filter((i) => i.to === "/table" || i.to === "/teams") : nav.filter((i) => i.to !== "/team-of-the-week" || !ready || Number(season) >= SQUAD_RULES_FROM_SEASON);
   return (
     <nav aria-label="Main navigation" className="flex flex-col gap-1">
       {items.map((item) => (

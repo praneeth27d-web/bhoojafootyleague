@@ -29,7 +29,7 @@ export const Route = createFileRoute("/table")({
 });
 
 function TablePage() {
-  const { season } = useSeason();
+  const { season, ready } = useSeason();
   const [compact, setCompact] = useState(true);
   const [view, setView] = useState<"table" | "bracket">("table");
 
@@ -53,7 +53,8 @@ function TablePage() {
     );
   }
 
-  const home = Number(season) >= SQUAD_RULES_FROM_SEASON;
+  // Until the season is known, use the newest layout so the old title never flashes.
+  const home = !ready || Number(season) >= SQUAD_RULES_FROM_SEASON;
   return (
     <AppShell title={home ? "Home" : "League Table"}>
       {home && (
