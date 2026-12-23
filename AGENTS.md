@@ -42,3 +42,4 @@
 - Player form includes the previous season from Season 3, marked "Last season".
 - The home page is /table. From Season 3 it adds HomeSections; which matches it lists is decided in src/lib/home-matches.ts (first two matchdays with a match left, else playoffs once the league is finished).
 - From Season 3: LiveMoments replaces GoalCelebration on live matches (pop-ups queue one by one), the timeline ends with the shootout kicks, Home can switch to PlayoffBracket (src/lib/bracket.ts), and Lethal Duos and streaks come from src/lib/duos-streaks.ts.
+- Player profiles have a Career tab from Season 3 (src/lib/player-career.ts): goals, assists and total G/A per season from Season 2 on, with saves instead of G/A for goalkeepers.

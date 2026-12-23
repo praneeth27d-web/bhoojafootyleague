@@ -10,6 +10,7 @@ import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { teamResultStyles } from "@/lib/team-form";
 import { formatKickoff } from "@/lib/league";
 import { AppShell, Card } from "@/components/app-shell";
+import { PlayerCareer } from "@/components/player-career";
 import { PlayerDetails } from "@/components/player-details";
 import { PlayerContact } from "@/components/player-contact";
 import { teamName } from "@/lib/league";
@@ -22,7 +23,7 @@ const prettify = (slug: string) =>
     .join(" ");
 
 export const Route = createFileRoute("/players/$playerSlug")({
-  validateSearch: (search: Record<string, unknown>): { tab?: "form" } => (search["tab"] === "form" ? { tab: "form" } : {}),
+  validateSearch: (search: Record<string, unknown>): { tab?: "form" | "career" } => (search["tab"] === "form" || search["tab"] === "career" ? { tab: search["tab"] } : {}),
   head: ({ params }) => {
     const name = prettify(params.playerSlug);
     return {
@@ -61,22 +62,27 @@ function PlayerProfile() {
     );
   }
 
+  const showCareer = season >= SQUAD_RULES_FROM_SEASON;
+  const current = tab === "career" && !showCareer ? "stats" : tab ?? "stats";
+
   return (
     <AppShell title={player.name} subtitle={teamName(player.teamSlug)} back>
       <div className="max-w-2xl space-y-5">
         <PlayerContact player={player} />
         <div role="tablist" aria-label="Player views" className="flex gap-1 border-b border-border">
-          {([["stats", "Player Stats"], ["form", "Form"]] as const).map(([key, label]) => {
-            const active = (tab ?? "stats") === key;
+          {([["stats", "Player Stats"], ["form", "Form"], ["career", "Career"]] as const).filter(([key]) => key !== "career" || showCareer).map(([key, label]) => {
+            const active = current === key;
             return (
-              <Link key={key} role="tab" aria-selected={active} to="/players/$playerSlug" params={{ playerSlug }} search={key === "form" ? { tab: "form" } : {}} replace
+              <Link key={key} role="tab" aria-selected={active} to="/players/$playerSlug" params={{ playerSlug }} search={key === "stats" ? {} : { tab: key }} replace
                 className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                 {label}
               </Link>
             );
           })}
         </div>
-        {tab === "form" ? (
+        {current === "career" ? (
+          <PlayerCareer player={player} />
+        ) : current === "form" ? (
           <PlayerFormList playerId={player.id} season={season} matches={formMatches(allMatches, matches, season, SQUAD_RULES_FROM_SEASON)} />
         ) : (
           <>
