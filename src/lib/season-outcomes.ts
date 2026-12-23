@@ -26,6 +26,24 @@ export function legNumber(match: Match, all: Match[]): 1 | 2 | null {
   return legs[0]!.id === match.id ? 1 : 2;
 }
 
+export type TieState = { level: boolean; total: { home: number; away: number } | null; leg: 1 | 2 | null; waitingForFirstLeg: boolean };
+
+/**
+ * Whether a knockout tie is level at the current score, so it can go to extra time and penalties. A single match uses
+ * its own score, a second leg uses the total over both legs, and a first leg never goes to extra time.
+ */
+export function tieState(match: Match, score: { home: number; away: number }, all: Match[]): TieState {
+  if (!match.round) return { level: false, total: null, leg: null, waitingForFirstLeg: false };
+  const leg = legNumber(match, all);
+  if (leg === null) return { level: score.home === score.away, total: null, leg, waitingForFirstLeg: false };
+  if (leg === 1) return { level: false, total: null, leg, waitingForFirstLeg: false };
+  const { firstLeg } = legInfo(match, all);
+  if (!firstLeg) return { level: false, total: null, leg, waitingForFirstLeg: true };
+  const before = (slug: string) => (firstLeg.homeSlug === slug ? firstLeg.homeGoals : firstLeg.awayGoals) ?? 0;
+  const total = { home: score.home + before(match.homeSlug), away: score.away + before(match.awaySlug) };
+  return { level: total.home === total.away, total, leg, waitingForFirstLeg: false };
+}
+
 const winnerOf = (m: Match) => {
   if (m.homeGoals === m.awayGoals && m.shootout?.length) {
     const s = shootoutState(m.shootout);

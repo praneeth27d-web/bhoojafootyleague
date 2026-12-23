@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { teamName, type Match } from "@/lib/league";
 import { eventMinute, liveScore, liveSeconds, shootoutState } from "@/lib/live-match";
+import { useLeague } from "@/lib/league-data";
+import { tieState } from "@/lib/season-outcomes";
 import { LiveBadge, LiveClock, ShootoutDots, useNow } from "@/components/live-match";
 
 type EventType = "yellow" | "red" | "second_yellow_red" | "earned" | "missed";
@@ -40,8 +42,10 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
   const secondHalf = () => update({ live_period: "second", period_started_at: nowIso() }, "Second half under way.");
   const p = match.livePeriod;
   const running = p === "first" || p === "second" || p === "et_first" || p === "et_second";
-  const knockout = !!match.round;
-  const level = score.home === score.away;
+  const { allMatches } = useLeague("all");
+  // In a two-legged tie the total over both legs decides, not this match on its own.
+  const tie = tieState(match, score, allMatches);
+  const level = tie.level;
   const shoot = shootoutState(match.shootout);
   const toExtraTime = () => update({ live_period: "et_break", period_started_at: null }, "Extra time next — 5 minutes each half.");
   const startExtraTime = () => update({ live_period: "et_first", period_started_at: nowIso(), extra_time_first: 0, extra_time_second: 0 }, "Extra time under way.");
@@ -58,7 +62,9 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
   };
   const fullTime = () => {
     const pens = match.shootout?.length ? ` (${shoot.home}–${shoot.away} on penalties)` : "";
-    if (!window.confirm(`End the match at ${score.home}–${score.away}${pens}?`)) return;
+    const undecided = tie.level && !shoot.decided ? " The tie is still level, so nobody goes through yet." : "";
+    const total = tie.total ? ` Total over both legs: ${tie.total.home}–${tie.total.away}.` : "";
+    if (!window.confirm(`End the match at ${score.home}–${score.away}${pens}?${total}${undecided}`)) return;
     return update({ status: "completed", live_period: "full_time", period_started_at: null, home_goals: score.home, away_goals: score.away }, "Full time — the game is done.");
   };
 
@@ -134,6 +140,9 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
             <span className="flex-1 text-sm font-semibold">{teamName(match.awaySlug)}</span>
           </div>
           <p className="text-center text-lg font-bold"><LiveClock match={match} /></p>
+          {tie.leg === 1 && <p className="text-center text-xs font-semibold text-muted-foreground">Leg 1 of 2 · a draw stands, with no extra time.</p>}
+          {tie.total && <p className="num text-center text-sm font-semibold">Total over both legs: {tie.total.home}–{tie.total.away}</p>}
+          {tie.waitingForFirstLeg && <p className="text-center text-xs font-semibold text-destructive">Leg 1 has no final result yet, so extra time can't be worked out.</p>}
           <div className="flex flex-wrap justify-center gap-2">
             {match.livePeriod === "first" && <Button type="button" variant="outline" onClick={halfTime} disabled={saving}>Call half time</Button>}
             {match.livePeriod === "half_time" && <Button type="button" onClick={secondHalf} disabled={saving}>Start 2nd half</Button>}
@@ -141,7 +150,7 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
               <Button type="button" variant="outline" onClick={() => addExtra(1)} disabled={saving}>+1' stoppage</Button>
               <Button type="button" variant="outline" onClick={() => addExtra(-1)} disabled={saving}>−1'</Button>
             </>}
-            {p === "second" && knockout && level && <Button type="button" onClick={toExtraTime} disabled={saving}>Go to extra time</Button>}
+            {p === "second" && level && <Button type="button" onClick={toExtraTime} disabled={saving}>Go to extra time</Button>}
             {p === "et_break" && <Button type="button" onClick={startExtraTime} disabled={saving}>Start extra time (5')</Button>}
             {p === "et_first" && <Button type="button" variant="outline" onClick={etHalfTime} disabled={saving}>Call extra time half time</Button>}
             {p === "et_half_time" && <Button type="button" onClick={etSecond} disabled={saving}>Start extra time 2nd half</Button>}
