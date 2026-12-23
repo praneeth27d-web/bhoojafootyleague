@@ -30,3 +30,6 @@
 - Leg, History finish and 3rd place logic live in src/lib/season-outcomes.ts so fixture lists and History share one source.
 - Golden Glove/Wall come only from admin rows in season_award_picks (top 4); never auto-calculate them.
 - Live goal sync polls the league query every 3s only while a match is live, as a fallback for sleeping mobile realtime connections.
+
+- From Season 3, a player's club and loan come from that season's season_rosters row through squadMembership (src/lib/squad-membership.ts); players.team_slug is only a fallback. Players with no row are `inSquad: false`. Seasons 1 and 2 are unchanged.
+- "Remove from season" never deletes the player; permanent deletion only happens through DeletePlayer, which lists affected records and needs the typed name.

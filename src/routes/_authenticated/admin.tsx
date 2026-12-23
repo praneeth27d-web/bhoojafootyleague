@@ -22,6 +22,9 @@ import { cn } from "@/lib/utils";
 import { TransfersAdmin } from "@/components/transfers-admin";
 import { FinanceAdmin } from "@/components/finance-admin";
 import { DeleteSeason } from "@/components/delete-season";
+import { DeletePlayer } from "@/components/delete-player";
+import { UnassignedPlayers } from "@/components/unassigned-players";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -724,6 +727,13 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
   const [name, setName] = useState("");
   const [team, setTeam] = useState(teams[0]?.slug ?? "");
   const [captain, setCaptain] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const seasonNumber = Number(clubSeason);
+
+  async function playerDeleted(deletedName: string) {
+    await refresh();
+    setNotice(`${deletedName} was deleted permanently.`);
+  }
 
   async function addPlayer(e: React.FormEvent) {
     e.preventDefault();
@@ -754,15 +764,10 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
   // Timelag: removing a player only drops them from the selected season; earlier seasons keep their record.
   async function removePlayer(id: string) {
     const seasonNo = Number(clubSeason);
-    if (!window.confirm(`Remove this player from Season ${seasonNo}? Earlier seasons keep their record.`)) return;
+    if (!window.confirm(`Remove this player from Season ${seasonNo}? They stay in the league and other seasons keep their record.`)) return;
     const { error: err } = await supabase.from("season_rosters").delete().eq("player_id", id).eq("season", seasonNo);
     if (err) { setError(err.message); return; }
-    const { count } = await supabase.from("season_rosters").select("id", { count: "exact", head: true }).eq("player_id", id);
-    if (count === 0) {
-      const { error: delErr } = await supabase.from("players").delete().eq("id", id);
-      if (delErr) setError(delErr.message);
-    }
-    refresh();
+    await refresh();
   }
 
   return (
@@ -806,6 +811,18 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
         </form>
       </Card>
 
+      {notice && <p role="status" className={successClass}>{notice}</p>}
+
+      {seasonNumber >= SQUAD_RULES_FROM_SEASON && league.seasonHasSquads && (
+        <UnassignedPlayers
+          players={league.players.filter((p) => !p.inSquad)}
+          teams={teams}
+          season={seasonNumber}
+          refresh={refresh}
+          onDeleted={playerDeleted}
+        />
+      )}
+
       {teams.map((t) => (
         <Card key={t.slug} title={t.name}>
           <ul className="divide-y divide-border">
@@ -817,8 +834,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
                   {p.captain && <span className="ml-2 text-xs text-primary">Captain</span>}
                   {!p.captain && p.viceCaptain && <span className="ml-2 text-xs text-primary">Vice captain</span>}
                 </span>
-                <span className="flex items-center gap-2">
-
+                <span className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     className={ghostBtn}
@@ -838,6 +854,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
                   <button type="button" className={ghostBtn} onClick={() => removePlayer(p.id)}>
                     Remove from season
                   </button>
+                  <DeletePlayer player={p} onDeleted={playerDeleted} />
                 </span>
                 </div>
                 <AdminPlayerDetails player={p} refresh={refresh} />

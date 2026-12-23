@@ -13,6 +13,8 @@ export type Player = {
   viceCaptain: boolean;
   loanFromSlug: string | null;
   loanUntil: string | null;
+  /** False when the player exists but has no club in the season being viewed. */
+  inSquad?: boolean;
   jerseyNumber: number | null;
   position: string | null;
   marketValue: string | null;

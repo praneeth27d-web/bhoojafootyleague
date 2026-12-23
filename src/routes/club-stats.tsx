@@ -99,7 +99,7 @@ function ClubStatsPage() {
     }
 
     return teams.map((t) => {
-      const squad = players.filter((p) => p.teamSlug === t.slug);
+      const squad = players.filter((p) => p.inSquad && p.teamSlug === t.slug);
       const total = squad.reduce((sum, p) => sum + Math.max(0, marketValueAmount(p.marketValue)), 0);
       const row = standings.find((r) => r.team.slug === t.slug);
       const medal = medals.get(t.slug) ?? { gold: 0, silver: 0, bronze: 0 };

@@ -102,7 +102,7 @@ function StatsPage() {
   const displayValue = (p: Player) => isAward ? awardCount(p) : metric === "releaseClause" ? releaseClause(p.marketValue) ?? "—" : metric === "penaltyConversion" ? (p.penaltyConversion === null ? "—" : `${Number(p.penaltyConversion.toFixed(1))}%`) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
 
   const rows = [...players]
-    .filter((p) => club === "all" || p.teamSlug === club)
+    .filter((p) => club === "all" || (p.inSquad && p.teamSlug === club))
     .sort((a, b) => compareStatisticValues(value(a), value(b), "higher") || a.name.localeCompare(b.name))
     .map((p, i) => ({ ...p, pos: i + 1 }));
 
@@ -224,6 +224,7 @@ function StatsPage() {
                     </Button>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
+                    {p.inSquad ? (
                     <Link
                       to="/teams/$teamSlug/squad"
                       params={{ teamSlug: p.teamSlug }}
@@ -232,6 +233,9 @@ function StatsPage() {
                     >
                       <TeamBadge slug={p.teamSlug} />
                     </Link>
+                    ) : (
+                      "No club"
+                    )}
                   </td>
                   <td className="num px-3 py-3 text-right font-bold">
                     {displayValue(p)}

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSeason } from "@/components/season-context";
 import { calculatePlayerStatistics } from "@/lib/player-statistics";
 import { rosterForSeason, type SeasonRoster } from "@/lib/transfer-deals";
+import { SQUAD_RULES_FROM_SEASON, squadMembership } from "@/lib/squad-membership";
 import { useClubs } from "@/lib/club-data";
 import {
   computeStandings,
@@ -186,7 +187,18 @@ export function useLeague(scope: "season" | "all" = "season") {
     const effectiveScope = scope;
     const selectedRoster = new Map(rosterForSeason(raw.rosters ?? [], seasonNumber).map((r) => [r.player_id, r]));
 
-    const buildGoals = (matchId: string): MatchGoal[] =>
+    const membership = squadMembership(raw.rosters ?? [], seasonNumber);
+    // From Season 3 a match uses the club the player had in that match's season.
+    const memberships = new Map<number, ReturnType<typeof squadMembership>>();
+    const clubIn = (player: RawPlayer | undefined, matchSeason: number): string | null => {
+      if (!player) return null;
+      if (matchSeason < SQUAD_RULES_FROM_SEASON) return player.team_slug;
+      let resolve = memberships.get(matchSeason);
+      if (!resolve) memberships.set(matchSeason, (resolve = squadMembership(raw.rosters ?? [], matchSeason)));
+      return resolve(player).teamSlug;
+    };
+
+    const buildGoals = (matchId: string, matchSeason: number): MatchGoal[] =>
       raw.goals
         .filter((g) => g.match_id === matchId)
         .map((g) => {
@@ -198,7 +210,7 @@ export function useLeague(scope: "season" | "all" = "season") {
             scorerId: g.scorer_id,
             scorerSlug: scorer?.slug ?? "",
             scorerName: scorer?.name ?? "Unknown",
-            scorerTeamSlug: scorer?.team_slug ?? null,
+            scorerTeamSlug: clubIn(scorer, matchSeason),
             assistId: g.assist_id,
             assistSlug: assist?.slug ?? null,
             assistName: assist?.name ?? null,
@@ -227,19 +239,19 @@ export function useLeague(scope: "season" | "all" = "season") {
         shootout: Array.isArray(m.shootout) ? (m.shootout as NonNullable<Match["shootout"]>) : [],
         homeGoals: m.home_goals,
         awayGoals: m.away_goals,
-        goals: buildGoals(m.id),
+        goals: buildGoals(m.id, m.season),
         lineups: raw.lineups.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
-          return { id: entry.id, playerId: entry.player_id, playerSlug: player?.slug ?? "", playerName: player?.name ?? "Unknown", playerTeamSlug: player?.team_slug ?? null, jerseyNumber: player?.jersey_number ?? null, captain: player?.captain ?? false, viceCaptain: player?.vice_captain ?? false, side: entry.side, role: entry.role, positionIndex: entry.position_index, played: entry.played, isReplacement: entry.is_replacement };
+          return { id: entry.id, playerId: entry.player_id, playerSlug: player?.slug ?? "", playerName: player?.name ?? "Unknown", playerTeamSlug: clubIn(player, m.season), jerseyNumber: player?.jersey_number ?? null, captain: player?.captain ?? false, viceCaptain: player?.vice_captain ?? false, side: entry.side, role: entry.role, positionIndex: entry.position_index, played: entry.played, isReplacement: entry.is_replacement };
         }),
         cards: raw.cards.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
-          const side = raw.lineups.find((lineup) => lineup.match_id === m.id && lineup.player_id === entry.player_id)?.side ?? (player?.team_slug === m.away_slug ? "away" : "home");
+          const side = raw.lineups.find((lineup) => lineup.match_id === m.id && lineup.player_id === entry.player_id)?.side ?? (clubIn(player, m.season) === m.away_slug ? "away" : "home");
           return { id: entry.id, playerId: entry.player_id, playerName: player?.name ?? "Unknown", side, minute: entry.minute, cardType: entry.card_type };
         }),
         penaltyEvents: raw.penaltyEvents.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
-          const side = raw.lineups.find((lineup) => lineup.match_id === m.id && lineup.player_id === entry.player_id)?.side ?? (player?.team_slug === m.away_slug ? "away" : "home");
+          const side = raw.lineups.find((lineup) => lineup.match_id === m.id && lineup.player_id === entry.player_id)?.side ?? (clubIn(player, m.season) === m.away_slug ? "away" : "home");
           return { id: entry.id, playerId: entry.player_id, playerName: player?.name ?? "Unknown", side, minute: entry.minute, eventType: entry.event_type };
         }),
         substitutions: (raw.subs ?? []).filter((e) => e.match_id === m.id).map((e) => ({ id: e.id, side: e.side === "away" ? "away" as const : "home" as const, minute: e.minute, playerOutId: e.player_out_id, playerOutName: byId.get(e.player_out_id)?.name ?? "Unknown", playerInId: e.player_in_id, playerInName: byId.get(e.player_in_id)?.name ?? "Unknown" })),
@@ -248,7 +260,7 @@ export function useLeague(scope: "season" | "all" = "season") {
         potmId: m.potm_player_id,
         potmSlug: potm?.slug ?? null,
         potmName: potm?.name ?? null,
-        potmTeamSlug: potm?.team_slug ?? null,
+        potmTeamSlug: clubIn(potm, m.season),
       };
     };
 
@@ -266,11 +278,7 @@ export function useLeague(scope: "season" | "all" = "season") {
       id: p.id,
       slug: p.slug,
       name: p.name,
-      teamSlug: seasonNumber < latestRosterSeason ? selectedRoster.get(p.id)?.team_slug ?? p.team_slug : p.team_slug,
-      captain: seasonNumber < latestRosterSeason ? selectedRoster.get(p.id)?.captain ?? false : p.captain,
-      viceCaptain: seasonNumber < latestRosterSeason ? selectedRoster.get(p.id)?.vice_captain ?? false : p.vice_captain,
-      loanFromSlug: seasonNumber < latestRosterSeason ? selectedRoster.get(p.id)?.loan_from_slug ?? null : p.loan_from_slug ?? null,
-      loanUntil: seasonNumber < latestRosterSeason ? selectedRoster.get(p.id)?.loan_until ?? null : p.loan_until ?? null,
+      ...membership(p),
       jerseyNumber: p.jersey_number,
       position: p.position ?? null,
       marketValue: seasonNumber < latestRosterSeason && effectiveScope !== "all" ? selectedRoster.get(p.id)?.market_value ?? p.market_value ?? null : p.market_value ?? null,
@@ -313,6 +321,7 @@ export function useLeague(scope: "season" | "all" = "season") {
       loading: isLoading || clubsLoading,
       refreshing: isFetching,
       season: seasonNumber,
+      seasonHasSquads: seasonRows.length > 0,
       teams,
       allClubs,
       players,
@@ -327,7 +336,7 @@ export function useLeague(scope: "season" | "all" = "season") {
       getPlayer: (slug: string) => players.find((p) => p.slug === slug),
       getPlayerById: (id: string) => players.find((p) => p.id === id),
       getMatch: (id: string) => allMatches.find((m) => m.id === id),
-      squad: (teamSlug: string) => players.filter((p) => p.teamSlug === teamSlug),
+      squad: (teamSlug: string) => players.filter((p) => p.inSquad && p.teamSlug === teamSlug),
       teamMatches: (teamSlug: string) =>
         leagueMatches.filter((m) => m.homeSlug === teamSlug || m.awaySlug === teamSlug),
       playerContributions: (slug: string) =>

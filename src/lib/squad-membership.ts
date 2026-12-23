@@ -1,0 +1,44 @@
+import { rosterForSeason, type SeasonRoster } from "./transfer-deals";
+
+/** The first season that follows the season-squad rules below; Seasons 1 and 2 are kept exactly as they were. */
+export const SQUAD_RULES_FROM_SEASON = 3;
+
+export type PlayerProfileClub = {
+  id: string;
+  team_slug: string;
+  captain: boolean;
+  vice_captain: boolean;
+  loan_from_slug?: string | null;
+  loan_until?: string | null;
+};
+
+export type SeasonMembership = {
+  teamSlug: string;
+  captain: boolean;
+  viceCaptain: boolean;
+  loanFromSlug: string | null;
+  loanUntil: string | null;
+  /** False when the player exists but is not in any squad for the season. */
+  inSquad: boolean;
+};
+
+/**
+ * Resolves each player's club for a season. The season's squad record always decides the club and loan;
+ * the player profile is only a fallback, because it can lag behind when a newer season exists.
+ */
+export function squadMembership(rosters: SeasonRoster[], season: number): (player: PlayerProfileClub) => SeasonMembership {
+  const latest = Math.max(2, ...rosters.map((r) => r.season));
+  const bySeason = new Map(rosterForSeason(rosters, season).map((r) => [r.player_id, r]));
+  const current = season >= latest;
+  return (player) => {
+    const row = bySeason.get(player.id);
+    return {
+      teamSlug: row?.team_slug ?? player.team_slug,
+      captain: current ? player.captain : (row?.captain ?? false),
+      viceCaptain: current ? player.vice_captain : (row?.vice_captain ?? false),
+      loanFromSlug: row?.loan_from_slug ?? (current && !row ? (player.loan_from_slug ?? null) : null),
+      loanUntil: row?.loan_until ?? (current && !row ? (player.loan_until ?? null) : null),
+      inSquad: season < SQUAD_RULES_FROM_SEASON || row !== undefined,
+    };
+  };
+}
