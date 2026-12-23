@@ -44,3 +44,4 @@
 - From Season 3: LiveMoments replaces GoalCelebration on live matches (pop-ups queue one by one), the timeline ends with the shootout kicks, and Home can switch to PlayoffBracket (src/lib/bracket.ts).
 - Player profiles have a Career tab from Season 3 (src/lib/player-career.ts): goals, assists and total G/A per season from Season 2 on, with saves instead of G/A for goalkeepers.
 - Extra time and penalties in the referee view depend on tieState (src/lib/season-outcomes.ts): the total over both legs in a second leg, never in a first leg.
+- The public site is closed by MaintenanceGate while MAINTENANCE_ON is true in src/lib/maintenance.ts. Admin pages and Lovable previews stay open; /maintenance shows the page itself. Do not turn it off until the league admin asks to reopen.
