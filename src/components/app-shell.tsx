@@ -18,6 +18,8 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SeasonSwitcher } from "@/components/season-switcher";
 import { useSeason } from "@/components/season-context";
+import { LeagueLoading } from "@/components/league-loading";
+import { useLeagueReady } from "@/lib/league-data";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -98,15 +100,20 @@ export function AppShell({
   subtitle,
   badge = null,
   back = false,
+  needsLeague = true,
   children,
 }: {
   title: ReactNode;
   subtitle?: string;
   badge?: string | null;
   back?: boolean;
+  /** Set to false on pages that show no league data, such as sign in. */
+  needsLeague?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const leagueReady = useLeagueReady();
+  const ready = !needsLeague || leagueReady;
 
   return (
     <div className="min-h-screen bg-background">
@@ -151,15 +158,15 @@ export function AppShell({
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-2xl font-extrabold sm:text-3xl">{title}</h1>
-              {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+              {ready && subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
             </div>
-            {badge && (
+            {ready && badge && (
               <span className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 {badge}
               </span>
             )}
           </div>
-          {children}
+          {ready ? children : <LeagueLoading />}
         </div>
       </div>
     </div>

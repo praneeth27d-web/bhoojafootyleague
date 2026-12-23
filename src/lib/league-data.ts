@@ -110,7 +110,7 @@ async function fetchLeague(): Promise<RawSnapshot> {
     supabase.from("match_lineups").select("*").order("position_index"),
     supabase.from("match_cards").select("*").order("minute", { nullsFirst: true }),
     supabase.from("match_penalty_events").select("*").order("minute", { nullsFirst: true }),
-    supabase.from("season_rosters").select("season,player_id,team_slug,captain,vice_captain,loan_from_slug,loan_until,market_value"),
+    supabase.from("season_rosters").select("*"),
     supabase.from("match_substitutions").select("*").order("minute", { nullsFirst: true }),
   ]);
 
@@ -198,6 +198,13 @@ export function useLeague(scope: "season" | "all" = "season") {
       return resolve(player).teamSlug;
     };
 
+    // A past season keeps the market values it had; the current season uses today's value.
+    const valueIn = (player: RawPlayer | undefined, matchSeason: number): string | null => {
+      if (!player) return null;
+      const row = matchSeason < latestRosterSeason ? (raw.rosters ?? []).find((r) => r.season === matchSeason && r.player_id === player.id) : undefined;
+      return row?.market_value ?? player.market_value ?? null;
+    };
+
     const buildGoals = (matchId: string, matchSeason: number): MatchGoal[] =>
       raw.goals
         .filter((g) => g.match_id === matchId)
@@ -242,7 +249,7 @@ export function useLeague(scope: "season" | "all" = "season") {
         goals: buildGoals(m.id, m.season),
         lineups: raw.lineups.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
-          return { id: entry.id, playerId: entry.player_id, playerSlug: player?.slug ?? "", playerName: player?.name ?? "Unknown", playerTeamSlug: clubIn(player, m.season), jerseyNumber: player?.jersey_number ?? null, captain: player?.captain ?? false, viceCaptain: player?.vice_captain ?? false, side: entry.side, role: entry.role, positionIndex: entry.position_index, played: entry.played, isReplacement: entry.is_replacement };
+          return { id: entry.id, playerId: entry.player_id, playerSlug: player?.slug ?? "", playerName: player?.name ?? "Unknown", playerTeamSlug: clubIn(player, m.season), jerseyNumber: player?.jersey_number ?? null, marketValue: valueIn(player, m.season), captain: player?.captain ?? false, viceCaptain: player?.vice_captain ?? false, side: entry.side, role: entry.role, positionIndex: entry.position_index, played: entry.played, isReplacement: entry.is_replacement };
         }),
         cards: raw.cards.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
@@ -279,6 +286,7 @@ export function useLeague(scope: "season" | "all" = "season") {
       slug: p.slug,
       name: p.name,
       ...membership(p),
+      squadOrder: selectedRoster.get(p.id)?.squad_order ?? null,
       jerseyNumber: p.jersey_number,
       position: p.position ?? null,
       marketValue: seasonNumber < latestRosterSeason && effectiveScope !== "all" ? selectedRoster.get(p.id)?.market_value ?? p.market_value ?? null : p.market_value ?? null,
@@ -322,6 +330,8 @@ export function useLeague(scope: "season" | "all" = "season") {
       refreshing: isFetching,
       season: seasonNumber,
       seasonHasSquads: seasonRows.length > 0,
+      /** False until the database has a place to store each club's player order. */
+      canSaveHierarchy: (raw.rosters ?? []).some((r) => "squad_order" in r),
       teams,
       allClubs,
       players,
@@ -366,6 +376,14 @@ export function useLeague(scope: "season" | "all" = "season") {
           })),
     };
   }, [raw, isLoading, isFetching, scope, season, teams, allClubs, clubsLoading]);
+}
+
+/** True once the seasons, clubs and league data have all loaded (or finished trying), so nothing built-in is ever shown. */
+export function useLeagueReady(): boolean {
+  const { ready: seasonReady } = useSeason();
+  const { loading: clubsLoading } = useClubs();
+  const { isPending } = useQuery({ queryKey: leagueQueryKey, queryFn: fetchLeague, staleTime: Infinity });
+  return seasonReady && !clubsLoading && !isPending;
 }
 
 /** Raw league snapshot for pages that compute their own scoped statistics. Shares the league query cache. */

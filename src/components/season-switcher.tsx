@@ -1,10 +1,13 @@
 import { Trophy } from "lucide-react";
 import { useSeason } from "@/components/season-context";
 import { seasonLabel, useSeasons } from "@/lib/seasons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function SeasonSwitcher({ className }: { className?: string }) {
-  const { season, setSeason } = useSeason();
+  const { season, setSeason, ready } = useSeason();
   const { seasons } = useSeasons();
+
+  if (!ready) return <Skeleton className={"h-9 " + (className ?? "")} aria-label="Loading seasons" />;
 
   return (
     <label

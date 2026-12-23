@@ -33,3 +33,6 @@
 
 - From Season 3, a player's club and loan come from that season's season_rosters row through squadMembership (src/lib/squad-membership.ts); players.team_slug is only a fallback. Players with no row are `inSquad: false`. Seasons 1 and 2 are unchanged.
 - "Remove from season" never deletes the player; permanent deletion only happens through DeletePlayer, which lists affected records and needs the typed name.
+- AppShell shows LeagueLoading placeholders until seasons, clubs and league data have loaded (useLeagueReady); pages without league data pass needsLeague={false}.
+- Season 3+ display rules use SQUAD_RULES_FROM_SEASON: REP markers, the lineup Stats/Market value switch, the full table Next crest, all-time head-to-head and the Hierarchy tab. Seasons 1 and 2 keep their old views.
+- Hierarchy order is stored in season_rosters.squad_order (nullable integer). Until that column exists, canSaveHierarchy is false and the order falls back to captain, vice captain, then market value.

@@ -56,7 +56,7 @@ function ResetPasswordPage() {
   }
 
   return (
-    <AppShell title="Reset password" subtitle="League admin account">
+    <AppShell needsLeague={false} title="Reset password" subtitle="League admin account">
       <div className="max-w-md">
         <Card title="Set a new password">
           {done ? (

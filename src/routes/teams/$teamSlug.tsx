@@ -5,6 +5,7 @@ import { useSeason } from "@/components/season-context";
 import { season1Name, season1Table } from "@/lib/season1";
 import { getTeam } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { cn } from "@/lib/utils";
 
 import { notFound } from "@tanstack/react-router";
@@ -14,6 +15,7 @@ const tabs = [
   { id: "fixtures", label: "Fixtures", to: "/teams/$teamSlug/fixtures" },
   { id: "results", label: "Results", to: "/teams/$teamSlug/results" },
   { id: "squad", label: "Squad", to: "/teams/$teamSlug/squad" },
+  { id: "hierarchy", label: "Hierarchy", to: "/teams/$teamSlug/hierarchy" },
   { id: "transfers", label: "Transfers", to: "/teams/$teamSlug/transfers" },
   { id: "finance", label: "Finance", to: "/teams/$teamSlug/finance" },
   { id: "history", label: "History", to: "/teams/$teamSlug/history" },
@@ -52,7 +54,7 @@ function TeamLayout() {
   const s1 = season1Table.find((r) => r.slug === teamSlug);
   const label = (season === "1" ? season1Name(teamSlug) : undefined) ?? team.name;
   const visibleTabs =
-    season === "1" ? tabs.filter((t) => t.id === "table" || t.id === "squad") : tabs;
+    season === "1" ? tabs.filter((t) => t.id === "table" || t.id === "squad") : tabs.filter((t) => t.id !== "hierarchy" || Number(season) >= SQUAD_RULES_FROM_SEASON);
 
   return (
     <AppShell

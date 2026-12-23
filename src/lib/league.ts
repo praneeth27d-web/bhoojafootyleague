@@ -15,6 +15,8 @@ export type Player = {
   loanUntil: string | null;
   /** False when the player exists but has no club in the season being viewed. */
   inSquad?: boolean;
+  /** Place in the club's hierarchy for the season, when the league admin has set one. */
+  squadOrder?: number | null;
   jerseyNumber: number | null;
   position: string | null;
   marketValue: string | null;
@@ -64,6 +66,8 @@ export type MatchLineup = {
   positionIndex: number;
   played: boolean;
   isReplacement: boolean;
+  /** Market value for the match's season. */
+  marketValue?: string | null;
 };
 
 export type MatchCard = {

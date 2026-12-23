@@ -22,5 +22,5 @@ export function useClubs(selectedSeason?: number | "all") {
   const allClubs = query.data ?? fallback;
   const scope = selectedSeason ?? Number(season);
   const teams = scope === "all" ? allClubs : clubsForSeason(allClubs, scope);
-  return { teams, allClubs, loading: query.isLoading, error: query.error, teamName: (slug: string) => allClubs.find((team) => team.slug === slug)?.name ?? slug };
+  return { teams, allClubs, loading: query.isPending, error: query.error, teamName: (slug: string) => allClubs.find((team) => team.slug === slug)?.name ?? slug };
 }

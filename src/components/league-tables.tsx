@@ -4,9 +4,11 @@ import { LiveBadge, ShootoutDots } from "@/components/live-match";
 import { liveScore } from "@/lib/live-match";
 import { Link } from "@tanstack/react-router";
 import { type Match, type MatchCard, type Player } from "@/lib/league";
-import { teamName } from "@/lib/league";
+import { formatShortDate, teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
-import { TeamBadge } from "@/components/team-badge";
+import { TeamBadge, TeamCrest } from "@/components/team-badge";
+import { nextMatch } from "@/lib/next-match";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { cn } from "@/lib/utils";
 import { teamResult, teamResultStyles } from "@/lib/team-form";
 import { TableForm } from "@/components/table-form";
@@ -16,13 +18,14 @@ import { qualification } from "@/lib/clubs";
 export function StandingsTable({ highlight, compact = true }: { highlight?: string; compact?: boolean }) {
   const { standings: rows, matches, knockouts } = useLeague();
   const { season } = useSeason();
+  const showNext = !compact && Number(season) >= SQUAD_RULES_FROM_SEASON;
   const barClass = (pos: number) => {
     const q = qualification(Number(season), pos, rows.length);
     return q === "qualified" ? "bg-pos-top" : q === "playoffs" ? (Number(season) >= 3 ? "bg-pos-top" : "bg-pos-mid") : q === "eliminated" ? "bg-pos-low" : "bg-transparent";
   };
   return (
     <div className="overflow-x-auto">
-      <table className={cn("w-full text-sm", compact ? "min-w-[360px]" : "min-w-[760px]")}>
+      <table className={cn("w-full text-sm", compact ? "min-w-[360px]" : showNext ? "min-w-[820px]" : "min-w-[760px]")}>
         <caption className="sr-only">League standings</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -38,6 +41,7 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
               </th>
             ))}
             {!compact && <th scope="col" className="px-4 py-2 text-right font-semibold">Last matches</th>}
+            {showNext && <th scope="col" className="px-4 py-2 text-center font-semibold">Next</th>}
           </tr>
         </thead>
         <tbody>
@@ -83,11 +87,25 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
               </td>
               <td className="num px-3 py-3 text-right font-bold">{r.points}</td>
               {!compact && <td className="px-4 py-3"><TableForm matches={[...matches, ...knockouts]} teamSlug={r.team.slug} /></td>}
+              {showNext && <td className="px-4 py-3"><NextOpponent matches={[...matches, ...knockouts]} teamSlug={r.team.slug} /></td>}
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Crest of the club this team plays next, linking to that match. */
+function NextOpponent({ matches, teamSlug }: { matches: Match[]; teamSlug: string }) {
+  const match = nextMatch(matches, teamSlug);
+  if (!match) return <span className="block text-center text-xs text-muted-foreground">—</span>;
+  const opponent = match.homeSlug === teamSlug ? match.awaySlug : match.homeSlug;
+  const label = `Next match: ${teamName(opponent)}, ${formatShortDate(match.date)}`;
+  return (
+    <Link to="/matches/$matchId" params={{ matchId: match.id }} aria-label={label} title={label} className="flex justify-center transition-opacity hover:opacity-80">
+      <TeamCrest slug={opponent} className="size-7" />
+    </Link>
   );
 }
 

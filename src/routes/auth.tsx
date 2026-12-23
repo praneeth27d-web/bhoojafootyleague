@@ -47,7 +47,7 @@ function AuthPage() {
   }
 
   return (
-    <AppShell title="League admin" subtitle="Private area for updating the league">
+    <AppShell needsLeague={false} title="League admin" subtitle="Private area for updating the league">
       <div className="max-w-md">
         <Card title="Sign in">
           <form onSubmit={submit} className="space-y-4 px-4 py-5">

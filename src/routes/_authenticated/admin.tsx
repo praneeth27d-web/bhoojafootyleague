@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { TransfersAdmin } from "@/components/transfers-admin";
 import { FinanceAdmin } from "@/components/finance-admin";
 import { DeleteSeason } from "@/components/delete-season";
+import { HierarchyAdmin } from "@/components/hierarchy-admin";
 import { DeletePlayer } from "@/components/delete-player";
 import { UnassignedPlayers } from "@/components/unassigned-players";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
@@ -821,6 +822,10 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
           refresh={refresh}
           onDeleted={playerDeleted}
         />
+      )}
+
+      {seasonNumber >= SQUAD_RULES_FROM_SEASON && league.seasonHasSquads && (
+        <HierarchyAdmin teams={teams} squad={league.squad} season={seasonNumber} canSave={league.canSaveHierarchy} refresh={refresh} />
       )}
 
       {teams.map((t) => (

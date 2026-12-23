@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { TeamCrest } from "@/components/team-badge";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,9 @@ import penaltyEarnedSymbol from "@/assets/penalty-earned-v2.png.asset.json";
 import penaltyMissedSymbol from "@/assets/penalty-missed-v2.png.asset.json";
 import { teamName, type Match, type MatchLineup } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+
+type LineupView = "stats" | "value";
 
 function SpecialBadge({ count, label, icon }: { count: number; label: string; icon: string }) {
   if (!count) return null;
@@ -27,7 +31,9 @@ function SpecialBadge({ count, label, icon }: { count: number; label: string; ic
   );
 }
 
-function Marker({ entry, match }: { entry: MatchLineup; match: Match }) {
+function Marker({ entry, match, view }: { entry: MatchLineup; match: Match; view: LineupView }) {
+  const replacement = entry.isReplacement && match.season >= SQUAD_RULES_FROM_SEASON;
+  const showStats = view === "stats";
   const goals = match.goals.filter((goal) => goal.scorerId === entry.playerId && !goal.isOwnGoal).length;
   const assists = match.goals.filter((goal) => goal.assistId === entry.playerId && !goal.isOwnGoal).length;
   const ownGoals = match.goals.filter((goal) => goal.scorerId === entry.playerId && goal.isOwnGoal).length;
@@ -42,25 +48,25 @@ function Marker({ entry, match }: { entry: MatchLineup; match: Match }) {
     <Link to="/players/$playerSlug" params={{ playerSlug: entry.playerSlug }} aria-label={`View stats for ${entry.playerName}`}>
       <span className="relative flex size-16 shrink-0 items-center justify-center">
         <span className="relative flex size-11 items-center justify-center">
-        <span className="num flex size-11 items-center justify-center rounded-full border-2 border-primary bg-surface text-sm font-black shadow-sm">
+        <span className={`num flex size-11 items-center justify-center rounded-full border-2 bg-surface text-sm font-black shadow-sm ${replacement ? "border-destructive" : "border-primary"}`}>
           {entry.jerseyNumber ?? "–"}
         </span>
-        {ownGoals > 0 && (
+        {showStats && ownGoals > 0 && (
           <span className="pointer-events-none absolute -top-4 left-1/2 z-10 -translate-x-1/2">
             <SpecialBadge count={ownGoals} label="Own goal" icon={ownGoalSymbol.url} />
           </span>
         )}
-        {penaltiesMissed > 0 && (
+        {showStats && penaltiesMissed > 0 && (
           <span className="pointer-events-none absolute -left-3.5 top-[42%] z-10 -translate-y-1/2">
             <SpecialBadge count={penaltiesMissed} label="Penalty missed" icon={penaltyMissedSymbol.url} />
           </span>
         )}
-        {penaltiesEarned > 0 && (
+        {showStats && penaltiesEarned > 0 && (
           <span className="pointer-events-none absolute -right-3.5 top-[42%] z-10 -translate-y-1/2">
             <SpecialBadge count={penaltiesEarned} label="Penalty earned" icon={penaltyEarnedSymbol.url} />
           </span>
         )}
-        {goals > 0 && (
+        {showStats && goals > 0 && (
           <span
             className="num absolute -bottom-1.5 -left-2 flex min-h-5 min-w-5 items-center justify-center gap-0.5 rounded-full border border-border bg-surface px-1 text-[10px] font-black leading-none shadow-sm"
             aria-label={`${goals} ${goals === 1 ? "goal" : "goals"}`}
@@ -68,7 +74,7 @@ function Marker({ entry, match }: { entry: MatchLineup; match: Match }) {
             <span aria-hidden="true">⚽</span>{goals > 1 && <span>{goals}</span>}
           </span>
         )}
-        {assists > 0 && (
+        {showStats && assists > 0 && (
           <span
             className="num absolute -bottom-1.5 -right-2 flex min-h-5 min-w-5 items-center justify-center gap-0.5 rounded-full border border-border bg-surface px-1 text-[10px] font-black leading-none shadow-sm"
             aria-label={`${assists} ${assists === 1 ? "assist" : "assists"}`}
@@ -78,7 +84,7 @@ function Marker({ entry, match }: { entry: MatchLineup; match: Match }) {
             {assists > 1 && <span>{assists}</span>}
           </span>
         )}
-        {(yellowCards > 0 || redCards > 0 || secondYellowReds > 0) && (
+        {showStats && (yellowCards > 0 || redCards > 0 || secondYellowReds > 0) && (
           <span className="absolute -right-2 -top-1 flex items-start gap-0.5" aria-label={`${yellowCards} yellow, ${redCards} red, ${secondYellowReds} second-yellow red cards`}>
             {Array.from({ length: yellowCards }).map((_, index) => <span key={`yellow-${index}`} className="block h-4 w-2.5 rounded-[2px] border border-border bg-pos-mid shadow-sm" />)}
             {Array.from({ length: redCards }).map((_, index) => <span key={`red-${index}`} className="block h-4 w-2.5 rounded-[2px] border border-border bg-pos-low shadow-sm" />)}
@@ -96,8 +102,10 @@ function Marker({ entry, match }: { entry: MatchLineup; match: Match }) {
         {entry.captain && <span className="num flex size-3.5 shrink-0 items-center justify-center rounded-full bg-foreground text-[8px] font-black text-background" aria-label="Captain">C</span>}
         {!entry.captain && entry.viceCaptain && <span className="num flex h-3.5 shrink-0 items-center justify-center rounded-full bg-foreground px-1 text-[8px] font-black text-background" aria-label="Vice captain">VC</span>}
         <span className="truncate">{entry.playerName}</span>
-        {match.potmId === entry.playerId && <span className="shrink-0 text-primary" aria-label="Player of the match" title="Player of the match">★</span>}
+        {showStats && match.potmId === entry.playerId && <span className="shrink-0 text-primary" aria-label="Player of the match" title="Player of the match">★</span>}
       </span>
+      {replacement && <span className="mt-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-destructive" title="Replacement player">REP</span>}
+      {!showStats && <span className="num mt-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary" aria-label={`Market value ${entry.marketValue ?? "not set"}`}>{entry.marketValue ?? "—"}</span>}
     </Link>
     </Button>
   );
@@ -114,7 +122,7 @@ function formationRows(formation: string, players: MatchLineup[]) {
   });
 }
 
-function PitchHalf({ side, match }: { side: "home" | "away"; match: Match }) {
+function PitchHalf({ side, match, view }: { side: "home" | "away"; match: Match; view: LineupView }) {
   const starters = match.lineups
     .filter((entry) => entry.side === side && entry.role === "starter")
     .sort((a, b) => a.positionIndex - b.positionIndex)
@@ -129,12 +137,12 @@ function PitchHalf({ side, match }: { side: "home" | "away"; match: Match }) {
         aria-hidden="true"
         className={`pointer-events-none absolute left-1/2 h-16 w-32 -translate-x-1/2 border-x-2 border-primary/25 ${side === "home" ? "top-0 rounded-b-md border-b-2" : "bottom-0 rounded-t-md border-t-2"}`}
       />
-      {goalkeeper && <div className="relative z-10 flex w-28 justify-center"><Marker entry={goalkeeper} match={match} /></div>}
+      {goalkeeper && <div className="relative z-10 flex w-28 justify-center"><Marker entry={goalkeeper} match={match} view={view} /></div>}
     </div>
   );
   const outfieldRows = rows.map((row, index) => (
     <div key={`${side}-${index}`} className="flex min-h-28 items-center justify-evenly gap-1">
-      {row.map((entry) => <Marker key={entry.id} entry={entry} match={match} />)}
+      {row.map((entry) => <Marker key={entry.id} entry={entry} match={match} view={view} />)}
     </div>
   ));
 
@@ -160,7 +168,7 @@ function TeamHeader({ side, match }: { side: "home" | "away"; match: Match }) {
   );
 }
 
-function Substitutes({ side, match }: { side: "home" | "away"; match: Match }) {
+function Substitutes({ side, match, view }: { side: "home" | "away"; match: Match; view: LineupView }) {
   const substitutes = match.lineups
     .filter((entry) => entry.side === side && entry.role === "substitute")
     .sort((a, b) => a.positionIndex - b.positionIndex);
@@ -169,7 +177,7 @@ function Substitutes({ side, match }: { side: "home" | "away"; match: Match }) {
     <section className="min-w-0">
       <h4 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-muted-foreground"><TeamCrest slug={slug} className="size-5" />{teamName(slug)} substitutes</h4>
       <div className="flex min-h-16 flex-wrap gap-4">
-        {substitutes.map((entry) => <Marker key={entry.id} entry={entry} match={match} />)}
+        {substitutes.map((entry) => <Marker key={entry.id} entry={entry} match={match} view={view} />)}
         {substitutes.length === 0 && <span className="text-sm text-muted-foreground">No substitutes listed.</span>}
       </div>
     </section>
@@ -177,29 +185,37 @@ function Substitutes({ side, match }: { side: "home" | "away"; match: Match }) {
 }
 
 export function MatchLineupView({ match }: { match: Match }) {
+  const seasonThree = match.season >= SQUAD_RULES_FROM_SEASON;
+  const [chosen, setChosen] = useState<LineupView>("stats");
+  const view = seasonThree ? chosen : "stats";
   return (
     <div className="space-y-5">
+      {seasonThree && match.lineups.length > 0 && (
+        <div role="group" aria-label="Lineup view" className="flex justify-center gap-2">
+          <Button type="button" size="sm" variant={view === "stats" ? "default" : "outline"} aria-pressed={view === "stats"} onClick={() => setChosen("stats")}>Stats</Button>
+          <Button type="button" size="sm" variant={view === "value" ? "default" : "outline"} aria-pressed={view === "value"} onClick={() => setChosen("value")}>Market value</Button>
+        </div>
+      )}
       <div>
         <TeamHeader side="home" match={match} />
         <div className="relative overflow-hidden rounded-md border border-primary/40 bg-surface-muted">
           <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-primary/30" />
           <div className="pointer-events-none absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/30" />
-          <PitchHalf side="home" match={match} />
-          <PitchHalf side="away" match={match} />
+          <PitchHalf side="home" match={match} view={view} />
+          <PitchHalf side="away" match={match} view={view} />
         </div>
         <TeamHeader side="away" match={match} />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Substitutes side="home" match={match} />
-        <Substitutes side="away" match={match} />
+        <Substitutes side="home" match={match} view={view} />
+        <Substitutes side="away" match={match} view={view} />
       </div>
-      <MatchExtraEvents match={match} />
-      <LineupLegend />
+      {view === "stats" && <><MatchExtraEvents match={match} /><LineupLegend replacements={seasonThree} /></>}
     </div>
   );
 }
 
-function LineupLegend() {
+function LineupLegend({ replacements }: { replacements: boolean }) {
   return (
     <section className="rounded-md border border-border bg-surface-muted px-4 py-3">
       <h3 className="mb-3 text-xs font-bold uppercase text-muted-foreground">What the symbols mean</h3>
@@ -208,6 +224,11 @@ function LineupLegend() {
           <span className="num flex size-6 items-center justify-center rounded-full border-2 border-primary bg-surface text-[10px] font-black shadow-sm">4</span>
           Shirt number
         </li>
+        {replacements && <li className="flex items-center gap-2">
+          <span className="num flex size-6 items-center justify-center rounded-full border-2 border-destructive bg-surface text-[10px] font-black shadow-sm">4</span>
+          <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-destructive">REP</span>
+          Replacement player
+        </li>}
         <li className="flex items-center gap-2"><span aria-hidden="true">⚽</span>Goal</li>
         <li className="flex items-center gap-2">
           <span className="flex size-5 items-center justify-center">

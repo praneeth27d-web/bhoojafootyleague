@@ -3,6 +3,8 @@ import { Card } from "@/components/app-shell";
 import { TeamBadge } from "@/components/team-badge";
 import { formatKickoff, formatShortDate, teamName, type Match } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { clubMeetings, meetingRecord } from "@/lib/head-to-head";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 function RecordPill({
   count,
@@ -26,34 +28,12 @@ function RecordPill({
   );
 }
 
-/** Head-to-head block for an upcoming fixture: win/draw/win record and every meeting this season. */
+/** Head-to-head block for an upcoming fixture: win/draw/win record and every meeting in BFL history. */
 export function HeadToHead({ match }: { match: Match }) {
-  const { matches, knockouts } = useLeague();
-
-  const meetings = [...matches, ...knockouts]
-    .filter(
-      (m) =>
-        m.season === match.season &&
-        m.id !== match.id &&
-        ((m.homeSlug === match.homeSlug && m.awaySlug === match.awaySlug) ||
-          (m.homeSlug === match.awaySlug && m.awaySlug === match.homeSlug)),
-    )
-    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-
-  const completed = meetings.filter(
-    (m) => m.status === "completed" && m.homeGoals != null && m.awayGoals != null,
-  );
-  let homeWins = 0;
-  let draws = 0;
-  let awayWins = 0;
-  for (const m of completed) {
-    const homeIsFixtureHome = m.homeSlug === match.homeSlug;
-    const fixtureHomeGoals = homeIsFixtureHome ? (m.homeGoals ?? 0) : (m.awayGoals ?? 0);
-    const fixtureAwayGoals = homeIsFixtureHome ? (m.awayGoals ?? 0) : (m.homeGoals ?? 0);
-    if (fixtureHomeGoals > fixtureAwayGoals) homeWins++;
-    else if (fixtureHomeGoals < fixtureAwayGoals) awayWins++;
-    else draws++;
-  }
+  const { allMatches } = useLeague("all");
+  const allTime = match.season >= SQUAD_RULES_FROM_SEASON;
+  const meetings = clubMeetings(match, allMatches, allTime);
+  const { homeWins, draws, awayWins } = meetingRecord(match, meetings);
   const total = homeWins + draws + awayWins;
   const pct = (n: number) => (total === 0 ? 0 : (n / total) * 100);
 
@@ -62,7 +42,7 @@ export function HeadToHead({ match }: { match: Match }) {
       <div className="px-4 py-4">
         {meetings.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            These clubs have not met this season yet.
+            {allTime ? "These clubs have not met in the BFL yet." : "These clubs have not met this season yet."}
           </p>
         ) : (
           <>
@@ -104,7 +84,7 @@ export function HeadToHead({ match }: { match: Match }) {
                       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                         <span>{formatShortDate(m.date)}</span>
                         <span className="rounded-full bg-muted px-2 py-0.5 font-semibold">
-                          {m.round ?? `Matchday ${m.matchday}`}
+                          {allTime ? `Season ${m.season} · ` : ""}{m.round ?? `Matchday ${m.matchday}`}
                         </span>
                       </div>
                       <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 font-semibold">

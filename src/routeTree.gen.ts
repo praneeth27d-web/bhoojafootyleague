@@ -27,6 +27,7 @@ import { Route as TeamsIndexRouteImport } from './routes/teams/index'
 import { Route as TeamsTeamSlugRouteImport } from './routes/teams/$teamSlug'
 import { Route as TeamsTeamSlugFinanceRouteImport } from './routes/teams/$teamSlug/finance'
 import { Route as TeamsTeamSlugFixturesRouteImport } from './routes/teams/$teamSlug/fixtures'
+import { Route as TeamsTeamSlugHierarchyRouteImport } from './routes/teams/$teamSlug/hierarchy'
 import { Route as TeamsTeamSlugHistoryRouteImport } from './routes/teams/$teamSlug/history'
 import { Route as TeamsTeamSlugResultsRouteImport } from './routes/teams/$teamSlug/results'
 import { Route as TeamsTeamSlugSquadRouteImport } from './routes/teams/$teamSlug/squad'
@@ -122,6 +123,11 @@ const TeamsTeamSlugFixturesRoute = TeamsTeamSlugFixturesRouteImport.update({
   path: '/fixtures',
   getParentRoute: () => TeamsTeamSlugRoute,
 } as any)
+const TeamsTeamSlugHierarchyRoute = TeamsTeamSlugHierarchyRouteImport.update({
+  id: '/hierarchy',
+  path: '/hierarchy',
+  getParentRoute: () => TeamsTeamSlugRoute,
+} as any)
 const TeamsTeamSlugHistoryRoute = TeamsTeamSlugHistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/teams/': typeof TeamsIndexRoute
   '/teams/$teamSlug/finance': typeof TeamsTeamSlugFinanceRoute
   '/teams/$teamSlug/fixtures': typeof TeamsTeamSlugFixturesRoute
+  '/teams/$teamSlug/hierarchy': typeof TeamsTeamSlugHierarchyRoute
   '/teams/$teamSlug/history': typeof TeamsTeamSlugHistoryRoute
   '/teams/$teamSlug/results': typeof TeamsTeamSlugResultsRoute
   '/teams/$teamSlug/squad': typeof TeamsTeamSlugSquadRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/teams': typeof TeamsIndexRoute
   '/teams/$teamSlug/finance': typeof TeamsTeamSlugFinanceRoute
   '/teams/$teamSlug/fixtures': typeof TeamsTeamSlugFixturesRoute
+  '/teams/$teamSlug/hierarchy': typeof TeamsTeamSlugHierarchyRoute
   '/teams/$teamSlug/history': typeof TeamsTeamSlugHistoryRoute
   '/teams/$teamSlug/results': typeof TeamsTeamSlugResultsRoute
   '/teams/$teamSlug/squad': typeof TeamsTeamSlugSquadRoute
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/teams/': typeof TeamsIndexRoute
   '/teams/$teamSlug/finance': typeof TeamsTeamSlugFinanceRoute
   '/teams/$teamSlug/fixtures': typeof TeamsTeamSlugFixturesRoute
+  '/teams/$teamSlug/hierarchy': typeof TeamsTeamSlugHierarchyRoute
   '/teams/$teamSlug/history': typeof TeamsTeamSlugHistoryRoute
   '/teams/$teamSlug/results': typeof TeamsTeamSlugResultsRoute
   '/teams/$teamSlug/squad': typeof TeamsTeamSlugSquadRoute
@@ -242,6 +251,7 @@ export interface FileRouteTypes {
     | '/teams/'
     | '/teams/$teamSlug/finance'
     | '/teams/$teamSlug/fixtures'
+    | '/teams/$teamSlug/hierarchy'
     | '/teams/$teamSlug/history'
     | '/teams/$teamSlug/results'
     | '/teams/$teamSlug/squad'
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/teams'
     | '/teams/$teamSlug/finance'
     | '/teams/$teamSlug/fixtures'
+    | '/teams/$teamSlug/hierarchy'
     | '/teams/$teamSlug/history'
     | '/teams/$teamSlug/results'
     | '/teams/$teamSlug/squad'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/teams/'
     | '/teams/$teamSlug/finance'
     | '/teams/$teamSlug/fixtures'
+    | '/teams/$teamSlug/hierarchy'
     | '/teams/$teamSlug/history'
     | '/teams/$teamSlug/results'
     | '/teams/$teamSlug/squad'
@@ -444,6 +456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsTeamSlugFixturesRouteImport
       parentRoute: typeof TeamsTeamSlugRoute
     }
+    '/teams/$teamSlug/hierarchy': {
+      id: '/teams/$teamSlug/hierarchy'
+      path: '/hierarchy'
+      fullPath: '/teams/$teamSlug/hierarchy'
+      preLoaderRoute: typeof TeamsTeamSlugHierarchyRouteImport
+      parentRoute: typeof TeamsTeamSlugRoute
+    }
     '/teams/$teamSlug/history': {
       id: '/teams/$teamSlug/history'
       path: '/history'
@@ -496,6 +515,7 @@ const AuthenticatedRouteRouteWithChildren =
 interface TeamsTeamSlugRouteChildren {
   TeamsTeamSlugFinanceRoute: typeof TeamsTeamSlugFinanceRoute
   TeamsTeamSlugFixturesRoute: typeof TeamsTeamSlugFixturesRoute
+  TeamsTeamSlugHierarchyRoute: typeof TeamsTeamSlugHierarchyRoute
   TeamsTeamSlugHistoryRoute: typeof TeamsTeamSlugHistoryRoute
   TeamsTeamSlugResultsRoute: typeof TeamsTeamSlugResultsRoute
   TeamsTeamSlugSquadRoute: typeof TeamsTeamSlugSquadRoute
@@ -506,6 +526,7 @@ interface TeamsTeamSlugRouteChildren {
 const TeamsTeamSlugRouteChildren: TeamsTeamSlugRouteChildren = {
   TeamsTeamSlugFinanceRoute: TeamsTeamSlugFinanceRoute,
   TeamsTeamSlugFixturesRoute: TeamsTeamSlugFixturesRoute,
+  TeamsTeamSlugHierarchyRoute: TeamsTeamSlugHierarchyRoute,
   TeamsTeamSlugHistoryRoute: TeamsTeamSlugHistoryRoute,
   TeamsTeamSlugResultsRoute: TeamsTeamSlugResultsRoute,
   TeamsTeamSlugSquadRoute: TeamsTeamSlugSquadRoute,

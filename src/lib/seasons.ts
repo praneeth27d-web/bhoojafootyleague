@@ -19,7 +19,7 @@ const fallback: SeasonRow[] = [
 ];
 
 export function useSeasons() {
-  const { data, isLoading } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: seasonsQueryKey,
     queryFn: fetchSeasons,
     staleTime: 30_000,
@@ -30,7 +30,7 @@ export function useSeasons() {
     seasons,
     numbers: seasons.map((s) => s.number),
     latest: Math.max(...seasons.map((s) => s.number)),
-    loading: isLoading,
+    loading: isPending,
   };
 }
 
