@@ -36,6 +36,8 @@ export type Player = {
   penaltyConversion: number | null;
   yellowCards: number;
   redCards: number;
+  /** Goalkeeper saves; missing until the referee can record them. */
+  saves?: number | null;
 };
 
 export type MatchGoal = {

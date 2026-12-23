@@ -36,3 +36,4 @@
 - AppShell shows LeagueLoading placeholders until seasons, clubs and league data have loaded (useLeagueReady); pages without league data pass needsLeague={false}.
 - Season 3+ display rules use SQUAD_RULES_FROM_SEASON: REP markers, the lineup Stats/Market value switch, the full table Next crest, all-time head-to-head and the Hierarchy tab. Seasons 1 and 2 keep their old views.
 - Hierarchy order is stored in season_rosters.squad_order (nullable integer). Until that column exists, canSaveHierarchy is false and the order falls back to captain, vice captain, then market value.
+- From Season 3 a club's Table tab is labelled Summary (same /table address) and shows BestLineup. The pick lives in src/lib/best-lineup.ts: most used formation from completed matches only, because unplayed fixtures always store 2-2. Player.saves is optional and shows by itself once it is filled in.

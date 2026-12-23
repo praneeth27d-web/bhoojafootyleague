@@ -85,7 +85,7 @@ function TeamLayout() {
                 "data-[status=active]:border-primary data-[status=active]:text-primary",
               )}
             >
-              {t.label}
+              {t.id === "table" && Number(season) >= SQUAD_RULES_FROM_SEASON ? "Summary" : t.label}
             </Link>
           ))}
         </div>
