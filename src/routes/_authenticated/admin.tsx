@@ -21,6 +21,7 @@ import { useAuth } from "@/lib/use-auth";
 import { cn } from "@/lib/utils";
 import { TransfersAdmin } from "@/components/transfers-admin";
 import { FinanceAdmin } from "@/components/finance-admin";
+import { DeleteSeason } from "@/components/delete-season";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -136,9 +137,16 @@ function AdminPage() {
           <button type="button" className={btnClass} onClick={startNewSeason} disabled={creating}>
             {creating ? "Starting…" : "Start a new season"}
           </button>
+          <DeleteSeason
+            season={activeSeason}
+            onDeleted={async (next) => {
+              setViewingSeason(String(next));
+              await refresh();
+            }}
+          />
           <p className="w-full text-xs text-muted-foreground">
             Everything below applies to {`Season ${activeSeason}`}. Starting a new season creates
-            Season {latest + 1} with the same clubs and squads, ready for its own fixtures.
+            Season {latest + 1} with the same clubs and squads, ready for its own fixtures. Only an empty season can be deleted.
           </p>
           <div className="w-full">
             <ErrorNote error={seasonError} />
