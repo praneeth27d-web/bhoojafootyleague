@@ -9,6 +9,7 @@ import penaltyEarnedSymbol from "@/assets/penalty-earned-v2.png.asset.json";
 import penaltyMissedSymbol from "@/assets/penalty-missed-v2.png.asset.json";
 import { teamName, type Match, type MatchLineup } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { placeStarters } from "@/lib/lineup-slots";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 type LineupView = "stats" | "value";
@@ -111,7 +112,7 @@ function Marker({ entry, match, view }: { entry: MatchLineup; match: Match; view
   );
 }
 
-function formationRows(formation: string, players: MatchLineup[]) {
+function formationRows(formation: string, players: (MatchLineup | null)[]) {
   const counts = formation.match(/\d+/g)?.map(Number).filter((count) => count > 0) ?? [];
   const validCounts = counts.reduce((total, count) => total + count, 0) === 4 ? counts : [2, 2];
   let offset = 0;
@@ -124,12 +125,11 @@ function formationRows(formation: string, players: MatchLineup[]) {
 
 function PitchHalf({ side, match, view }: { side: "home" | "away"; match: Match; view: LineupView }) {
   const starters = match.lineups
-    .filter((entry) => entry.side === side && entry.role === "starter")
-    .sort((a, b) => a.positionIndex - b.positionIndex)
-    .slice(0, 5);
+    .filter((entry) => entry.side === side && entry.role === "starter");
+  const places = placeStarters(starters, match.season >= SQUAD_RULES_FROM_SEASON);
   const formation = side === "home" ? match.homeFormation : match.awayFormation;
-  const goalkeeper = starters[0];
-  const rows = formationRows(formation, starters.slice(1));
+  const goalkeeper = places[0];
+  const rows = formationRows(formation, places.slice(1));
 
   const goalkeeperRow = (
     <div className="relative flex min-h-32 items-center justify-center">
@@ -142,7 +142,7 @@ function PitchHalf({ side, match, view }: { side: "home" | "away"; match: Match;
   );
   const outfieldRows = rows.map((row, index) => (
     <div key={`${side}-${index}`} className="flex min-h-28 items-center justify-evenly gap-1">
-      {row.map((entry) => <Marker key={entry.id} entry={entry} match={match} view={view} />)}
+      {row.map((entry, place) => entry && <Marker key={entry.id ?? place} entry={entry} match={match} view={view} />)}
     </div>
   ));
 

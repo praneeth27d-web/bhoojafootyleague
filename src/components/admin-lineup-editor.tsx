@@ -1,36 +1,115 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { teamName, type Match, type Player } from "@/lib/league";
+import { teamName, type Match, type MatchLineup, type Player } from "@/lib/league";
+import { FORMATIONS, placeStarters, planSlotChange, positionNames, type LineupWrite } from "@/lib/lineup-slots";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 const inputClass = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary";
 
+type Side = "home" | "away";
+
+/** One team's formation, five positions and substitutes. Every choice is saved straight away. */
+function TeamLineup({ match, side, players, refresh }: { match: Match; side: Side; players: Player[]; refresh: () => Promise<void> }) {
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const slug = side === "home" ? match.homeSlug : match.awaySlug;
+  const formation = side === "home" ? match.homeFormation : match.awayFormation;
+  const keepGaps = match.season >= SQUAD_RULES_FROM_SEASON;
+  const entries = match.lineups.filter((entry) => entry.side === side);
+  const places = placeStarters(entries.filter((entry) => entry.role === "starter"), keepGaps);
+  const substitutes = entries.filter((entry) => entry.role === "substitute").sort((a, b) => a.positionIndex - b.positionIndex);
+  const otherSide = new Set(match.lineups.filter((entry) => entry.side !== side).map((entry) => entry.playerId));
+  const byName = [...players].sort((a, b) => a.name.localeCompare(b.name));
+  const own = byName.filter((p) => p.inSquad && p.teamSlug === slug);
+  const others = byName.filter((p) => !own.includes(p));
+
+  async function run(action: () => Promise<void>, done: string) {
+    if (saving) return;
+    setSaving(true); setMessage(null);
+    try { await action(); setMessage({ text: done, ok: true }); }
+    catch (err) { setMessage({ text: err instanceof Error ? err.message : "Unable to save the lineup.", ok: false }); }
+    finally { await refresh(); setSaving(false); }
+  }
+
+  async function write(rows: LineupWrite[], removeIds: string[] = []) {
+    if (rows.length > 0) {
+      const { error } = await supabase.from("match_lineups").upsert(rows.map((row) => ({ ...row, match_id: match.id, side })), { onConflict: "match_id,player_id,side" });
+      if (error) throw new Error(error.message);
+    }
+    if (removeIds.length > 0) {
+      const { error } = await supabase.from("match_lineups").delete().in("id", removeIds);
+      if (error) throw new Error(error.message);
+    }
+  }
+
+  const isGuest = (playerId: string) => !own.some((p) => p.id === playerId);
+  const choose = (slot: number, playerId: string) => run(async () => {
+    const plan = planSlotChange(entries, slot, playerId || null, isGuest(playerId), keepGaps);
+    await write(plan.upserts, plan.removeIds);
+  }, "Lineup published.");
+  const addSubstitute = (playerId: string) => run(() => write([{ player_id: playerId, role: "substitute", position_index: Math.max(-1, ...substitutes.map((s) => s.positionIndex)) + 1, played: true, is_replacement: isGuest(playerId) }]), "Substitute added.");
+  const setFormation = (next: string) => run(async () => {
+    const { error } = await supabase.from("matches").update(side === "home" ? { home_formation: next } : { away_formation: next }).eq("id", match.id);
+    if (error) throw new Error(error.message);
+  }, "Formation published.");
+  const flag = (entry: MatchLineup, patch: { played?: boolean; is_replacement?: boolean }) => run(async () => {
+    const { error } = await supabase.from("match_lineups").update(patch).eq("id", entry.id);
+    if (error) throw new Error(error.message);
+  }, "Lineup published.");
+
+  const playerOptions = (skip: Set<string>) => <>
+    <optgroup label={teamName(slug)}>{own.filter((p) => !skip.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}{p.position ? ` · ${p.position}` : ""}</option>)}</optgroup>
+    <optgroup label="Replacements from other clubs">{others.filter((p) => !skip.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.inSquad ? teamName(p.teamSlug) : "No club"}</option>)}</optgroup>
+  </>;
+  const flags = (entry: MatchLineup) => <span className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
+    <label className="flex items-center gap-1.5"><input type="checkbox" checked={entry.played} disabled={saving} onChange={(e) => void flag(entry, { played: e.target.checked })} />Played</label>
+    <label className="flex items-center gap-1.5"><input type="checkbox" checked={entry.isReplacement} disabled={saving} onChange={(e) => void flag(entry, { is_replacement: e.target.checked })} />Replacement</label>
+  </span>;
+
+  return <div className="space-y-3 rounded-md border border-border bg-surface p-3">
+    <div className="flex items-center justify-between gap-3">
+      <h4 className="text-sm font-bold">{teamName(slug)}</h4>
+      <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">Formation
+        <select className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-foreground" value={formation} disabled={saving} onChange={(e) => void setFormation(e.target.value)}>
+          {(FORMATIONS.includes(formation) ? FORMATIONS : [formation, ...FORMATIONS]).map((f) => <option key={f}>{f}</option>)}
+        </select>
+      </label>
+    </div>
+    {positionNames(formation).map((position, slot) => {
+      const entry = places[slot] ?? null;
+      return <div key={slot}>
+        <label className="block text-xs font-semibold text-muted-foreground">{position}
+          <select className={`mt-1 ${inputClass}`} value={entry?.playerId ?? ""} disabled={saving} onChange={(e) => void choose(slot, e.target.value)}>
+            <option value="">Choose player</option>
+            {playerOptions(otherSide)}
+          </select>
+        </label>
+        {entry && flags(entry)}
+      </div>;
+    })}
+    <div className="border-t border-border pt-3">
+      <label className="block text-xs font-semibold text-muted-foreground">Add a substitute
+        <select className={`mt-1 ${inputClass}`} value="" disabled={saving} onChange={(e) => { if (e.target.value) void addSubstitute(e.target.value); }}>
+          <option value="">Choose player</option>
+          {playerOptions(new Set([...otherSide, ...entries.map((entry) => entry.playerId)]))}
+        </select>
+      </label>
+      <ul className="mt-2 divide-y divide-border">{substitutes.map((entry) => <li key={entry.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+        <span><b>{entry.playerName}</b>{flags(entry)}</span>
+        <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => void run(() => write([], [entry.id]), "Substitute removed.")}>Remove</Button>
+      </li>)}</ul>
+    </div>
+    {message && <p role="status" className={`text-sm font-semibold ${message.ok ? "text-primary" : "text-destructive"}`}>{message.text}</p>}
+  </div>;
+}
+
 export function AdminLineupEditor({ match, players, refresh }: { match: Match; players: Player[]; refresh: () => Promise<void> }) {
-  const [playerId, setPlayerId] = useState("");
-  const [side, setSide] = useState<"home" | "away">("home");
-  const [role, setRole] = useState<"starter" | "substitute">("starter");
-  const [played, setPlayed] = useState(true);
-  const [replacement, setReplacement] = useState(false);
   const [eventPlayer, setEventPlayer] = useState("");
   const [eventKind, setEventKind] = useState<"yellow" | "red" | "second_yellow_red" | "earned" | "missed">("yellow");
   const [minute, setMinute] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  async function addLineup() {
-    if (!playerId || saving) return;
-    setSaving(true); setMessage(null);
-    const positionIndex = match.lineups.filter((entry) => entry.side === side && entry.role === role).length;
-    const { error } = await supabase.from("match_lineups").upsert({ match_id: match.id, player_id: playerId, side, role, played, is_replacement: replacement, position_index: positionIndex }, { onConflict: "match_id,player_id,side" });
-    setSaving(false);
-    if (error) setMessage(error.message); else { setPlayerId(""); await refresh(); setMessage("Lineup published."); }
-  }
-
-  async function removeLineup(id: string) {
-    if (!window.confirm("Remove this lineup entry? This cannot be undone.")) return;
-    const { error } = await supabase.from("match_lineups").delete().eq("id", id);
-    if (error) setMessage(error.message); else await refresh();
-  }
 
   async function addEvent() {
     if (!eventPlayer || saving) return;
@@ -52,15 +131,9 @@ export function AdminLineupEditor({ match, players, refresh }: { match: Match; p
   return <div className="space-y-4 border-t border-border pt-4">
     <div>
       <h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Lineup</h3>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
-        <select className={inputClass} value={playerId} onChange={(e) => setPlayerId(e.target.value)}><option value="">Player from any club</option>{players.map((p) => <option key={p.id} value={p.id}>{p.name} · {teamName(p.teamSlug)}</option>)}</select>
-        <select className={inputClass} value={side} onChange={(e) => setSide(e.target.value as "home" | "away")}><option value="home">{teamName(match.homeSlug)}</option><option value="away">{teamName(match.awaySlug)}</option></select>
-        <select className={inputClass} value={role} onChange={(e) => setRole(e.target.value as "starter" | "substitute")}><option value="starter">Starter</option><option value="substitute">Substitute</option></select>
-        <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />Played</label>
-        <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={replacement} onChange={(e) => setReplacement(e.target.checked)} />Replacement</label>
-        <Button type="button" onClick={addLineup} disabled={!playerId || saving}>Add / update</Button>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {(["home", "away"] as const).map((side) => <TeamLineup key={side} match={match} side={side} players={players} refresh={refresh} />)}
       </div>
-      <ul className="mt-3 divide-y divide-border">{match.lineups.map((entry) => <li key={entry.id} className="flex items-center justify-between gap-2 py-2 text-sm"><span><b>{entry.playerName}</b> · {entry.side} · {entry.role}{entry.played ? " · played" : ""}{entry.isReplacement ? " · Replacement" : ""}</span><Button type="button" size="sm" variant="outline" onClick={() => removeLineup(entry.id)}>Remove</Button></li>)}</ul>
     </div>
     <div>
       <h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Cards & penalties</h3>

@@ -12,6 +12,11 @@ export type FormEntry = {
   result: "W" | "D" | "L";
 };
 
+/** Matches that count towards form: from Season 3 last season's are included too; earlier seasons keep league matches only. */
+export function formMatches(allMatches: Match[], leagueMatches: Match[], season: number, fromSeason: number): Match[] {
+  return season >= fromSeason ? allMatches.filter((m) => m.season === season || m.season === season - 1) : leagueMatches;
+}
+
 /** Completed matches the player actually played (replacement games excluded), newest first. Own goals don't count as goals. */
 export function playerForm(playerId: string, matches: Match[]): FormEntry[] {
   return matches

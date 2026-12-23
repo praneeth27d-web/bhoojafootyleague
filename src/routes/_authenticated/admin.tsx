@@ -23,6 +23,8 @@ import { TransfersAdmin } from "@/components/transfers-admin";
 import { FinanceAdmin } from "@/components/finance-admin";
 import { DeleteSeason } from "@/components/delete-season";
 import { HierarchyAdmin } from "@/components/hierarchy-admin";
+import { TeamOfWeekAdmin } from "@/components/team-of-week-admin";
+import { ChevronDown } from "lucide-react";
 import { DeletePlayer } from "@/components/delete-player";
 import { UnassignedPlayers } from "@/components/unassigned-players";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
@@ -60,7 +62,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const tabs = ["matches", "squads", "transfers", "finance", "awards"] as const;
+const tabs = ["matches", "squads", "transfers", "finance", "awards", "totw"] as const;
 type Tab = (typeof tabs)[number];
 
 function AdminPage() {
@@ -159,20 +161,20 @@ function AdminPage() {
       </Card>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 border-b border-border">
+        <div className="flex max-w-full gap-1 overflow-x-auto border-b border-border">
           {tabs.map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTab(t)}
               className={cn(
-                "border-b-2 px-3 py-2 text-sm font-semibold capitalize transition-colors",
+                "whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold first-letter:uppercase transition-colors",
                 t === tab
                   ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {t}
+              {t === "totw" ? "Team of the week" : t}
             </button>
           ))}
         </div>
@@ -201,6 +203,7 @@ function AdminPage() {
         {tab === "squads" && <SquadsAdmin league={league} refresh={refresh} />}
         {tab === "transfers" && <TransfersAdmin league={league} refresh={refresh} activeSeason={activeSeason} />}
         {tab === "finance" && <FinanceAdmin activeSeason={activeSeason} />}
+        {tab === "totw" && <TeamOfWeekAdmin key={activeSeason} season={activeSeason} players={league.players} />}
         {tab === "awards" && <AwardPicksAdmin season={league.season} players={league.players} />}
       </div>
     </AppShell>
@@ -410,8 +413,6 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
   const [minute, setMinute] = useState("");
   const [isPenalty, setIsPenalty] = useState(false);
   const [isOwnGoal, setIsOwnGoal] = useState(false);
-  const [homeFormation, setHomeFormation] = useState(match.homeFormation);
-  const [awayFormation, setAwayFormation] = useState(match.awayFormation);
   // Fixture details
   const [season, setSeason] = useState(match.season);
   const [round, setRound] = useState(match.round ?? "");
@@ -450,8 +451,6 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
         away_slug: away,
         kickoff: kickoffIso,
         venue: venue.trim() || null,
-        home_formation: homeFormation,
-        away_formation: awayFormation,
       })
       .eq("id", match.id);
     setSaving(null);
@@ -597,8 +596,6 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
               onChange={(e) => setVenue(e.target.value)}
             />
           </Field>
-          <Field label="Home formation"><select className={inputClass} value={homeFormation} onChange={(e) => setHomeFormation(e.target.value)}>{["1-2-1","2-2","3-1","1-3","2-1-1","1-1-2","4-0","0-4","1-2-1 diamond","2-2 box"].map((f) => <option key={f}>{f}</option>)}</select></Field>
-          <Field label="Away formation"><select className={inputClass} value={awayFormation} onChange={(e) => setAwayFormation(e.target.value)}>{["1-2-1","2-2","3-1","1-3","2-1-1","1-1-2","4-0","0-4","1-2-1 diamond","2-2 box"].map((f) => <option key={f}>{f}</option>)}</select></Field>
           <div className="flex items-end">
             <button type="button" className={btnClass} onClick={saveDetails} disabled={Boolean(saving)}>
               {saving === "fixture" ? "Saving…" : "Save fixture"}
@@ -729,6 +726,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
   const [team, setTeam] = useState(teams[0]?.slug ?? "");
   const [captain, setCaptain] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [openPlayer, setOpenPlayer] = useState<string | null>(null);
   const seasonNumber = Number(clubSeason);
 
   async function playerDeleted(deletedName: string) {
@@ -832,13 +830,22 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
         <Card key={t.slug} title={t.name}>
           <ul className="divide-y divide-border">
             {league.squad(t.slug).map((p) => (
-              <li key={p.id} className="px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">
-                  {p.name}
-                  {p.captain && <span className="ml-2 text-xs text-primary">Captain</span>}
-                  {!p.captain && p.viceCaptain && <span className="ml-2 text-xs text-primary">Vice captain</span>}
-                </span>
+              <li key={p.id} className="text-sm">
+                <button
+                  type="button"
+                  aria-expanded={openPlayer === p.id}
+                  onClick={() => setOpenPlayer(openPlayer === p.id ? null : p.id)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent"
+                >
+                  <span className="font-semibold">
+                    {p.name}
+                    {p.captain && <span className="ml-2 text-xs text-primary">Captain</span>}
+                    {!p.captain && p.viceCaptain && <span className="ml-2 text-xs text-primary">Vice captain</span>}
+                  </span>
+                  <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", openPlayer === p.id && "rotate-180")} aria-hidden="true" />
+                </button>
+                {openPlayer === p.id && (
+                <div className="px-4 pb-4">
                 <span className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -861,8 +868,9 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
                   </button>
                   <DeletePlayer player={p} onDeleted={playerDeleted} />
                 </span>
-                </div>
                 <AdminPlayerDetails player={p} refresh={refresh} />
+                </div>
+                )}
               </li>
             ))}
             {league.squad(t.slug).length === 0 && (

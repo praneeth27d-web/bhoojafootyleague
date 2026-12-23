@@ -10,8 +10,10 @@ import { marketValueAmount, releaseClause } from "@/lib/market-value";
 import { calculatePlayerStatistics, compareStatisticValues } from "@/lib/player-statistics";
 import { useSeasons } from "@/lib/seasons";
 import { useAwardHistory } from "@/lib/use-award-history";
+import { totwAppearances } from "@/lib/team-of-week";
+import { useTeamOfWeek } from "@/lib/use-team-of-week";
 
-const metrics = ["goals", "assists", "ga", "potm", "appearances", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
+const metrics = ["goals", "assists", "ga", "potm", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
 const awardMetrics = new Set<string>(["awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"]);
 type Metric = (typeof metrics)[number];
 type Search = { metric: Metric; club: string; season: string };
@@ -25,6 +27,7 @@ const metricLabel: Record<Metric, string> = {
   ga: "Total G/A",
   potm: "Total POTM",
   appearances: "Appearances",
+  totw: "Team of the Week",
   marketValue: "Market Value",
   releaseClause: "Release Clause",
   penaltyGoals: "Penalty Goals",
@@ -93,13 +96,15 @@ function StatsPage() {
   }, [basePlayers, raw, scope]);
 
   const { counts } = useAwardHistory();
+  const { picks: totwPicks } = useTeamOfWeek();
+  const totwCount = (p: Player) => totwAppearances(totwPicks, p.id, scope === "all" ? "all" : Number(scope));
   const isAward = awardMetrics.has(metric);
   const awardCount = (p: Player) => {
     const c = counts.get(p.id);
     return c ? c[metric === "awards" ? "total" : (metric as keyof typeof c)] : 0;
   };
-  const value = (p: Player) => isAward ? awardCount(p) : (metric === "marketValue" || metric === "releaseClause" ? marketValueAmount(p.marketValue) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? -1);
-  const displayValue = (p: Player) => isAward ? awardCount(p) : metric === "releaseClause" ? releaseClause(p.marketValue) ?? "—" : metric === "penaltyConversion" ? (p.penaltyConversion === null ? "—" : `${Number(p.penaltyConversion.toFixed(1))}%`) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
+  const value = (p: Player) => metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : (metric === "marketValue" || metric === "releaseClause" ? marketValueAmount(p.marketValue) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? -1);
+  const displayValue = (p: Player) => metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : metric === "releaseClause" ? releaseClause(p.marketValue) ?? "—" : metric === "penaltyConversion" ? (p.penaltyConversion === null ? "—" : `${Number(p.penaltyConversion.toFixed(1))}%`) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
 
   const rows = [...players]
     .filter((p) => club === "all" || (p.inSquad && p.teamSlug === club))

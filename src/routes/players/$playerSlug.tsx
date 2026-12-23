@@ -3,7 +3,8 @@ import { Trophy, Star } from "lucide-react";
 import { TeamCrest } from "@/components/team-badge";
 import { useAwardHistory } from "@/lib/use-award-history";
 import { AWARD_ORDER, AWARD_TITLES } from "@/lib/award-history";
-import { playerForm } from "@/lib/player-form";
+import { formMatches, playerForm } from "@/lib/player-form";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { teamResultStyles } from "@/lib/team-form";
 import { formatKickoff } from "@/lib/league";
 import { AppShell, Card } from "@/components/app-shell";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/players/$playerSlug")({
 function PlayerProfile() {
   const { playerSlug } = Route.useParams();
   const { tab } = Route.useSearch();
-  const { getPlayer, loading, matches } = useLeague();
+  const { getPlayer, loading, matches, allMatches, season } = useLeague();
   const { wins } = useAwardHistory();
   const player = getPlayer(playerSlug);
 
@@ -74,7 +75,7 @@ function PlayerProfile() {
           })}
         </div>
         {tab === "form" ? (
-          <PlayerFormList playerId={player.id} matches={matches} />
+          <PlayerFormList playerId={player.id} season={season} matches={formMatches(allMatches, matches, season, SQUAD_RULES_FROM_SEASON)} />
         ) : (
           <>
             <PlayerAwards wins={wins.filter((w) => w.playerId === player.id)} />
@@ -114,7 +115,7 @@ function PlayerAwards({ wins }: { wins: ReturnType<typeof useAwardHistory>["wins
   );
 }
 
-function PlayerFormList({ playerId, matches }: { playerId: string; matches: ReturnType<typeof useLeague>["matches"] }) {
+function PlayerFormList({ playerId, season, matches }: { playerId: string; season: number; matches: ReturnType<typeof useLeague>["matches"] }) {
   const form = playerForm(playerId, matches);
   return (
     <Card title="Form">
@@ -128,6 +129,7 @@ function PlayerFormList({ playerId, matches }: { playerId: string; matches: Retu
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">vs {teamName(f.opponentSlug)}</p>
                     <p className="text-xs text-muted-foreground">{formatKickoff(f.match.date)}</p>
+                    {f.match.season < season && <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">Last season · Season {f.match.season}</span>}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-xs font-semibold">
@@ -141,7 +143,7 @@ function PlayerFormList({ playerId, matches }: { playerId: string; matches: Retu
           ))}
         </ul>
       ) : (
-        <p className="px-4 py-5 text-sm text-muted-foreground">No completed matches played this season.</p>
+        <p className="px-4 py-5 text-sm text-muted-foreground">{season >= SQUAD_RULES_FROM_SEASON ? "No completed matches played this season or last season." : "No completed matches played this season."}</p>
       )}
     </Card>
   );
