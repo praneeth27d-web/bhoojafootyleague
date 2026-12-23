@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { StandingsTable } from "@/components/league-tables";
+import { PlayoffBracket } from "@/components/playoff-bracket";
 import { HomeSections } from "@/components/home-sections";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { useSeason } from "@/components/season-context";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/table")({
 function TablePage() {
   const { season } = useSeason();
   const [compact, setCompact] = useState(true);
+  const [view, setView] = useState<"table" | "bracket">("table");
 
   const tableControls = (
     <div className="mb-3 flex justify-end gap-2">
@@ -54,11 +56,19 @@ function TablePage() {
   const home = Number(season) >= SQUAD_RULES_FROM_SEASON;
   return (
     <AppShell title={home ? "Home" : "League Table"}>
+      {home && (
+        <div role="group" aria-label="Choose a view" className="mb-3 flex gap-2">
+          <Button size="sm" variant={view === "table" ? "default" : "outline"} aria-pressed={view === "table"} onClick={() => setView("table")}>League table</Button>
+          <Button size="sm" variant={view === "bracket" ? "default" : "outline"} aria-pressed={view === "bracket"} onClick={() => setView("bracket")}>Playoff bracket</Button>
+        </div>
+      )}
+      {home && view === "bracket" ? <PlayoffBracket /> : <>
       {tableControls}
       <Card {...(home ? { title: "League table" } : {})}>
         <StandingsTable compact={compact} />
       </Card>
       <QualificationLegend />
+      </>}
       {home && <HomeSections />}
     </AppShell>
   );

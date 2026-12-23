@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { TeamCrest } from "@/components/team-badge";
 import { teamName, type Match } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { shootoutKicks } from "@/lib/shootout-kicks";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { matchTimeline, type TimelineEvent } from "@/lib/match-timeline";
 
 function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
@@ -21,6 +23,8 @@ function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
 export function MatchTimeline({ match }: { match: Match }) {
   const { getPlayerById } = useLeague();
   const events = matchTimeline(match);
+  const kicks = match.season >= SQUAD_RULES_FROM_SEASON ? shootoutKicks(match.shootout) : [];
+  const lastKick = kicks.at(-1);
   function playerLink(id: string, name: string) {
     const player = getPlayerById(id);
     if (!player) return <span className="font-semibold">{name}</span>;
@@ -45,6 +49,18 @@ export function MatchTimeline({ match }: { match: Match }) {
         </div>
       </li>)}
     </ol>
-    <p className="mt-4 border-t border-border pt-4 text-center text-xs font-bold uppercase text-muted-foreground">{match.status === "live" ? <>Live · {liveScore(match).home}–{liveScore(match).away}</> : <>Full time · {match.homeGoals ?? 0}–{match.awayGoals ?? 0}</>}</p>
+    {kicks.length > 0 && <section aria-label="Penalty shootout" className="mt-4 border-t border-border pt-4">
+      <h3 className="mb-2 text-center text-xs font-bold uppercase text-muted-foreground">Penalty shootout</h3>
+      <ol>
+        {kicks.map((kick) => <li key={kick.number} className="grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)] items-center gap-2 py-2">
+          <span className="num col-start-2 row-start-1 rounded-full border border-border bg-surface-muted py-1 text-center text-xs font-bold" aria-label={`Shootout score ${kick.home}–${kick.away}`}>{kick.home}–{kick.away}</span>
+          <span className={`row-start-1 flex items-center gap-2 text-sm font-semibold ${kick.side === "home" ? "col-start-1 flex-row-reverse" : "col-start-3"}`}>
+            <TeamCrest slug={kick.side === "home" ? match.homeSlug : match.awaySlug} className="size-5" />
+            <span className={kick.scored ? "text-primary" : "text-destructive"}>{kick.scored ? "Scored" : "Missed"}</span>
+          </span>
+        </li>)}
+      </ol>
+    </section>}
+    <p className="mt-4 border-t border-border pt-4 text-center text-xs font-bold uppercase text-muted-foreground">{match.status === "live" ? <>Live · {liveScore(match).home}–{liveScore(match).away}</> : <>Full time · {match.homeGoals ?? 0}–{match.awayGoals ?? 0}{lastKick ? ` (${lastKick.home}–${lastKick.away} on penalties)` : ""}</>}</p>
   </section>;
 }

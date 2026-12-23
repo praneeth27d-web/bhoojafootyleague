@@ -3,6 +3,8 @@ import { Trophy, Star } from "lucide-react";
 import { TeamCrest } from "@/components/team-badge";
 import { useAwardHistory } from "@/lib/use-award-history";
 import { AWARD_ORDER, AWARD_TITLES } from "@/lib/award-history";
+import { Streaks } from "@/components/streaks";
+import { bestPartner, lethalDuos, playerStreaks } from "@/lib/duos-streaks";
 import { formMatches, playerForm } from "@/lib/player-form";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { teamResultStyles } from "@/lib/team-form";
@@ -78,6 +80,7 @@ function PlayerProfile() {
           <PlayerFormList playerId={player.id} season={season} matches={formMatches(allMatches, matches, season, SQUAD_RULES_FROM_SEASON)} />
         ) : (
           <>
+            {season >= SQUAD_RULES_FROM_SEASON && <PlayerHighlights playerId={player.id} matches={allMatches.filter((m) => m.season === season)} />}
             <PlayerAwards wins={wins.filter((w) => w.playerId === player.id)} />
             <Card title="Player details">
               <div className="px-4 py-4">
@@ -88,6 +91,29 @@ function PlayerProfile() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+/** Active streaks and the teammate this player combines with most, for the season being viewed. */
+function PlayerHighlights({ playerId, matches }: { playerId: string; matches: ReturnType<typeof useLeague>["matches"] }) {
+  const { players: everyone } = useLeague("all");
+  const streaks = playerStreaks(playerForm(playerId, matches));
+  const best = bestPartner(lethalDuos(matches), playerId);
+  const partner = best && everyone.find((p) => p.id === best.partnerId);
+  if (streaks.length === 0 && !partner) return null;
+  return (
+    <Card title="In form">
+      <div className="space-y-3 px-4 py-4">
+        <Streaks items={streaks} />
+        {best && partner && (
+          <p className="text-sm">
+            <span className="text-muted-foreground">Best partner: </span>
+            <Link to="/players/$playerSlug" params={{ playerSlug: partner.slug }} className="font-semibold hover:text-primary">{partner.name}</Link>
+            <span className="num text-muted-foreground"> · {best.goals} {best.goals === 1 ? "goal" : "goals"} together</span>
+          </p>
+        )}
+      </div>
+    </Card>
   );
 }
 

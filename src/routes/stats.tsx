@@ -1,7 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { LethalDuos } from "@/components/lethal-duos";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { TeamBadge } from "@/components/team-badge";
 import { useSeason } from "@/components/season-context";
 import { teams, teamName, type Player } from "@/lib/league";
@@ -88,7 +90,8 @@ function StatsPage() {
   const scope = seasonParam || (Number(globalSeason) >= 2 ? globalSeason : "all");
   const seasonOptions = useMemo(() => seasons.map((s) => s.number).filter((n) => n >= 2).sort((a, b) => b - a), [seasons]);
 
-  const { players: basePlayers } = useLeague("all");
+  const { players: basePlayers, allMatches } = useLeague("all");
+  const [view, setView] = useState<"players" | "duos">("players");
   const raw = useLeagueRaw();
   const players = useMemo(() => {
     const statData = { ...raw, matches: raw.matches.filter((m) => (scope === "all" ? m.season >= 2 : m.season === Number(scope))) };
@@ -111,12 +114,7 @@ function StatsPage() {
     .sort((a, b) => compareStatisticValues(value(a), value(b), "higher") || a.name.localeCompare(b.name))
     .map((p, i) => ({ ...p, pos: i + 1 }));
 
-  return (
-    <AppShell title="Player Stats">
-      <Card
-        title={metricLabel[metric]}
-        action={
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+  const seasonFilter = (
             <label className="flex items-center gap-2">
               Season
               <select
@@ -139,6 +137,28 @@ function StatsPage() {
                 ))}
               </select>
             </label>
+  );
+  const hasDuos = scope === "all" || Number(scope) >= SQUAD_RULES_FROM_SEASON;
+  const showDuos = hasDuos && view === "duos";
+
+  return (
+    <AppShell title="Player Stats">
+      {hasDuos && (
+        <div role="group" aria-label="Choose a view" className="mb-3 flex gap-2">
+          <Button size="sm" variant={showDuos ? "outline" : "default"} aria-pressed={!showDuos} onClick={() => setView("players")}>Players</Button>
+          <Button size="sm" variant={showDuos ? "default" : "outline"} aria-pressed={showDuos} onClick={() => setView("duos")}>Lethal Duos</Button>
+        </div>
+      )}
+      {showDuos ? (
+        <Card title="Lethal Duos" action={<div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">{seasonFilter}</div>}>
+          <LethalDuos matches={allMatches.filter((m) => (scope === "all" ? m.season >= 2 : m.season === Number(scope)))} players={basePlayers} />
+        </Card>
+      ) : (
+      <Card
+        title={metricLabel[metric]}
+        action={
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+            {seasonFilter}
             <label className="flex items-center gap-2">
               Club
               <select
@@ -249,6 +269,7 @@ function StatsPage() {
           {isAward ? "Awards count every finished season from Season 2 onward, whatever season is selected." : "All seasons combines every season except Season 1, whose data was inaccurate."}
         </p>
       </Card>
+      )}
     </AppShell>
   );
 }
