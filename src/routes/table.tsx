@@ -38,7 +38,7 @@ function TablePage() {
 
   if (season === "1") {
     return (
-      <AppShell title="League Table" subtitle="Season 1 — final positions and points">
+      <AppShell title="League Table">
         {tableControls}
         <Card>
           <Season1Table compact={compact} />
@@ -50,7 +50,7 @@ function TablePage() {
   }
 
   return (
-    <AppShell title="League Table" subtitle="Sorted by Pts, GD, GF">
+    <AppShell title="League Table">
       {tableControls}
       <Card>
         <StandingsTable compact={compact} />

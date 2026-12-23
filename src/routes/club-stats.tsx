@@ -127,7 +127,6 @@ function ClubStatsPage() {
   return (
     <AppShell
       title="Club Stats"
-      subtitle="Squad values, goals, season finishes and points. Season 1 is not included."
     >
       <Card
         title={metric.label}

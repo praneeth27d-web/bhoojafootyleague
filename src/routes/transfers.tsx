@@ -27,7 +27,7 @@ export const Route = createFileRoute("/transfers")({
 function Transfers() {
   const { transfers } = useLeague();
   return (
-    <AppShell title="Transfers" subtitle="Squads can change through transfers">
+    <AppShell title="Transfers">
       <div className="max-w-2xl space-y-5">
         <Card title="Latest transfers">
           {transfers.length > 0 ? (

@@ -33,7 +33,7 @@ function TeamsPage() {
 
   if (season === "1") {
     return (
-      <AppShell title="Teams" subtitle="Season 1 — final position, points and squads">
+      <AppShell title="Teams">
         <Card>
           <ul className="divide-y divide-border">
             {season1Table.map((r) => (
@@ -68,7 +68,7 @@ function TeamsPage() {
   }
 
   return (
-    <AppShell title="Teams" subtitle="Club pages with position, fixtures, results and squad">
+    <AppShell title="Teams">
       <Card>
         <ul className="divide-y divide-border">
           {rows.map((r) => {

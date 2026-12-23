@@ -130,7 +130,7 @@ function ComparePage() {
   const best = ready ? bestValues() : null;
 
   return (
-    <AppShell title="Compare Players" subtitle="Side-by-side player comparison" back>
+    <AppShell title="Compare Players" back>
       <Card title="Select players">
         <div className="space-y-3 px-4 py-4">
           <label className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">

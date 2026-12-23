@@ -180,11 +180,6 @@ function StatsPage() {
           </div>
         }
       >
-        <div className="flex justify-end px-4 pt-3">
-          <Button asChild size="sm" variant="outline">
-            <Link to="/compare">Compare players</Link>
-          </Button>
-        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[420px] text-sm">
             <thead>

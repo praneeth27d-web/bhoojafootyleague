@@ -35,7 +35,7 @@ function AwardsPage() {
   const results = computeAwards(players, matches, picksForSeason(picks, season));
 
   return (
-    <AppShell title="Awards" subtitle="Live race for this season's honours">
+    <AppShell title="Awards">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {awards.map(({ key, title, criteria, icon: Icon }) => {
           const list = results[key];
