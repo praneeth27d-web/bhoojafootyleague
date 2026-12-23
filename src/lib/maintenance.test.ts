@@ -19,5 +19,8 @@ describe("maintenance page", () => {
     assert.equal(isPreviewHost("bhoojafootyleague.lovable.app"), false);
     assert.equal(isPreviewHost("id-preview--3854a8f1-61aa-473e-be2f-45eb419ac7f9.lovable.app"), true);
     assert.equal(isPreviewHost("example.com"), false);
+    const id = "3854a8f1-61aa-473e-be2f-45eb419ac7f9";
+    for (const host of [`id-preview-ab12cd34--${id}.lovable.app`, `project--${id}-dev.lovable.app`, `live--${id}.lovable.app`, `live--${id}-thr_ab1.lovable.app`, `${id}.lovableproject.com`]) assert.equal(isPreviewHost(host), true, host);
+    for (const host of [`project--${id}.lovable.app`, `id-preview--${id}.example.com`, "preview--bhoojafootyleague.example.com"]) assert.equal(isPreviewHost(host), false, host);
   });
 });
