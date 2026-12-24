@@ -42,3 +42,21 @@ export function validateLoan(deal: LoanInput): string | null {
 export function transferDealLabel(type: string): string {
   return ({ cash: "All cash deal", swap: "Swap deal", loan: "Loan deal", loan_return: "Loan ended" } as Record<string, string>)[type] ?? "Transfer";
 }
+
+type FeeDeal = { dealType: string; fromSlug: string | null; toSlug: string };
+
+/** A finished loan has no fee, and an unattached player has no club to pay. */
+export const canEditFee = (deal: FeeDeal) => deal.dealType !== "loan_return" && !!deal.fromSlug;
+
+/** Checks a corrected fee for a recorded transfer and returns what to store: only a swap can be paid by either club. */
+export function feeChange(deal: FeeDeal, fee: string, payerSlug: string): { error: string } | { fee_cr: number; fee_payer_slug: string | null } {
+  if (!canEditFee(deal)) return { error: "This record has no fee to edit." };
+  const text = fee.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) return { error: "Enter a fee of zero or more with at most two decimal places." };
+  const amount = Number(text);
+  if (deal.dealType === "cash" && amount <= 0) return { error: "Cash deals need a fee greater than zero." };
+  if (amount === 0) return { fee_cr: 0, fee_payer_slug: null };
+  const payer = deal.dealType === "swap" ? payerSlug : deal.toSlug;
+  if (payer !== deal.fromSlug && payer !== deal.toSlug) return { error: "Choose the club paying the fee." };
+  return { fee_cr: amount, fee_payer_slug: payer };
+}

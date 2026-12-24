@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeftRight, Banknote, CalendarClock, Undo2, Save, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Banknote, CalendarClock, Pencil, Undo2, Save, Trash2 } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import { TransferFeeEditor } from "@/components/transfer-fee-editor";
 import { TransferRows } from "@/components/transfer-rows";
 import { supabase } from "@/integrations/supabase/client";
 import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
-import { validateTransferDeal, validateLoan, type DealType } from "@/lib/transfer-deals";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { canEditFee, validateTransferDeal, validateLoan, type DealType } from "@/lib/transfer-deals";
 
 const inputClass = "mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-primary";
 const labelClass = "block text-xs font-semibold text-muted-foreground";
@@ -25,6 +27,8 @@ export function TransfersAdmin({ league, refresh, activeSeason }: { league: Retu
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState("");
+  const [editingFee, setEditingFee] = useState<string | null>(null);
+  const [feeSaved, setFeeSaved] = useState<string | null>(null);
   const player = league.getPlayerById(playerId);
   const rows = league.transfers.filter((t) => t.season === activeSeason);
   // Only players in this season's squads can be transferred, loaned or returned.
@@ -113,7 +117,16 @@ export function TransfersAdmin({ league, refresh, activeSeason }: { league: Retu
       </li>)}</ul>
     </Card>}
     <Card title={`Transfers · Season ${activeSeason} (${rows.length})`}>
-      {rows.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No transfers yet.</p> : rows.map((t) => <div key={t.id} className="flex items-center justify-between gap-2 border-b border-border last:border-0"><div className="min-w-0 flex-1"><TransferRows transfers={[t]} /></div><Button type="button" variant="ghost" size="icon" className="mr-3 shrink-0" title="Delete transfer record" aria-label={`Delete transfer for ${t.playerName}`} onClick={() => removeTransfer(t.id)}><Trash2 /></Button></div>)}
+      {rows.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No transfers yet.</p> : rows.map((t) => <div key={t.id} className="border-b border-border last:border-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1"><TransferRows transfers={[t]} />{feeSaved === t.id && <p role="status" className="px-4 pb-3 text-sm font-semibold text-primary">Fee updated.</p>}</div>
+          <div className="mr-3 flex shrink-0">
+            {activeSeason >= SQUAD_RULES_FROM_SEASON && canEditFee(t) && <Button type="button" variant="ghost" size="icon" title="Edit fee" aria-label={`Edit fee for ${t.playerName}`} aria-expanded={editingFee === t.id} onClick={() => { setFeeSaved(null); setEditingFee(editingFee === t.id ? null : t.id); }}><Pencil /></Button>}
+            <Button type="button" variant="ghost" size="icon" title="Delete transfer record" aria-label={`Delete transfer for ${t.playerName}`} onClick={() => removeTransfer(t.id)}><Trash2 /></Button>
+          </div>
+        </div>
+        {editingFee === t.id && <TransferFeeEditor transfer={t} refresh={refresh} onClose={() => setEditingFee(null)} onSaved={() => { setEditingFee(null); setFeeSaved(t.id); }} />}
+      </div>)}
     </Card>
   </>;
 }
