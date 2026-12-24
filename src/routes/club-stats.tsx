@@ -5,6 +5,8 @@ import { TeamBadge } from "@/components/team-badge";
 import { computeStandings } from "@/lib/league";
 import { useClubs } from "@/lib/club-data";
 import { clubTrophies } from "@/lib/club-compare";
+import { clubBalance, formatCr as formatBalance } from "@/lib/finance";
+import { useFinance } from "@/lib/finance-data";
 import { useLeague } from "@/lib/league-data";
 import { formatCr, marketValueAmount, superAverageValue } from "@/lib/market-value";
 
@@ -44,6 +46,7 @@ type Row = {
   silver: number;
   bronze: number;
   points: number;
+  finance: number;
 };
 
 const METRICS = [
@@ -51,6 +54,7 @@ const METRICS = [
   { key: "totalValue", label: "Total Market Value", dir: "desc" },
   { key: "averageValue", label: "Average Value", dir: "desc" },
   { key: "superValue", label: "Super Value", dir: "desc" },
+  { key: "finance", label: "Club Finance", dir: "desc" },
   { key: "goals", label: "Goals", dir: "desc" },
   { key: "goalsConceded", label: "Goals Conceded", dir: "asc" },
   { key: "averageGoals", label: "Average Goals", dir: "desc" },
@@ -66,6 +70,8 @@ function ClubStatsPage() {
   // Squads, market values and results all belong to the season chosen in the menu.
   const { allMatches, players, season, loading } = useLeague();
   const { teams, allClubs, loading: clubsLoading } = useClubs();
+  // A balance is what the club has today, so unlike the other stats it never follows the season.
+  const finance = useFinance();
   const [sortBy, setSortBy] = useState<MetricKey>("points");
   const metric = METRICS.find((m) => m.key === sortBy) ?? METRICS[0];
 
@@ -93,12 +99,13 @@ function ClubStatsPage() {
         silver: medal.silver.length,
         bronze: medal.bronze.length,
         points: row?.points ?? 0,
+        finance: finance.data ? clubBalance(t.slug, finance.data.transfers, finance.data.grants) : 0,
       };
     }).sort((a, b) => {
       const diff = metric.dir === "asc" ? a[sortBy] - b[sortBy] : b[sortBy] - a[sortBy];
       return diff || b.points - a.points || b.gold - a.gold || a.slug.localeCompare(b.slug);
     });
-  }, [allMatches, players, season, sortBy, metric, teams, allClubs]);
+  }, [allMatches, players, season, sortBy, metric, teams, allClubs, finance.data]);
 
   if (season < 2) {
     return (
@@ -109,7 +116,7 @@ function ClubStatsPage() {
   }
 
   return (
-    <AppShell title="Club Stats" subtitle={`Season ${season}`}>
+    <AppShell title="Club Stats" subtitle={sortBy === "finance" ? "Latest balance" : `Season ${season}`}>
       <Card
         title={metric.label}
         action={
@@ -161,8 +168,10 @@ function ClubStatsPage() {
                           <TeamBadge slug={r.slug} showName crestClassName="size-7" />
                         </Link>
                       </td>
-                      <td className="num px-3 py-3 text-right font-bold">
-                        {sortBy === "totalValue" || sortBy === "averageValue" || sortBy === "superValue"
+                      <td className={`num px-3 py-3 text-right font-bold ${sortBy === "finance" && finance.data && r.finance < 0 ? "text-destructive" : ""}`}>
+                        {sortBy === "finance"
+                          ? finance.data ? formatBalance(r.finance) : finance.error ? "—" : "…"
+                          : sortBy === "totalValue" || sortBy === "averageValue" || sortBy === "superValue"
                           ? formatCr(r[sortBy])
                           : sortBy === "averageGoals" || sortBy === "averageGoalsConceded"
                             ? r[sortBy].toFixed(2)
@@ -176,7 +185,7 @@ function ClubStatsPage() {
           </div>
         )}
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          Gold, silver and bronze are playoff finishes from every season: champions, runners-up and 3rd
+          Club Finance is the money each club has left right now, whichever season is selected. Gold, silver and bronze are playoff finishes from every season: champions, runners-up and 3rd
           place. Super Value is the
           average value of a club's five highest-valued players. Clubs are ranked by the stat chosen
           under Sort by; for Goals Conceded the lowest value is best.

@@ -34,6 +34,9 @@ export function buildLedger(slug: string, transfers: FinanceTransfer[], grants: 
   });
 }
 
+/** The money a club has right now, the same figure as "Money left" on its Finance tab. */
+export const clubBalance = (slug: string, transfers: FinanceTransfer[], grants: FundGrant[]): number => buildLedger(slug, transfers, grants).at(-1)?.balance ?? 0;
+
 export function formatCr(n: number): string {
   return `${n < 0 ? "−" : ""}₹${Math.abs(round(n))}cr`;
 }
