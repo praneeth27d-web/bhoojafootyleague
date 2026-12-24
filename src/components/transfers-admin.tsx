@@ -7,7 +7,6 @@ import { TransferRows } from "@/components/transfer-rows";
 import { supabase } from "@/integrations/supabase/client";
 import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { canEditFee, validateTransferDeal, validateLoan, type DealType } from "@/lib/transfer-deals";
 
 const inputClass = "mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-primary";
@@ -121,7 +120,7 @@ export function TransfersAdmin({ league, refresh, activeSeason }: { league: Retu
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1"><TransferRows transfers={[t]} />{feeSaved === t.id && <p role="status" className="px-4 pb-3 text-sm font-semibold text-primary">Fee updated.</p>}</div>
           <div className="mr-3 flex shrink-0">
-            {activeSeason >= SQUAD_RULES_FROM_SEASON && canEditFee(t) && <Button type="button" variant="ghost" size="icon" title="Edit fee" aria-label={`Edit fee for ${t.playerName}`} aria-expanded={editingFee === t.id} onClick={() => { setFeeSaved(null); setEditingFee(editingFee === t.id ? null : t.id); }}><Pencil /></Button>}
+            {canEditFee(t) && <Button type="button" variant="ghost" size="icon" title="Edit fee" aria-label={`Edit fee for ${t.playerName}`} aria-expanded={editingFee === t.id} onClick={() => { setFeeSaved(null); setEditingFee(editingFee === t.id ? null : t.id); }}><Pencil /></Button>}
             <Button type="button" variant="ghost" size="icon" title="Delete transfer record" aria-label={`Delete transfer for ${t.playerName}`} onClick={() => removeTransfer(t.id)}><Trash2 /></Button>
           </div>
         </div>

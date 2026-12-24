@@ -4,7 +4,7 @@ import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useClubs } from "@/lib/club-data";
-import { financeQueryKey } from "@/lib/finance-data";
+import { financeQueryKey, useFinance } from "@/lib/finance-data";
 import type { Transfer } from "@/lib/league";
 import { feeChange } from "@/lib/transfer-deals";
 
@@ -18,6 +18,8 @@ export function TransferFeeEditor({ transfer, refresh, onClose, onSaved }: { tra
   const [payer, setPayer] = useState(transfer.feePayerSlug ?? transfer.toSlug);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Deals recorded before club finances started never count towards a balance.
+  const inFinance = useFinance().data?.transfers.some((t) => t.id === transfer.id) ?? null;
   const isSwap = transfer.dealType === "swap";
 
   async function save(event: FormEvent) {
@@ -55,7 +57,7 @@ export function TransferFeeEditor({ transfer, refresh, onClose, onSaved }: { tra
           </label>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">Both clubs' balances will update to match. Squads stay the same.</p>
+      <p className="text-xs text-muted-foreground">{inFinance === null ? "" : inFinance ? "Both clubs' balances will update to match. " : "This deal is from before club finances started, so balances won't change. "}Squads stay the same.</p>
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={saving}><Save />{saving ? "Saving…" : "Save fee"}</Button>
         <Button type="button" size="sm" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
