@@ -125,7 +125,7 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
           <span className="flex min-w-0 items-center gap-2"><span className="truncate">{teamName(match.awaySlug)}</span><TeamCrest slug={match.awaySlug} className="size-6" /></span>
         </div>
         <div role="table" aria-label="How they compare" className="mt-1 divide-y divide-border">
-          <CompareRow label={started ? "League position" : "Last season"} home={home.standing.label} away={away.standing.label} better={betterSide(home.standing.rank, away.standing.rank, true)} />
+          {started && <CompareRow label="League position" home={home.standing.label} away={away.standing.label} better={betterSide(home.standing.rank, away.standing.rank, true)} />}
           <CompareRow label="Goals per match" home={goals(home.scored)} away={goals(away.scored)} better={betterSide(home.scored, away.scored)} values={[home.scored, away.scored]} />
           <CompareRow label="Conceded per match" home={goals(home.conceded)} away={goals(away.conceded)} better={betterSide(home.conceded, away.conceded, true)} values={[home.conceded, away.conceded]} />
           <CompareRow label="Squad value" home={formatCr(home.squadValue)} away={formatCr(away.squadValue)} better={betterSide(home.squadValue, away.squadValue)} values={[home.squadValue, away.squadValue]} />
