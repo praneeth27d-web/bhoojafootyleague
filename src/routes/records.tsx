@@ -1,20 +1,18 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { AppShell, Card } from "@/components/app-shell";
 import { TeamBadge, TeamCrest } from "@/components/team-badge";
-import { Button } from "@/components/ui/button";
-import { useLeague, useLeagueRaw } from "@/lib/league-data";
-import { biggestTransfers, buildRecords, recordHolders, recordTop, type LeagueRecord, type RecordEntry, type RecordScope } from "@/lib/records";
+import { useClubs } from "@/lib/club-data";
+import { useLeague } from "@/lib/league-data";
+import { biggestTransfers, clubRecords, playerRecords, recordHolders, recordTop, type LeagueRecord } from "@/lib/records";
 import { transferDealLabel, transferFeeLabel } from "@/lib/transfer-deals";
-import { useAwardHistory } from "@/lib/use-award-history";
-import { useTeamOfWeek } from "@/lib/use-team-of-week";
 
 export const Route = createFileRoute("/records")({
   head: () => ({
     meta: [
       { title: "Records — Bhooja Football League" },
-      { name: "description", content: "Every BFL record: awards, goals, assists, cards, market values and the biggest transfers." },
+      { name: "description", content: "BFL records from every season: biggest wins, winning streaks, best single-match performances and biggest transfers." },
       { property: "og:title", content: "BFL Records" },
       { property: "og:description", content: "Who holds every record in the Bhooja Football League." },
       { property: "og:type", content: "website" },
@@ -24,54 +22,55 @@ export const Route = createFileRoute("/records")({
   component: Records,
 });
 
-type Holder = { name: string; slug: string };
-type Lookup = { player: (id: string) => Holder | undefined; club: (id: string, season: number | null) => string | null };
+type FindName = (id: string) => string;
 
-const seasonNote = (entry: RecordEntry) => (entry.season === null ? "" : `Season ${entry.season}`);
-
-function RecordRow({ record, lookup }: { record: LeagueRecord; lookup: Lookup }) {
+function RecordRow({ record, find, noun }: { record: LeagueRecord; find: FindName; noun: string }) {
   const holders = recordHolders(record);
   const first = holders[0];
   if (!first) {
     return (
-      <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+      <li className="flex items-center justify-between gap-3 px-4 py-4 text-sm">
         <span className="font-semibold">{record.title}</span>
-        <span className="text-xs text-muted-foreground">Not set yet</span>
+        <span className="shrink-0 text-xs text-muted-foreground">Not set yet</span>
       </li>
     );
   }
-  const club = lookup.club(first.playerId, first.season);
-  const holderIds = [...new Set(holders.map((h) => h.playerId))];
-  const names = holderIds.length > 2 ? `${holderIds.length} players` : holderIds.map((id) => lookup.player(id)?.name ?? "Unknown").join(" & ");
-  const sameSeason = holders.every((h) => h.season === first.season);
+  const ids = [...new Set(holders.map((h) => h.holder))];
+  const names = ids.length > 2 ? `${ids.length} ${noun}` : ids.map((id) => find(id)).join(" & ");
   return (
     <li>
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 flex-1">
             <span className="block text-xs text-muted-foreground">{record.title}</span>
             <span className="mt-1 flex min-w-0 items-center gap-2">
-              {holderIds.length === 1 && club && <TeamCrest slug={club} className="size-5" />}
+              {ids.length === 1 && first.clubSlug && <TeamCrest slug={first.clubSlug} className="size-5" />}
               <span className="truncate text-sm font-bold">{names}</span>
-              {first.season !== null && sameSeason && <span className="shrink-0 text-xs text-muted-foreground">{seasonNote(first)}</span>}
             </span>
+            <span className="mt-1 block text-xs text-muted-foreground">{holders.length === 1 ? first.detail : ids.length === 1 ? `${holders.length} times` : "Shared record"}</span>
           </span>
           <span className="num shrink-0 text-right text-sm font-bold text-primary">{first.label}</span>
           <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <ol className="border-t border-border bg-surface-muted py-1">
           {recordTop(record).map((entry) => {
-            const player = lookup.player(entry.playerId);
-            const slug = lookup.club(entry.playerId, entry.season);
-            if (!player) return null;
+            const row = (
+              <>
+                <span className="num w-4 shrink-0 text-muted-foreground">{record.entries.findIndex((e) => e.value === entry.value) + 1}</span>
+                {entry.clubSlug ? <TeamCrest slug={entry.clubSlug} className="size-5" /> : <span className="size-5 shrink-0" />}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{find(entry.holder)}</span>
+                  <span className="block text-xs text-muted-foreground">{entry.detail}</span>
+                </span>
+                <span className="num shrink-0 text-xs font-semibold">{entry.label}</span>
+              </>
+            );
+            const className = "flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-accent";
             return (
-              <li key={`${entry.playerId}-${entry.season}`}>
-                <Link to="/players/$playerSlug" params={{ playerSlug: player.slug }} className="flex items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-accent">
-                  <span className="num w-4 text-muted-foreground">{record.entries.findIndex((e) => e.value === entry.value) + 1}</span>
-                  {slug ? <TeamCrest slug={slug} className="size-5" /> : <span className="size-5" />}
-                  <span className="min-w-0 flex-1 truncate font-medium">{player.name}{entry.season !== null && <span className="ml-2 text-xs font-normal text-muted-foreground">{seasonNote(entry)}</span>}</span>
-                  <span className="num shrink-0 text-xs text-muted-foreground">{entry.label}</span>
-                </Link>
+              <li key={entry.key}>
+                {entry.matchId
+                  ? <Link to="/matches/$matchId" params={{ matchId: entry.matchId }} className={className}>{row}</Link>
+                  : <Link to="/teams/$teamSlug" params={{ teamSlug: entry.holder }} className={className}>{row}</Link>}
               </li>
             );
           })}
@@ -82,44 +81,32 @@ function RecordRow({ record, lookup }: { record: LeagueRecord; lookup: Lookup })
 }
 
 function Records() {
-  const [scope, setScope] = useState<RecordScope>("season");
-  const raw = useLeagueRaw();
-  const { transfers } = useLeague("all");
-  const { wins } = useAwardHistory();
-  const { picks } = useTeamOfWeek();
-  const groups = useMemo(() => buildRecords(raw, wins, picks, scope), [raw, wins, picks, scope]);
-  const deals = useMemo(() => biggestTransfers(transfers), [transfers]);
-
-  const lookup = useMemo<Lookup>(() => {
-    const players = new Map(raw.players.map((p) => [p.id, { name: p.name, slug: p.slug }]));
-    const rosters = raw.rosters ?? [];
-    const latest = Math.max(0, ...rosters.map((r) => r.season));
+  const { transfers, allMatches, players } = useLeague("all");
+  const { allClubs } = useClubs("all");
+  const { clubs, individuals, deals, findClub, findPlayer } = useMemo(() => {
+    const names = new Map(allClubs.map((c) => [c.slug, c.name]));
+    const teamName = (slug: string) => names.get(slug) ?? slug;
+    const byId = new Map(players.map((p) => [p.id, p]));
     return {
-      player: (id) => players.get(id),
-      // A season's record shows the club from that season; an all-time record shows the player's club now.
-      club: (id, season) => rosters.find((r) => r.player_id === id && r.season === (season ?? latest))?.team_slug ?? null,
+      clubs: clubRecords(allMatches, teamName),
+      individuals: playerRecords(allMatches, teamName),
+      deals: biggestTransfers(transfers),
+      findClub: teamName,
+      findPlayer: (id: string) => byId.get(id)?.name ?? "Unknown",
     };
-  }, [raw]);
+  }, [allMatches, players, transfers, allClubs]);
 
   return (
     <AppShell title="Records">
       <div className="space-y-5">
-        <div className="space-y-3">
-          <div role="group" aria-label="Choose records" className="flex gap-2">
-            <Button type="button" size="sm" variant={scope === "season" ? "default" : "outline"} aria-pressed={scope === "season"} onClick={() => setScope("season")}>In one season</Button>
-            <Button type="button" size="sm" variant={scope === "all" ? "default" : "outline"} aria-pressed={scope === "all"} onClick={() => setScope("all")}>All time</Button>
-          </div>
-          <p className="text-xs text-muted-foreground">Tap a record to see the top five. Records start from Season 2, because Season 1's stats are incomplete.</p>
-        </div>
-
+        <p className="text-xs text-muted-foreground">The best from every season. Tap a record to see the top five.</p>
         <div className="grid items-start gap-5 xl:grid-cols-2">
-          {groups.map((group) => (
-            <Card key={group.title} title={group.title}>
-              <ul className="divide-y divide-border">
-                {group.records.map((record) => <RecordRow key={`${scope}-${record.key}`} record={record} lookup={lookup} />)}
-              </ul>
-            </Card>
-          ))}
+          <Card title="Club Stats">
+            <ul className="divide-y divide-border">{clubs.map((record) => <RecordRow key={record.key} record={record} find={findClub} noun="clubs" />)}</ul>
+          </Card>
+          <Card title="Player Stats">
+            <ul className="divide-y divide-border">{individuals.map((record) => <RecordRow key={record.key} record={record} find={findPlayer} noun="players" />)}</ul>
+          </Card>
         </div>
 
         <Card title="Biggest transfers">

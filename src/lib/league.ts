@@ -70,6 +70,8 @@ export type MatchLineup = {
   isReplacement: boolean;
   /** Market value for the match's season. */
   marketValue?: string | null;
+  /** Saves made in this match; missing until the referee can record them. */
+  saves?: number | null;
 };
 
 export type MatchCard = {

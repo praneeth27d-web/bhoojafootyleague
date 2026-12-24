@@ -1,51 +1,57 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { biggestTransfers, buildRecords, recordHolders, recordTop, type RecordData, type RecordScope } from "./records";
-import type { AwardWin } from "./award-history";
+import { biggestTransfers, clubRecords, playerRecords, recordHolders, recordTop, winningRuns } from "./records";
+import type { Match } from "./league";
 
-const player = (id: string, extra = {}) => ({ id, market_value: "₹10cr", warnings: 0, matches_banned: 0, ...extra });
-const match = (id: string, season: number, status = "completed", potm: string | null = null) => ({ id, season, status, potm_player_id: potm });
-const goals = (match_id: string, scorer_id: string, n: number, is_penalty = false) => Array.from({ length: n }, () => ({ match_id, scorer_id, assist_id: null, is_penalty, is_own_goal: false }));
-const data = (extra: Partial<RecordData> = {}): RecordData => ({
-  players: [player("a"), player("b"), player("c")],
-  matches: [match("s1", 1), match("s2", 2), match("s3", 3), match("next", 3, "upcoming")],
-  goals: [...goals("s1", "c", 50), ...goals("s2", "a", 5), ...goals("s3", "a", 4), ...goals("s2", "b", 7), ...goals("next", "c", 9)],
-  lineups: [], cards: [], penaltyEvents: [], rosters: [], ...extra,
-});
-const find = (d: RecordData, key: string, scope: RecordScope, wins: AwardWin[] = []) => buildRecords(d, wins, [], scope).flatMap((g) => g.records).find((r) => r.key === key)!;
-const ids = (r: ReturnType<typeof find>) => recordHolders(r).map((h) => h.playerId);
+let day = 0;
+const m = (season: number, home: string, away: string, hg: number, ag: number, extra: Partial<Match> = {}) => ({
+  id: `m${++day}`, season, matchday: 1, round: null, date: new Date(Date.UTC(2026, 0, day)).toISOString(), status: "completed", homeSlug: home, awaySlug: away, homeGoals: hg, awayGoals: ag, goals: [], lineups: [], ...extra,
+}) as unknown as Match;
+const goal = (scorerId: string, assistId: string | null = null, isOwnGoal = false) => ({ scorerId, assistId, isOwnGoal });
+const lineup = (playerId: string, side: string, extra = {}) => ({ playerId, side, played: true, isReplacement: false, ...extra });
+const club = (matches: Match[], key: string) => clubRecords(matches, (s) => s.toUpperCase()).find((r) => r.key === key)!;
+const player = (matches: Match[], key: string) => playerRecords(matches, (s) => s.toUpperCase()).find((r) => r.key === key)!;
+const top = (r: ReturnType<typeof club>) => recordHolders(r).map((h) => [h.holder, h.label]);
 
 describe("records", () => {
-  it("separates one season from all time, and leaves out Season 1 and unplayed matches", () => {
-    const season = find(data(), "goals", "season"), all = find(data(), "goals", "all");
-    assert.deepEqual([ids(season), season.entries[0]?.label, season.entries[0]?.season], [["b"], "7 goals", 2]);
-    assert.deepEqual([ids(all), all.entries[0]?.value], [["a"], 9]);
-    assert.ok(!all.entries.some((e) => e.playerId === "c"));
+  it("finds the biggest win by margin, home or away, in any season", () => {
+    const r = club([m(1, "a", "b", 13, 0), m(2, "a", "c", 3, 17), m(3, "a", "b", 20, 19), m(3, "b", "c", 50, 0, { status: "live" })], "biggestWin");
+    assert.deepEqual(top(r), [["c", "17–3"]]);
+    assert.equal(r.entries[0]?.detail, "17–3 v A · Season 2 · Matchday 1");
+    assert.equal(r.entries[1]?.label, "13–0");
   });
-  it("shares a record between everyone level at the top, even past the top five", () => {
-    const names = ["a", "b", "c", "d", "e", "f", "g"];
-    const r = find(data({ players: names.map((n) => player(n)), goals: names.flatMap((n) => goals("s2", n, 2)) }), "goals", "season");
-    assert.equal(recordHolders(r).length, 7);
-    assert.equal(recordTop(r).length, 7);
+  it("shares the most goals in a match", () => {
+    const r = club([m(1, "a", "b", 17, 16), m(2, "b", "c", 17, 2), m(2, "a", "c", 6, 17)], "mostGoals");
+    assert.deepEqual(top(r).map((t) => t[0]).sort(), ["a", "b", "c"]);
   });
-  it("has no holder when nobody has done it", () => {
-    assert.deepEqual([find(data(), "redCards", "season").entries, find(data(), "saves", "all").entries], [[], []]);
+  it("carries a winning streak across seasons and stops at a draw or loss", () => {
+    const all = [m(2, "a", "b", 1, 0), m(2, "b", "a", 1, 1), m(2, "a", "b", 2, 0), m(2, "c", "a", 0, 3), m(3, "a", "c", 1, 0), m(3, "a", "b", 0, 0, { status: "upcoming" })];
+    assert.deepEqual(winningRuns(all, "a").map((r) => r.length), [1, 3]);
+    const r = club(all, "winningStreak");
+    assert.deepEqual([top(r), r.entries[0]?.detail], [[["a", "3 wins"]], "Seasons 2–3 · Still going"]);
+    assert.equal(club([...all, m(3, "a", "b", 0, 1)], "winningStreak").entries[0]?.detail, "Seasons 2–3");
   });
-  it("only counts an award total once the award has been won", () => {
-    const wins: AwardWin[] = [{ season: 2, award: "boot", playerId: "b" }];
-    assert.equal(find(data(), "boot", "season").entries.length, 0);
-    assert.deepEqual(find(data(), "boot", "season", wins).entries.map((e) => [e.playerId, e.label]), [["b", "7 goals"]]);
-    assert.equal(find(data(), "boot", "all", [...wins, { season: 3, award: "boot", playerId: "b" }]).entries[0]?.label, "2 wins");
+  it("counts a player's goals and assists per match, not in total", () => {
+    const all = [m(1, "a", "b", 3, 0, { goals: [goal("x"), goal("x"), goal("x")] as Match["goals"] }), m(2, "a", "b", 2, 0, { goals: [goal("x", "y"), goal("y", "x")] as Match["goals"] })];
+    assert.deepEqual(top(player(all, "goals")), [["x", "3 goals"]]);
+    assert.deepEqual(top(player(all, "assists")).sort(), [["x", "1 assist"], ["y", "1 assist"]]);
+    assert.deepEqual([player(all, "goals").entries[0]?.clubSlug, player(all, "goals").entries[0]?.detail], [null, "A 3–0 B · Season 1 · Matchday 1"]);
+    assert.deepEqual([top(player(all, "ga")), player(all, "ga").entries[1]?.value], [[["x", "3 G/A"]], 2]);
   });
-  it("prefers more penalties when the conversion is the same", () => {
-    const r = find(data({ goals: [...goals("s2", "a", 1, true), ...goals("s2", "b", 4, true)] }), "penaltyConversion", "season");
-    assert.deepEqual([ids(r), r.entries[0]?.label], [["b"], "100% (4 of 4)"]);
+  it("ignores own goals and replacement appearances", () => {
+    const all = [m(2, "a", "b", 3, 0, { goals: [goal("own", null, true), goal("rep"), goal("rep"), goal("x")] as Match["goals"], lineups: [lineup("rep", "home", { isReplacement: true }), lineup("x", "home")] as unknown as Match["lineups"] })];
+    assert.deepEqual(top(player(all, "goals")), [["x", "1 goal"]]);
   });
-  it("keeps a player's highest value after it drops, counting each player once", () => {
-    const row = (season: number, player_id: string, market_value: string) => ({ season, player_id, team_slug: "x", captain: false, vice_captain: false, market_value });
-    const d = data({ players: [player("a", { market_value: "₹30cr" }), player("b", { market_value: "₹50cr" })], rosters: [row(2, "a", "₹60cr"), row(3, "a", "₹30cr"), row(2, "b", "₹50cr"), row(3, "b", "₹50cr")] });
-    for (const scope of ["season", "all"] as const) assert.deepEqual(find(d, "marketValue", scope).entries.map((e) => [e.playerId, e.label, e.season]), [["a", "₹60cr", 2], ["b", "₹50cr", 2]]);
-    assert.equal(find(d, "releaseClause", "all").entries[0]?.label, "₹66cr");
+  it("fills in saves once they are recorded, with the club the player played for", () => {
+    const base = m(3, "a", "b", 1, 0, { lineups: [lineup("gk", "away")] as unknown as Match["lineups"] });
+    assert.deepEqual(player([base], "saves").entries, []);
+    const saved = player([{ ...base, lineups: [lineup("gk", "away", { saves: 6 })] as unknown as Match["lineups"] }], "saves").entries[0];
+    assert.deepEqual([saved?.label, saved?.clubSlug, saved?.detail], ["6 saves", "b", "0–1 v A · Season 3 · Matchday 1"]);
+  });
+  it("shows five performances, or every holder when more are level", () => {
+    const wins = (n: number, hg: number) => Array.from({ length: n }, () => m(2, "a", "b", hg, 0));
+    assert.equal(recordTop(club([...wins(1, 9), ...wins(8, 2)], "biggestWin")).length, 5);
+    assert.equal(recordTop(club(wins(7, 2), "biggestWin")).length, 7);
   });
   it("lists the biggest fees and skips free or unrecorded ones", () => {
     const t = (feeCr: number | null, date: string) => ({ feeCr, date });
