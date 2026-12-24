@@ -12,7 +12,7 @@ import { clubsForSeason } from "@/lib/clubs";
 import type { Match, Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import { formatCr } from "@/lib/market-value";
-import { clubPreview, clubStanding, playersToWatch, previewMatches, recentStats, type RecentStats } from "@/lib/match-preview";
+import { clubPreview, clubStanding, playersToWatch, previewMatches, recentStats, seasonUnderWay, type RecentStats } from "@/lib/match-preview";
 import { cn } from "@/lib/utils";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -34,7 +34,7 @@ function betterSide(home: number | null, away: number | null, lowerWins = false)
   return home > away !== lowerWins ? "home" : "away";
 }
 
-function WatchList({ players }: { players: { player: Player; stats: RecentStats }[] }) {
+function WatchList({ players, noMatches }: { noMatches: string; players: { player: Player; stats: RecentStats }[] }) {
   if (players.length === 0) return <p className="py-2 text-sm text-muted-foreground">No players in this squad yet.</p>;
   return (
     <ul className="divide-y divide-border">
@@ -46,7 +46,7 @@ function WatchList({ players }: { players: { player: Player; stats: RecentStats 
               <span className="block truncate font-semibold">{player.name}{player.position && <span className="ml-2 text-xs font-normal text-muted-foreground">{player.position}</span>}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 {stats.played === 0
-                  ? `No BFL matches yet${player.marketValue ? ` · ${player.marketValue}` : ""}`
+                  ? `${noMatches}${player.marketValue ? ` · ${player.marketValue}` : ""}`
                   : `${plural(stats.goals, "goal")}, ${plural(stats.assists, "assist")}${stats.potm > 0 ? `, ${stats.potm}× player of the match` : ""} in ${stats.played === 1 ? "last match" : `last ${stats.played} matches`}`}
               </span>
             </span>
@@ -68,6 +68,9 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
   const data = useMemo(() => {
     if (!sameSeason) return null;
     const recent = previewMatches(allMatches, match.season);
+    const started = seasonUnderWay(allMatches, match.season);
+    // Until matchday 1 is finished, early results don't change the prediction either.
+    const lineupMatches = started ? allMatches : allMatches.filter((m) => m.season < match.season);
     const clubs = clubsForSeason(allClubs, match.season);
     const before = clubsForSeason(allClubs, match.season - 1);
     const build = (slug: string) => {
@@ -76,11 +79,11 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
         ...clubPreview(slug, players, recent),
         standing: clubStanding(slug, allMatches, match.season, clubs, before),
         watch: playersToWatch(players, recent),
-        lineup: bestLineup(players, allMatches, slug, match.season),
+        lineup: bestLineup(players, lineupMatches, slug, match.season),
         hasPlayers: players.length > 0,
       };
     };
-    return { recent, home: build(match.homeSlug), away: build(match.awaySlug) };
+    return { recent, started, home: build(match.homeSlug), away: build(match.awaySlug) };
   }, [sameSeason, squad, allMatches, allClubs, match.season, match.homeSlug, match.awaySlug]);
 
   if (loading) return null;
@@ -96,11 +99,11 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
     );
   }
 
-  const { home, away, recent } = data;
+  const { home, away, recent, started } = data;
+  const statsSeason = started ? match.season : match.season - 1;
   const club = side === "home" ? home : away;
   const lineupNamed = match.lineups.some((entry) => entry.side === side && entry.role === "starter");
   const goals = (n: number | null) => (n === null ? "–" : n.toFixed(1));
-  const includesLastSeason = [...home.recent, ...away.recent].some((m) => m.season < match.season);
 
   return (
     <>
@@ -110,7 +113,7 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
           <span className="flex min-w-0 items-center gap-2"><span className="truncate">{teamName(match.awaySlug)}</span><TeamCrest slug={match.awaySlug} className="size-6" /></span>
         </div>
         <div role="table" aria-label="How they compare" className="mt-1 divide-y divide-border">
-          <CompareRow label={home.standing.started ? "League position" : "Last season"} home={home.standing.label} away={away.standing.label} better={betterSide(home.standing.rank, away.standing.rank, true)} />
+          <CompareRow label={started ? "League position" : "Last season"} home={home.standing.label} away={away.standing.label} better={betterSide(home.standing.rank, away.standing.rank, true)} />
           <CompareRow label="Goals per match" home={goals(home.scored)} away={goals(away.scored)} better={betterSide(home.scored, away.scored)} />
           <CompareRow label="Conceded per match" home={goals(home.conceded)} away={goals(away.conceded)} better={betterSide(home.conceded, away.conceded, true)} />
           <CompareRow label="Squad value" home={formatCr(home.squadValue)} away={formatCr(away.squadValue)} better={betterSide(home.squadValue, away.squadValue)} />
@@ -125,7 +128,7 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
             </div>
           ))}
           {(home.recent.length > 0 || away.recent.length > 0) && (
-            <p className="text-xs text-muted-foreground">Form and goals come from each club's last five matches{includesLastSeason ? ", including last season" : ""}.</p>
+            <p className="text-xs text-muted-foreground">Form and goals come from each club's last five Season {statsSeason} matches.{!started && ` They switch to Season ${match.season} once matchday 1 is finished.`}</p>
           )}
         </div>
       </Card>
@@ -135,7 +138,7 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
           {[home, away].map((c) => (
             <section key={c.slug} className="min-w-0">
               <h3 className="flex items-center gap-2 text-xs font-bold uppercase text-muted-foreground"><TeamCrest slug={c.slug} className="size-5" />{teamName(c.slug)}</h3>
-              <WatchList players={c.watch} />
+              <WatchList players={c.watch} noMatches={`No Season ${statsSeason} matches`} />
             </section>
           ))}
         </div>
@@ -160,7 +163,7 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
             <>
               <LineupPitch goalkeeper={club.lineup.goalkeeper} rows={club.lineup.rows} stats={(player) => recentStats(player.id, recent)} />
               <p className="text-xs text-muted-foreground">
-                A prediction based on {club.lineup.usesStats ? "this season's performances" : "positions and market values"}, not the club's announced lineup. Goals and assists are from each player's last five matches.
+                A prediction based on {club.lineup.usesStats ? "this season's performances" : "positions and market values"}, not the club's announced lineup. Goals and assists are from each player's last five Season {statsSeason} matches.
               </p>
             </>
           )}
