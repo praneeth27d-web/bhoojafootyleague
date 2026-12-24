@@ -17,13 +17,25 @@ import { cn } from "@/lib/utils";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-function CompareRow({ label, home, away, better }: { label: string; home: ReactNode; away: ReactNode; better?: "home" | "away" | null }) {
-  const side = (name: "home" | "away") => cn("num min-w-0 text-sm font-bold", name === "away" && "text-right", better === name && "text-primary");
+type Side = "home" | "away";
+
+/** One stat for both clubs. With `values`, a bar grows out from the middle for each club, sized against the larger number. */
+function CompareRow({ label, home, away, better, values }: { label: string; home: ReactNode; away: ReactNode; better?: Side | null; values?: [number | null, number | null] }) {
+  const largest = Math.max(0, ...(values ?? []).map((v) => v ?? 0));
+  const number = (side: Side) => cn("num min-w-0 text-[15px] font-bold", side === "away" && "text-right", better === side && "text-primary");
+  const bar = (side: Side, value: number | null) => (
+    <span className={cn("flex h-1.5 overflow-hidden rounded-full bg-border", side === "home" && "justify-end")}>
+      <span className={cn("h-full rounded-full", better === side ? "bg-primary" : "bg-muted-foreground")} style={{ width: `${largest > 0 ? ((value ?? 0) / largest) * 100 : 0}%` }} />
+    </span>
+  );
   return (
-    <div role="row" className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3">
-      <span role="cell" className={side("home")}>{home}</span>
-      <span role="rowheader" className="text-center text-xs text-muted-foreground">{label}</span>
-      <span role="cell" className={side("away")}>{away}</span>
+    <div role="row" className="px-4 py-3">
+      <div role="presentation" className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <span role="cell" className={number("home")}>{home}</span>
+        <span role="rowheader" className="text-center text-[13px] text-muted-foreground">{label}</span>
+        <span role="cell" className={number("away")}>{away}</span>
+      </div>
+      {values && <div aria-hidden="true" className="mt-2 grid grid-cols-2 gap-1">{bar("home", values[0])}{bar("away", values[1])}</div>}
     </div>
   );
 }
@@ -114,10 +126,10 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
         </div>
         <div role="table" aria-label="How they compare" className="mt-1 divide-y divide-border">
           <CompareRow label={started ? "League position" : "Last season"} home={home.standing.label} away={away.standing.label} better={betterSide(home.standing.rank, away.standing.rank, true)} />
-          <CompareRow label="Goals per match" home={goals(home.scored)} away={goals(away.scored)} better={betterSide(home.scored, away.scored)} />
-          <CompareRow label="Conceded per match" home={goals(home.conceded)} away={goals(away.conceded)} better={betterSide(home.conceded, away.conceded, true)} />
-          <CompareRow label="Squad value" home={formatCr(home.squadValue)} away={formatCr(away.squadValue)} better={betterSide(home.squadValue, away.squadValue)} />
-          <CompareRow label="Top five average" home={formatCr(home.topFiveValue)} away={formatCr(away.topFiveValue)} better={betterSide(home.topFiveValue, away.topFiveValue)} />
+          <CompareRow label="Goals per match" home={goals(home.scored)} away={goals(away.scored)} better={betterSide(home.scored, away.scored)} values={[home.scored, away.scored]} />
+          <CompareRow label="Conceded per match" home={goals(home.conceded)} away={goals(away.conceded)} better={betterSide(home.conceded, away.conceded, true)} values={[home.conceded, away.conceded]} />
+          <CompareRow label="Squad value" home={formatCr(home.squadValue)} away={formatCr(away.squadValue)} better={betterSide(home.squadValue, away.squadValue)} values={[home.squadValue, away.squadValue]} />
+          <CompareRow label="Top five average" home={formatCr(home.topFiveValue)} away={formatCr(away.topFiveValue)} better={betterSide(home.topFiveValue, away.topFiveValue)} values={[home.topFiveValue, away.topFiveValue]} />
         </div>
         <div className="space-y-3 border-t border-border px-4 py-4">
           <h3 className="text-xs font-bold uppercase text-muted-foreground">Form</h3>
