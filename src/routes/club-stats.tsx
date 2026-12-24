@@ -7,7 +7,6 @@ import { useClubs } from "@/lib/club-data";
 import { clubsForSeason } from "@/lib/clubs";
 import { useLeague } from "@/lib/league-data";
 import { formatCr, marketValueAmount, superAverageValue } from "@/lib/market-value";
-import { useSeasons } from "@/lib/seasons";
 
 export const Route = createFileRoute("/club-stats")({
   head: () => ({
@@ -64,32 +63,23 @@ const METRICS = [
 type MetricKey = (typeof METRICS)[number]["key"];
 
 function ClubStatsPage() {
-  const { seasons } = useSeasons();
-  const { allMatches, players, loading } = useLeague("all");
-  const [scope, setScope] = useState<"all" | number>("all");
-  const { teams, allClubs, loading: clubsLoading } = useClubs(scope);
+  // Squads, market values and results all belong to the season chosen in the menu.
+  const { allMatches, players, season, loading } = useLeague();
+  const { teams, allClubs, loading: clubsLoading } = useClubs();
   const [sortBy, setSortBy] = useState<MetricKey>("points");
   const metric = METRICS.find((m) => m.key === sortBy) ?? METRICS[0];
 
-  // Season 1 data is inaccurate and deliberately excluded; future seasons appear automatically.
-  const seasonNumbers = useMemo(() => {
-    const set = new Set<number>(seasons.map((s) => s.number));
-    for (const m of allMatches) set.add(m.season);
-    return [...set].filter((n) => n >= 2).sort((a, b) => b - a);
-  }, [seasons, allMatches]);
-
   const rows = useMemo<Row[]>(() => {
-    const inScope =
-      scope === "all" ? allMatches.filter((m) => m.season >= 2) : allMatches.filter((m) => m.season === scope);
-    const league = inScope.filter((m) => !m.round);
-    const standings = computeStandings(league, teams);
+    // Season 1 data is inaccurate and deliberately excluded.
+    const league = allMatches.filter((m) => !m.round && m.season >= 2);
+    const standings = computeStandings(league.filter((m) => m.season === season), teams);
 
-    // Medals count seasons whose league fixtures are all completed.
+    // Medals count every season whose league fixtures are all completed, like awards on Player Stats.
     const medals = new Map(teams.map((t) => [t.slug, { gold: 0, silver: 0, bronze: 0 }]));
-    for (const season of new Set(league.map((m) => m.season))) {
-      const seasonMatches = league.filter((m) => m.season === season);
+    for (const past of new Set(league.map((m) => m.season))) {
+      const seasonMatches = league.filter((m) => m.season === past);
       if (seasonMatches.length === 0 || !seasonMatches.every((m) => m.status === "completed")) continue;
-      for (const r of computeStandings(seasonMatches, clubsForSeason(allClubs, season))) {
+      for (const r of computeStandings(seasonMatches, clubsForSeason(allClubs, past))) {
         const medal = medals.get(r.team.slug);
         if (!medal) continue;
         if (r.pos === 1) medal.gold++;
@@ -122,12 +112,18 @@ function ClubStatsPage() {
       const diff = metric.dir === "asc" ? a[sortBy] - b[sortBy] : b[sortBy] - a[sortBy];
       return diff || b.points - a.points || b.gold - a.gold || a.slug.localeCompare(b.slug);
     });
-  }, [allMatches, players, scope, sortBy, metric, teams, allClubs]);
+  }, [allMatches, players, season, sortBy, metric, teams, allClubs]);
+
+  if (season < 2) {
+    return (
+      <AppShell title="Club Stats">
+        <Card><p className="px-4 py-10 text-center text-sm text-muted-foreground">Club stats start from Season 2. Choose another season in the menu.</p></Card>
+      </AppShell>
+    );
+  }
 
   return (
-    <AppShell
-      title="Club Stats"
-    >
+    <AppShell title="Club Stats" subtitle={`Season ${season}`}>
       <Card
         title={metric.label}
         action={
@@ -143,22 +139,6 @@ function ClubStatsPage() {
                 {METRICS.map((m) => (
                   <option key={m.key} value={m.key}>
                     {m.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              Season
-              <select
-                className={selectClass}
-                value={String(scope)}
-                aria-label="Choose season"
-                onChange={(e) => setScope(e.target.value === "all" ? "all" : Number(e.target.value))}
-              >
-                <option value="all">All seasons</option>
-                {seasonNumbers.map((n) => (
-                  <option key={n} value={String(n)}>
-                    Season {n}
                   </option>
                 ))}
               </select>
@@ -210,7 +190,7 @@ function ClubStatsPage() {
           </div>
         )}
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          Gold, silver and bronze count finished seasons ending 1st, 2nd and 3rd. Super Value is the
+          Gold, silver and bronze count every finished season ending 1st, 2nd and 3rd, whatever season is selected. Super Value is the
           average value of a club's five highest-valued players. Clubs are ranked by the stat chosen
           under Sort by; for Goals Conceded the lowest value is best.
         </p>
