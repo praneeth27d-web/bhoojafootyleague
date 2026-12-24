@@ -4,7 +4,7 @@ import { AppShell, Card } from "@/components/app-shell";
 import { TeamBadge } from "@/components/team-badge";
 import { computeStandings } from "@/lib/league";
 import { useClubs } from "@/lib/club-data";
-import { clubsForSeason } from "@/lib/clubs";
+import { clubTrophies } from "@/lib/club-compare";
 import { useLeague } from "@/lib/league-data";
 import { formatCr, marketValueAmount, superAverageValue } from "@/lib/market-value";
 
@@ -74,25 +74,11 @@ function ClubStatsPage() {
     const league = allMatches.filter((m) => !m.round && m.season >= 2);
     const standings = computeStandings(league.filter((m) => m.season === season), teams);
 
-    // Medals count every season whose league fixtures are all completed, like awards on Player Stats.
-    const medals = new Map(teams.map((t) => [t.slug, { gold: 0, silver: 0, bronze: 0 }]));
-    for (const past of new Set(league.map((m) => m.season))) {
-      const seasonMatches = league.filter((m) => m.season === past);
-      if (seasonMatches.length === 0 || !seasonMatches.every((m) => m.status === "completed")) continue;
-      for (const r of computeStandings(seasonMatches, clubsForSeason(allClubs, past))) {
-        const medal = medals.get(r.team.slug);
-        if (!medal) continue;
-        if (r.pos === 1) medal.gold++;
-        else if (r.pos === 2) medal.silver++;
-        else if (r.pos === 3) medal.bronze++;
-      }
-    }
-
     return teams.map((t) => {
       const squad = players.filter((p) => p.inSquad && p.teamSlug === t.slug);
       const total = squad.reduce((sum, p) => sum + Math.max(0, marketValueAmount(p.marketValue)), 0);
       const row = standings.find((r) => r.team.slug === t.slug);
-      const medal = medals.get(t.slug) ?? { gold: 0, silver: 0, bronze: 0 };
+      const medal = clubTrophies(t.slug, allMatches, allClubs);
       const played = row?.played ?? 0;
       return {
         slug: t.slug,
@@ -103,9 +89,9 @@ function ClubStatsPage() {
         goalsConceded: row?.ga ?? 0,
         averageGoals: played > 0 ? (row?.gf ?? 0) / played : 0,
         averageGoalsConceded: played > 0 ? (row?.ga ?? 0) / played : 0,
-        gold: medal.gold,
-        silver: medal.silver,
-        bronze: medal.bronze,
+        gold: medal.gold.length,
+        silver: medal.silver.length,
+        bronze: medal.bronze.length,
         points: row?.points ?? 0,
       };
     }).sort((a, b) => {
@@ -190,7 +176,8 @@ function ClubStatsPage() {
           </div>
         )}
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          Gold, silver and bronze count every finished season ending 1st, 2nd and 3rd, whatever season is selected. Super Value is the
+          Gold, silver and bronze are playoff finishes from every season: champions, runners-up and 3rd
+          place. Super Value is the
           average value of a club's five highest-valued players. Clubs are ranked by the stat chosen
           under Sort by; for Goals Conceded the lowest value is best.
         </p>
