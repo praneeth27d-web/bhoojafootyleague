@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { squadMembership } from "./squad-membership";
+import { marketValueStore, squadMembership } from "./squad-membership";
 
 const row = (season: number, player_id: string, team_slug: string, extra = {}) => ({ season, player_id, team_slug, captain: false, vice_captain: false, loan_from_slug: null, loan_until: null, ...extra });
 const profile = (id: string, team_slug: string, extra = {}) => ({ id, team_slug, captain: false, vice_captain: false, loan_from_slug: null, loan_until: null, ...extra });
@@ -32,5 +32,18 @@ describe("squad membership", () => {
   it("carries the last squads into a new season that has none yet", () => {
     const club = squadMembership([row(3, "a", "chelsea")], 4);
     assert.equal(club(profile("a", "barcelona")).teamSlug, "chelsea");
+  });
+});
+
+describe("market value per season", () => {
+  const row = (season: number, market_value: string) => ({ season, player_id: "a", team_slug: "x", captain: false, vice_captain: false, market_value });
+  const rosters = [row(2, "₹40cr"), row(3, "₹34cr")];
+  it("saves a past season separately and the newest one on the profile", () => {
+    assert.deepEqual(marketValueStore(rosters, "a", 2), { past: true, value: "₹40cr" });
+    assert.deepEqual(marketValueStore(rosters, "a", 3), { past: false, value: null });
+  });
+  it("treats a player's last season as the newest when they have left", () => {
+    assert.equal(marketValueStore([row(2, "₹40cr")], "a", 2).past, false);
+    assert.equal(marketValueStore(rosters, "b", 2).past, false);
   });
 });

@@ -6,6 +6,17 @@ export const SQUAD_RULES_FROM_SEASON = 3;
 /** The first season shown with the newer pages (Home, Records, Career, Summary and so on). Season 1's data is too thin. */
 export const NEW_PAGES_FROM_SEASON = 2;
 
+/**
+ * Where a player's market value for a season is kept. The newest season they are registered in follows their profile;
+ * an older season has its own saved value, so editing it must never touch the profile.
+ */
+export function marketValueStore(rosters: SeasonRoster[], playerId: string, season: number): { past: boolean; value: string | null } {
+  const rows = rosters.filter((r) => r.player_id === playerId);
+  const row = rows.find((r) => r.season === season);
+  const past = row !== undefined && rows.some((r) => r.season > season);
+  return { past, value: past ? row.market_value ?? null : null };
+}
+
 /** Until Season 3 the league winner went straight to the Final, and 2nd played 3rd over two legs. */
 export const topSeedSkipsSemiFinal = (season: number) => season < 3;
 

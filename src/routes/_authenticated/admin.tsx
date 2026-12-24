@@ -15,7 +15,7 @@ import {
   slugify,
   type Match,
 } from "@/lib/league";
-import { leagueQueryKey, useLeague } from "@/lib/league-data";
+import { leagueQueryKey, useLeague, useLeagueRaw } from "@/lib/league-data";
 import { seasonLabel, seasonsQueryKey, useSeasons } from "@/lib/seasons";
 import { useAuth } from "@/lib/use-auth";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,7 @@ import { TeamOfWeekAdmin } from "@/components/team-of-week-admin";
 import { ChevronDown } from "lucide-react";
 import { DeletePlayer } from "@/components/delete-player";
 import { UnassignedPlayers } from "@/components/unassigned-players";
-import { NEW_PAGES_FROM_SEASON, SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { marketValueStore, NEW_PAGES_FROM_SEASON, SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -728,6 +728,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
   const seasonNumber = Number(clubSeason);
+  const { rosters } = useLeagueRaw();
 
   async function playerDeleted(deletedName: string) {
     await refresh();
@@ -748,17 +749,19 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
     }
   }
 
-  async function toggleCaptain(id: string, value: boolean) {
-    const { error: err } = await supabase.from("players").update({ captain: value }).eq("id", id);
+  // Like market values, a past season's captains are kept with that season's squad; the newest season follows the profile.
+  async function setRole(id: string, role: { captain: boolean } | { vice_captain: boolean }) {
+    setError(null);
+    const past = marketValueStore(rosters ?? [], id, seasonNumber).past;
+    const { data, error: err } = past
+      ? await supabase.from("season_rosters").update(role).eq("player_id", id).eq("season", seasonNumber).select("id")
+      : await supabase.from("players").update(role).eq("id", id).select("id");
     if (err) setError(err.message);
+    else if (!data || data.length === 0) setError("The captain was not saved. Check that you are signed in as the league admin, then try again.");
     else refresh();
   }
-
-  async function toggleViceCaptain(id: string, value: boolean) {
-    const { error: err } = await supabase.from("players").update({ vice_captain: value }).eq("id", id);
-    if (err) setError(err.message);
-    else refresh();
-  }
+  const toggleCaptain = (id: string, value: boolean) => setRole(id, { captain: value });
+  const toggleViceCaptain = (id: string, value: boolean) => setRole(id, { vice_captain: value });
 
   // Timelag: removing a player only drops them from the selected season; earlier seasons keep their record.
   async function removePlayer(id: string) {
@@ -868,7 +871,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
                   </button>
                   <DeletePlayer player={p} onDeleted={playerDeleted} />
                 </span>
-                <AdminPlayerDetails player={p} refresh={refresh} />
+                <AdminPlayerDetails key={`${p.id}-${seasonNumber}`} player={p} season={seasonNumber} refresh={refresh} />
                 </div>
                 )}
               </li>
