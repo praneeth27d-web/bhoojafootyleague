@@ -9,7 +9,7 @@ import { QualificationLegend } from "@/components/qualification-legend";
 import { TeamForm } from "@/components/team-form";
 import { getTeam } from "@/lib/league";
 import { BestLineup } from "@/components/best-lineup";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 
 export const Route = createFileRoute("/teams/$teamSlug/table")({
   head: ({ params }) => {
@@ -41,5 +41,5 @@ function TeamTable() {
     );
   }
 
-  return <><TeamForm teamSlug={teamSlug} />{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card><QualificationLegend />{Number(season) >= SQUAD_RULES_FROM_SEASON && <BestLineup teamSlug={teamSlug} />}</>;
+  return <><TeamForm teamSlug={teamSlug} />{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card><QualificationLegend />{Number(season) >= NEW_PAGES_FROM_SEASON && <BestLineup teamSlug={teamSlug} />}</>;
 }

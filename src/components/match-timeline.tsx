@@ -6,7 +6,7 @@ import { TeamCrest } from "@/components/team-badge";
 import { teamName, type Match } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import { shootoutKicks } from "@/lib/shootout-kicks";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 import { matchTimeline, type TimelineEvent } from "@/lib/match-timeline";
 
 function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
@@ -23,7 +23,7 @@ function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
 export function MatchTimeline({ match }: { match: Match }) {
   const { getPlayerById } = useLeague();
   const events = matchTimeline(match);
-  const kicks = match.season >= SQUAD_RULES_FROM_SEASON ? shootoutKicks(match.shootout) : [];
+  const kicks = match.season >= NEW_PAGES_FROM_SEASON ? shootoutKicks(match.shootout) : [];
   const lastKick = kicks.at(-1);
   function playerLink(id: string, name: string) {
     const player = getPlayerById(id);

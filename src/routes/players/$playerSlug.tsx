@@ -4,7 +4,7 @@ import { TeamCrest } from "@/components/team-badge";
 import { useAwardHistory } from "@/lib/use-award-history";
 import { AWARD_ORDER, AWARD_TITLES } from "@/lib/award-history";
 import { formMatches, playerForm } from "@/lib/player-form";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 import { teamResultStyles } from "@/lib/team-form";
 import { formatKickoff } from "@/lib/league";
 import { AppShell, Card } from "@/components/app-shell";
@@ -60,7 +60,7 @@ function PlayerProfile() {
     );
   }
 
-  const showCareer = season >= SQUAD_RULES_FROM_SEASON;
+  const showCareer = season >= NEW_PAGES_FROM_SEASON;
   const current = tab === "career" && !showCareer ? "stats" : tab ?? "stats";
 
   return (
@@ -81,7 +81,7 @@ function PlayerProfile() {
         {current === "career" ? (
           <PlayerCareer player={player} />
         ) : current === "form" ? (
-          <PlayerFormList playerId={player.id} season={season} matches={formMatches(allMatches, matches, season, SQUAD_RULES_FROM_SEASON)} />
+          <PlayerFormList playerId={player.id} season={season} matches={formMatches(allMatches, matches, season, NEW_PAGES_FROM_SEASON)} />
         ) : (
           <>
             <PlayerAwards wins={wins.filter((w) => w.playerId === player.id)} />
@@ -149,7 +149,7 @@ function PlayerFormList({ playerId, season, matches }: { playerId: string; seaso
           ))}
         </ul>
       ) : (
-        <p className="px-4 py-5 text-sm text-muted-foreground">{season >= SQUAD_RULES_FROM_SEASON ? "No completed matches played this season or last season." : "No completed matches played this season."}</p>
+        <p className="px-4 py-5 text-sm text-muted-foreground">{season >= NEW_PAGES_FROM_SEASON ? "No completed matches played this season or last season." : "No completed matches played this season."}</p>
       )}
     </Card>
   );

@@ -3,6 +3,12 @@ import { rosterForSeason, type SeasonRoster } from "./transfer-deals";
 /** The first season that follows the season-squad rules below; Seasons 1 and 2 are kept exactly as they were. */
 export const SQUAD_RULES_FROM_SEASON = 3;
 
+/** The first season shown with the newer pages (Home, Records, Career, Summary and so on). Season 1's data is too thin. */
+export const NEW_PAGES_FROM_SEASON = 2;
+
+/** Until Season 3 the league winner went straight to the Final, and 2nd played 3rd over two legs. */
+export const topSeedSkipsSemiFinal = (season: number) => season < 3;
+
 export type PlayerProfileClub = {
   id: string;
   team_slug: string;

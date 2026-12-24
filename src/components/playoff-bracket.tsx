@@ -5,6 +5,7 @@ import { TeamCrest, useTeamName } from "@/components/team-badge";
 import { buildBracket, type BracketSide, type BracketTie } from "@/lib/bracket";
 import { formatKickoff } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { topSeedSkipsSemiFinal } from "@/lib/squad-membership";
 import { cn } from "@/lib/utils";
 
 const honours = {
@@ -60,24 +61,54 @@ function TieBox({ tie, awards }: { tie: BracketTie; awards?: [Honour, Honour] })
     : <div className={shape}>{box}</div>;
 }
 
+/** The league winner's place when it goes straight to the Final. */
+function ByeBox({ slug }: { slug: string }) {
+  return (
+    <div className="overflow-hidden rounded-md border border-border bg-surface-muted">
+      <p className="border-b border-border px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">League winner</p>
+      <div className="flex min-h-11 items-center gap-2 border-l-4 border-pos-top px-3 py-2 text-sm font-bold">
+        <TeamCrest slug={slug} className="size-6" />
+        <span className="min-w-0 flex-1 truncate"><ClubName slug={slug} /><span className="num ml-1.5 text-xs font-normal text-muted-foreground">(1)</span></span>
+      </div>
+      <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">Straight to the Final</p>
+    </div>
+  );
+}
+
+/** 3rd place without a match: the club that lost the only semi-final. */
+function ThirdBox({ slug }: { slug: string }) {
+  return (
+    <div className="overflow-hidden rounded-md border border-border bg-surface-muted">
+      <p className="border-b border-border px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">3rd place</p>
+      <div className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-bold">
+        <TeamCrest slug={slug} className="size-6" />
+        <span className="min-w-0 flex-1 truncate"><ClubName slug={slug} /></span>
+        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-black", honours.Bronze)}>Bronze</span>
+      </div>
+    </div>
+  );
+}
+
 /** Semi-finals, Final and 3rd place for the season being viewed. Scrolls sideways on small screens. */
 export function PlayoffBracket() {
-  const { matches, knockouts, standings } = useLeague();
+  const { matches, knockouts, standings, season } = useLeague();
   const leagueDone = matches.length > 0 && matches.every((m) => m.status === "completed");
   // Positions only mean something once the league is over, or once the semi-finals have been drawn.
   const seeded = leagueDone || knockouts.length > 0;
   const { semis, final, third } = buildBracket(knockouts, seeded ? standings.map((row) => row.team.slug) : []);
+  const winner = topSeedSkipsSemiFinal(season) ? standings[0]?.team.slug : undefined;
+  const semi = { ...semis[1], title: "Semi-final" };
   return (
     <Card title="Playoff bracket">
       <div className="overflow-x-auto px-4 py-4">
         <div className="grid min-w-[640px] grid-cols-[minmax(0,1fr)_2.5rem_minmax(0,1fr)]">
-          <div className="flex flex-col justify-around gap-6">{semis.map((tie) => <TieBox key={tie.id} tie={tie} />)}</div>
+          <div className="flex flex-col justify-around gap-6">{winner ? <><ByeBox slug={winner} /><TieBox tie={semi} /></> : semis.map((tie) => <TieBox key={tie.id} tie={tie} />)}</div>
           <div aria-hidden="true" className="relative">
             <span className="absolute left-0 top-1/4 h-1/2 w-1/2 rounded-r-md border-y-2 border-r-2 border-border" />
             <span className="absolute left-1/2 top-1/2 w-1/2 border-t-2 border-border" />
           </div>
           <div className="flex flex-col justify-center"><TieBox tie={final} awards={["Champion", "Silver"]} /></div>
-          <div className="col-start-3 mt-6"><TieBox tie={third} awards={["Bronze", "4th"]} /></div>
+          <div className="col-start-3 mt-6">{winner ? semi.loser && <ThirdBox slug={semi.loser} /> : <TieBox tie={third} awards={["Bronze", "4th"]} />}</div>
         </div>
       </div>
       {!seeded && <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">The top four in the league table reach the semi-finals.</p>}

@@ -3,7 +3,7 @@ import { Card } from "@/components/app-shell";
 import { getTeam } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import { hierarchyOrder } from "@/lib/hierarchy";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 
 export const Route = createFileRoute("/teams/$teamSlug/hierarchy")({
   head: ({ params }) => {
@@ -18,12 +18,12 @@ export const Route = createFileRoute("/teams/$teamSlug/hierarchy")({
 function TeamHierarchy() {
   const { teamSlug } = useParams({ from: "/teams/$teamSlug" });
   const { squad, season } = useLeague();
-  const players = season >= SQUAD_RULES_FROM_SEASON ? hierarchyOrder(squad(teamSlug)) : [];
+  const players = season >= NEW_PAGES_FROM_SEASON ? hierarchyOrder(squad(teamSlug)) : [];
   return (
     <Card title="Hierarchy">
       {players.length === 0 ? (
         <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-          {season < SQUAD_RULES_FROM_SEASON ? `Hierarchy starts from Season ${SQUAD_RULES_FROM_SEASON}.` : "No players in this squad yet."}
+          {season < NEW_PAGES_FROM_SEASON ? `Hierarchy starts from Season ${NEW_PAGES_FROM_SEASON}.` : "No players in this squad yet."}
         </p>
       ) : (
         <ol className="divide-y divide-border">

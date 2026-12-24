@@ -3,7 +3,7 @@ import { AppShell, Card } from "@/components/app-shell";
 import { StandingsTable } from "@/components/league-tables";
 import { PlayoffBracket } from "@/components/playoff-bracket";
 import { HomeSections } from "@/components/home-sections";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 import { useSeason } from "@/components/season-context";
 import { PositionLegend, Season1Knockouts, Season1Table } from "@/components/season1-views";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ function TablePage() {
   }
 
   // Until the season is known, use the newest layout so the old title never flashes.
-  const home = !ready || Number(season) >= SQUAD_RULES_FROM_SEASON;
+  const home = !ready || Number(season) >= NEW_PAGES_FROM_SEASON;
   return (
     <AppShell title={home ? "Home" : "League Table"}>
       {home && (

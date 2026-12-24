@@ -27,7 +27,7 @@ import { TeamOfWeekAdmin } from "@/components/team-of-week-admin";
 import { ChevronDown } from "lucide-react";
 import { DeletePlayer } from "@/components/delete-player";
 import { UnassignedPlayers } from "@/components/unassigned-players";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON, SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -822,7 +822,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
         />
       )}
 
-      {seasonNumber >= SQUAD_RULES_FROM_SEASON && league.seasonHasSquads && (
+      {seasonNumber >= NEW_PAGES_FROM_SEASON && league.seasonHasSquads && (
         <HierarchyAdmin teams={teams} squad={league.squad} season={seasonNumber} canSave={league.canSaveHierarchy} refresh={refresh} />
       )}
 

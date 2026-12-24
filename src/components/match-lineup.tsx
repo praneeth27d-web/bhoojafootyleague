@@ -10,7 +10,7 @@ import penaltyMissedSymbol from "@/assets/penalty-missed-v2.png.asset.json";
 import { teamName, type Match, type MatchLineup } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import { placeStarters } from "@/lib/lineup-slots";
-import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON, SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 type LineupView = "stats" | "value";
 
@@ -33,7 +33,7 @@ function SpecialBadge({ count, label, icon }: { count: number; label: string; ic
 }
 
 function Marker({ entry, match, view }: { entry: MatchLineup; match: Match; view: LineupView }) {
-  const replacement = entry.isReplacement && match.season >= SQUAD_RULES_FROM_SEASON;
+  const replacement = entry.isReplacement && match.season >= NEW_PAGES_FROM_SEASON;
   const showStats = view === "stats";
   const goals = match.goals.filter((goal) => goal.scorerId === entry.playerId && !goal.isOwnGoal).length;
   const assists = match.goals.filter((goal) => goal.assistId === entry.playerId && !goal.isOwnGoal).length;
@@ -185,12 +185,12 @@ function Substitutes({ side, match, view }: { side: "home" | "away"; match: Matc
 }
 
 export function MatchLineupView({ match }: { match: Match }) {
-  const seasonThree = match.season >= SQUAD_RULES_FROM_SEASON;
+  const newPages = match.season >= NEW_PAGES_FROM_SEASON;
   const [chosen, setChosen] = useState<LineupView>("stats");
-  const view = seasonThree ? chosen : "stats";
+  const view = newPages ? chosen : "stats";
   return (
     <div className="space-y-5">
-      {seasonThree && match.lineups.length > 0 && (
+      {newPages && match.lineups.length > 0 && (
         <div role="group" aria-label="Lineup view" className="flex justify-center gap-2">
           <Button type="button" size="sm" variant={view === "stats" ? "default" : "outline"} aria-pressed={view === "stats"} onClick={() => setChosen("stats")}>Stats</Button>
           <Button type="button" size="sm" variant={view === "value" ? "default" : "outline"} aria-pressed={view === "value"} onClick={() => setChosen("value")}>Market value</Button>
@@ -210,7 +210,7 @@ export function MatchLineupView({ match }: { match: Match }) {
         <Substitutes side="home" match={match} view={view} />
         <Substitutes side="away" match={match} view={view} />
       </div>
-      {view === "stats" && <><MatchExtraEvents match={match} /><LineupLegend replacements={seasonThree} /></>}
+      {view === "stats" && <><MatchExtraEvents match={match} /><LineupLegend replacements={newPages} /></>}
     </div>
   );
 }

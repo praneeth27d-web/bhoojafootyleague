@@ -8,6 +8,7 @@ import { TransferRows } from "@/components/transfer-rows";
 import { homeMatches, topThree } from "@/lib/home-matches";
 import type { Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { SEASON_TEAM, teamPicks, totwLabel, totwWindows } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
 
@@ -40,19 +41,20 @@ function TopThree({ title, players, value, empty }: { title: string; players: Pl
   );
 }
 
-/** Everything under the table on the home page, from Season 3. */
+/** Everything under the table on the home page. A past season leaves out what it never had: Team of the Week and saves. */
 export function HomeSections() {
   const { matches, knockouts, transfers, players, allMatches, season } = useLeague();
   const { picks, loading } = useTeamOfWeek();
   const { stage, upcoming, results } = homeMatches(matches, knockouts);
   const playoffs = stage === "playoffs";
+  const recent = season >= SQUAD_RULES_FROM_SEASON;
   const latest = [...totwWindows(allMatches, season), SEASON_TEAM].filter((day) => teamPicks(picks, season, day).length > 0).at(-1);
 
   return (
     <div className="mt-6 space-y-5">
-      <Card title={playoffs ? "Playoff fixtures" : "Upcoming fixtures"} action={<Link to="/fixtures-results" search={{ status: "upcoming" }} className={linkClass}>View all</Link>}>
+      {(recent || upcoming.length > 0) && <Card title={playoffs ? "Playoff fixtures" : "Upcoming fixtures"} action={<Link to="/fixtures-results" search={{ status: "upcoming" }} className={linkClass}>View all</Link>}>
         {upcoming.length > 0 ? <MatchRows matches={upcoming} /> : <Empty>{!playoffs ? "No upcoming fixtures yet." : results.length > 0 ? "All playoff matches have been played." : "Playoff matches haven't been added yet."}</Empty>}
-      </Card>
+      </Card>}
       <Card title={playoffs ? "Playoff results" : "Results"} action={<Link to="/fixtures-results" search={{ status: "completed" }} className={linkClass}>View all</Link>}>
         {results.length > 0 ? <MatchRows matches={results} /> : <Empty>No results yet.</Empty>}
       </Card>
@@ -64,14 +66,14 @@ export function HomeSections() {
           <TopThree title="Golden Boot" players={players} value={(p) => p.goals} empty="No goals yet." />
           <TopThree title="Golden Playmaker" players={players} value={(p) => p.assists} empty="No assists yet." />
           <TopThree title="Golden Crown" players={players} value={(p) => p.goals + p.assists} empty="No goals or assists yet." />
-          <TopThree title="Most Saves" players={players} value={(p) => p.saves ?? 0} empty="No saves recorded yet." />
+          {(recent || players.some((p) => p.saves)) && <TopThree title="Most Saves" players={players} value={(p) => p.saves ?? 0} empty="No saves recorded yet." />}
         </div>
       </Card>
-      <Card title={latest === undefined ? "Team of the Week" : latest === SEASON_TEAM ? totwLabel(latest) : `Team of the Week · ${totwLabel(latest)}`} action={<Link to="/team-of-the-week" className={linkClass}>View all</Link>}>
+      {recent && <Card title={latest === undefined ? "Team of the Week" : latest === SEASON_TEAM ? totwLabel(latest) : `Team of the Week · ${totwLabel(latest)}`} action={<Link to="/team-of-the-week" className={linkClass}>View all</Link>}>
         {latest === undefined
           ? <Empty>{loading ? "Loading…" : "No team has been picked yet."}</Empty>
           : <div className="px-4 py-4"><TeamOfWeekPitch picks={picks} season={season} matchday={latest} /></div>}
-      </Card>
+      </Card>}
     </div>
   );
 }
