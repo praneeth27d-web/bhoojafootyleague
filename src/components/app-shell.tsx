@@ -15,7 +15,7 @@ import {
   Medal,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import logoAsset from "@/assets/bfl-logo.png.asset.json";
+import bflLogo from "@/assets/bfl-logo.png";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SeasonSwitcher } from "@/components/season-switcher";
@@ -91,7 +91,7 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
       className="flex items-center gap-3"
       aria-label="Bhooja Football League home"
     >
-      <img src={logoAsset.url} alt="Bhooja Football League crest" className="h-10 w-auto" />
+      <img src={bflLogo} alt="Bhooja Football League crest" className="h-10 w-auto" />
       <span className="leading-tight">
         <span className="block text-sm font-extrabold">Bhooja</span>
         <span className="block text-xs text-muted-foreground">Football League</span>

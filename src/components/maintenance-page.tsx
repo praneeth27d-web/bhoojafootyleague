@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import logoAsset from "@/assets/bfl-logo.png.asset.json";
+import bflLogo from "@/assets/bfl-logo.png";
 import { REOPENS_AT, timeLeft } from "@/lib/maintenance";
 
 const units = [["days", "Days"], ["hours", "Hours"], ["minutes", "Minutes"], ["seconds", "Seconds"]] as const;
@@ -27,7 +27,7 @@ export function MaintenancePage() {
         <div className="absolute bottom-0 left-1/2 h-24 w-64 -translate-x-1/2 border-x-2 border-t-2 border-primary/15 sm:h-32 sm:w-96" />
       </div>
       <div className="relative w-full max-w-xl">
-        <img src={logoAsset.url} alt="Bhooja Football League" className="mx-auto h-24 w-auto sm:h-28" />
+        <img src={bflLogo} alt="Bhooja Football League" className="mx-auto h-24 w-auto sm:h-28" />
         <h1 className="mt-8 text-3xl font-extrabold leading-tight sm:text-5xl">Website under maintenance</h1>
         <p className="mt-4 text-base font-semibold text-muted-foreground sm:text-lg">
           Reopens on <time dateTime="2027-01-01T12:00:00+05:30" className="text-foreground">1 January, 12:00 PM</time>
