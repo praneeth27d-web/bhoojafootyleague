@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
 import { TeamBadge } from "@/components/team-badge";
-import { formatKickoff, formatShortDate, teamName, type Match } from "@/lib/league";
+import { formatKickoff, formatShortDate, teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
-import { clubMeetings, meetingRecord } from "@/lib/head-to-head";
+import { clubMeetings, meetingRecord, type Meeting } from "@/lib/head-to-head";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 function RecordPill({
@@ -28,10 +28,10 @@ function RecordPill({
   );
 }
 
-/** Head-to-head block for an upcoming fixture: win/draw/win record and every meeting in BFL history. */
-export function HeadToHead({ match }: { match: Match }) {
+/** Win/draw/win record and every meeting between two clubs. `everySeason` counts all seasons even when viewing an old one. */
+export function HeadToHead({ match, everySeason = false }: { match: Meeting; everySeason?: boolean }) {
   const { allMatches } = useLeague("all");
-  const allTime = match.season >= SQUAD_RULES_FROM_SEASON;
+  const allTime = everySeason || match.season >= SQUAD_RULES_FROM_SEASON;
   const meetings = clubMeetings(match, allMatches, allTime);
   const { homeWins, draws, awayWins } = meetingRecord(match, meetings);
   const total = homeWins + draws + awayWins;

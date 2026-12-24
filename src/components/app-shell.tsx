@@ -13,6 +13,7 @@ import {
   Award,
   Users,
   Medal,
+  Swords,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import bflLogo from "@/assets/bfl-logo.png";
@@ -39,6 +40,7 @@ const nav: NavItem[] = [
   { to: "/stats", label: "Player Stats", icon: BarChart3 },
   { to: "/club-stats", label: "Club Stats", icon: Trophy },
   { to: "/compare", label: "Player Comparison", icon: GitCompare },
+  { to: "/compare-clubs", label: "Club Comparison", icon: Swords },
   { to: "/awards", label: "Awards", icon: Award },
   { to: "/records", label: "Records", icon: Medal },
   { to: "/team-of-the-week", label: "Team of the Week", icon: Users },
