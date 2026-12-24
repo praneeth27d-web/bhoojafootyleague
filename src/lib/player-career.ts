@@ -1,3 +1,4 @@
+import { marketValueAmount } from "./market-value";
 import { calculatePlayerStatistics } from "./player-statistics";
 import type { SeasonRoster } from "./transfer-deals";
 
@@ -27,4 +28,18 @@ export function playerCareer(playerId: string, data: CareerData): CareerSeason[]
       const stats: { goals: number; assists: number; saves?: number | null } = calculatePlayerStatistics(playerId, { ...data, matches: data.matches.filter((m) => m.season === season) });
       return { season, goals: stats.goals, assists: stats.assists, total: stats.goals + stats.assists, saves: stats.saves ?? null };
     });
+}
+
+export type CareerValue = { season: number; amount: number };
+
+/**
+ * A player's market value in every season they were registered, oldest first. Past seasons keep the value saved with
+ * that season's squad; the newest one follows the profile. Season 1's saved values were copied from Season 2.
+ */
+export function careerValues(playerId: string, currentValue: string | null, rosters: SeasonRoster[]): CareerValue[] {
+  const rows = rosters.filter((r) => r.player_id === playerId && r.season >= FIRST_SEASON).sort((a, b) => a.season - b.season);
+  return rows.flatMap((row, index) => {
+    const amount = marketValueAmount(index === rows.length - 1 ? currentValue : row.market_value ?? null);
+    return amount > 0 ? [{ season: row.season, amount }] : [];
+  });
 }
