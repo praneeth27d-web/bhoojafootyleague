@@ -12,6 +12,7 @@ import {
   Lock,
   Award,
   Users,
+  Medal,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import logoAsset from "@/assets/bfl-logo.png.asset.json";
@@ -39,13 +40,14 @@ const nav: NavItem[] = [
   { to: "/club-stats", label: "Club Stats", icon: Trophy },
   { to: "/compare", label: "Player Comparison", icon: GitCompare },
   { to: "/awards", label: "Awards", icon: Award },
+  { to: "/records", label: "Records", icon: Medal },
   { to: "/team-of-the-week", label: "Team of the Week", icon: Users },
   { to: "/transfers", label: "Transfers", icon: ArrowLeftRight },
 ];
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { season, ready } = useSeason();
-  const items = season === "1" ? nav.filter((i) => i.to === "/table" || i.to === "/teams") : nav.filter((i) => i.to !== "/team-of-the-week" || !ready || Number(season) >= SQUAD_RULES_FROM_SEASON);
+  const items = season === "1" ? nav.filter((i) => i.to === "/table" || i.to === "/teams") : nav.filter((i) => (i.to !== "/team-of-the-week" && i.to !== "/records") || !ready || Number(season) >= SQUAD_RULES_FROM_SEASON);
   return (
     <nav aria-label="Main navigation" className="flex flex-col gap-1">
       {items.map((item) => (
