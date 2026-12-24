@@ -171,7 +171,11 @@ export function MatchRows({ matches, resultTeamSlug }: { matches: Match[]; resul
             ) : (
               <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm font-semibold">
                 <TeamBadge slug={m.homeSlug} nameFirst className="min-w-0 justify-end" />
-                <span className="text-muted-foreground">vs</span>
+                {m.season >= SQUAD_RULES_FROM_SEASON ? (
+                  <span className="flex flex-col items-center text-muted-foreground">vs<span className="text-[11px] text-primary">Preview</span></span>
+                ) : (
+                  <span className="text-muted-foreground">vs</span>
+                )}
                 <TeamBadge slug={m.awaySlug} className="min-w-0" />
               </span>
             )}

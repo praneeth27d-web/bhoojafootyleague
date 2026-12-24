@@ -4,6 +4,7 @@ import { AppShell, Card } from "@/components/app-shell";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { HeadToHead } from "@/components/head-to-head";
+import { MatchPreview } from "@/components/match-preview";
 import { MatchLineupView } from "@/components/match-lineup";
 import { MatchTimeline } from "@/components/match-timeline";
 import { hasMatchTimeline } from "@/lib/match-timeline";
@@ -148,7 +149,7 @@ function MatchDetail() {
           <>
           <Card>
             <div role="tablist" aria-label="Match views" className="flex gap-1 border-b border-border px-4 pt-2">
-              <Button type="button" role="tab" aria-selected={view !== "lineup"} onClick={() => setView("details")} variant="ghost" className={view !== "lineup" ? "rounded-none border-b-2 border-primary text-foreground" : "rounded-none border-b-2 border-transparent text-muted-foreground"}>Details</Button>
+              <Button type="button" role="tab" aria-selected={view !== "lineup"} onClick={() => setView("details")} variant="ghost" className={view !== "lineup" ? "rounded-none border-b-2 border-primary text-foreground" : "rounded-none border-b-2 border-transparent text-muted-foreground"}>{m.season >= SQUAD_RULES_FROM_SEASON ? "Preview" : "Details"}</Button>
               <Button type="button" role="tab" aria-selected={view === "lineup"} onClick={() => setView("lineup")} variant="ghost" className={view === "lineup" ? "rounded-none border-b-2 border-primary text-foreground" : "rounded-none border-b-2 border-transparent text-muted-foreground"}>Lineup</Button>
             </div>
             {view === "lineup" ? <div className="px-4 py-4"><MatchLineupView match={m} /></div> : <dl className="divide-y divide-border text-sm">
@@ -170,7 +171,8 @@ function MatchDetail() {
               </div>
             </dl>}
           </Card>
-          <HeadToHead match={m} />
+          {m.season >= SQUAD_RULES_FROM_SEASON && view !== "lineup" && <MatchPreview match={m} onOpenLineup={() => setView("lineup")} />}
+          {(m.season < SQUAD_RULES_FROM_SEASON || view !== "lineup") && <HeadToHead match={m} />}
           </>
         )}
       </div>

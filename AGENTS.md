@@ -45,3 +45,4 @@
 - Player profiles have a Career tab from Season 3 (src/lib/player-career.ts): goals, assists and total G/A per season from Season 2 on, with saves instead of G/A for goalkeepers.
 - Extra time and penalties in the referee view depend on tieState (src/lib/season-outcomes.ts): the total over both legs in a second leg, never in a first leg.
 - The public site is closed by MaintenanceGate while MAINTENANCE_ON is true in src/lib/maintenance.ts. Admin pages and Lovable previews stay open; /maintenance shows the page itself. Do not turn it off until the league admin asks to reopen.
+- Upcoming Season 3+ matches open on a Preview tab (src/components/match-preview.tsx, src/lib/match-preview.ts): comparison, players to watch and likely lineups use each club's or player's last five matches across this and last season. The likely lineup is a prediction from bestLineup and gives way to the real one once starters are entered.
