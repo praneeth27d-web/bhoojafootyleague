@@ -1,12 +1,13 @@
+import { useMemo } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { TeamBadge } from "@/components/team-badge";
 import { useClubs } from "@/lib/club-data";
 import { teamName, type Player } from "@/lib/league";
-import { useLeague } from "@/lib/league-data";
+import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { marketValueAmount, releaseClause } from "@/lib/market-value";
-import { compareStatisticValues } from "@/lib/player-statistics";
+import { calculatePlayerStatistics, compareStatisticValues } from "@/lib/player-statistics";
 import { useAwardHistory } from "@/lib/use-award-history";
 import { totwAppearances } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
@@ -14,7 +15,7 @@ import { useTeamOfWeek } from "@/lib/use-team-of-week";
 const metrics = ["goals", "assists", "ga", "potm", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
 const awardMetrics = new Set<string>(["awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"]);
 type Metric = (typeof metrics)[number];
-type Search = { metric: Metric; club: string };
+type Search = { metric: Metric; club: string; scope: "season" | "all" };
 
 const metricLabel: Record<Metric, string> = {
   goals: "Goals",
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/stats")({
   validateSearch: (search: Record<string, unknown>): Search => ({
     metric: metrics.includes(search["metric"] as Metric) ? (search["metric"] as Metric) : "goals",
     club: typeof search["club"] === "string" ? search["club"] : "all",
+    scope: search["scope"] === "all" ? "all" : "season",
   }),
   head: () => ({
     meta: [
@@ -71,16 +73,24 @@ const selectClass =
   "appearance-none rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus:border-primary focus-visible:outline-none";
 
 function StatsPage() {
-  const { metric, club: clubParam } = Route.useSearch();
+  const { metric, club: clubParam, scope } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  // Squads, market values and stats all belong to the season chosen in the menu.
-  const { players, season } = useLeague();
+  // "season" is the season chosen in the menu, with its own squads and market values. "all" adds up every season
+  // except Season 1, whose stats are incomplete, and shows today's market values.
+  const { players: seasonPlayers, season } = useLeague();
+  const { players: everyone } = useLeague("all");
+  const raw = useLeagueRaw();
+  const players = useMemo(() => {
+    if (scope === "season") return seasonPlayers;
+    const statData = { ...raw, matches: raw.matches.filter((m) => m.season >= 2) };
+    return everyone.map((p) => ({ ...p, ...calculatePlayerStatistics(p.id, statData) }));
+  }, [scope, seasonPlayers, everyone, raw]);
   const { teams } = useClubs();
   const club = teams.some((t) => t.slug === clubParam) ? clubParam : "all";
 
   const { counts } = useAwardHistory();
   const { picks: totwPicks } = useTeamOfWeek();
-  const totwCount = (p: Player) => totwAppearances(totwPicks, p.id, season);
+  const totwCount = (p: Player) => totwAppearances(totwPicks, p.id, scope === "all" ? "all" : season);
   const isAward = awardMetrics.has(metric);
   const awardCount = (p: Player) => {
     const c = counts.get(p.id);
@@ -104,7 +114,21 @@ function StatsPage() {
   }
 
   return (
-    <AppShell title="Player Stats" subtitle={`Season ${season}`}>
+    <AppShell title="Player Stats" subtitle={scope === "all" ? "All seasons" : `Season ${season}`}>
+      <div role="group" aria-label="Choose which seasons to count" className="mb-4 flex gap-2">
+        {(["season", "all"] as const).map((option) => (
+          <Button
+            key={option}
+            type="button"
+            size="sm"
+            variant={scope === option ? "default" : "outline"}
+            aria-pressed={scope === option}
+            onClick={() => navigate({ to: ".", search: (prev) => ({ ...prev, scope: option }), replace: true })}
+          >
+            {option === "all" ? "All seasons" : `Season ${season}`}
+          </Button>
+        ))}
+      </div>
       <Card
         title={metricLabel[metric]}
         action={
@@ -215,9 +239,9 @@ function StatsPage() {
             </tbody>
           </table>
         </div>
-        {isAward && (
+        {(isAward || scope === "all") && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            Awards count every finished season from Season 2 onward, whatever season is selected.
+            {isAward ? "Awards count every finished season from Season 2 onward, whichever button is selected." : "All seasons starts from Season 2, because Season 1's stats are incomplete."}
           </p>
         )}
       </Card>
