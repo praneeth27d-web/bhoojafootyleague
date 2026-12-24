@@ -16,14 +16,14 @@ export const Route = createFileRoute("/club-stats")({
       { title: "Club Stats — Bhooja Football League" },
       {
         name: "description",
-        content: "Squad values, goals, season finishes and total points for every BFL club.",
+        content: "Squad values, finances, goals and medals for every BFL club.",
       },
       { property: "og:title", content: "BFL Club Stats" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
-        content: "Total market value, goals, season finishes and total points for every BFL club.",
+        content: "Squad values, finances, goals and medals for every BFL club.",
       },
     ],
   }),
@@ -45,12 +45,10 @@ type Row = {
   gold: number;
   silver: number;
   bronze: number;
-  points: number;
   finance: number;
 };
 
 const METRICS = [
-  { key: "points", label: "Total Points", dir: "desc" },
   { key: "totalValue", label: "Total Market Value", dir: "desc" },
   { key: "averageValue", label: "Average Value", dir: "desc" },
   { key: "superValue", label: "Super Value", dir: "desc" },
@@ -72,7 +70,7 @@ function ClubStatsPage() {
   const { teams, allClubs, loading: clubsLoading } = useClubs();
   // A balance is what the club has today, so unlike the other stats it never follows the season.
   const finance = useFinance();
-  const [sortBy, setSortBy] = useState<MetricKey>("points");
+  const [sortBy, setSortBy] = useState<MetricKey>("totalValue");
   const metric = METRICS.find((m) => m.key === sortBy) ?? METRICS[0];
 
   const rows = useMemo<Row[]>(() => {
@@ -98,12 +96,11 @@ function ClubStatsPage() {
         gold: medal.gold.length,
         silver: medal.silver.length,
         bronze: medal.bronze.length,
-        points: row?.points ?? 0,
         finance: finance.data ? clubBalance(t.slug, finance.data.transfers, finance.data.grants) : 0,
       };
     }).sort((a, b) => {
       const diff = metric.dir === "asc" ? a[sortBy] - b[sortBy] : b[sortBy] - a[sortBy];
-      return diff || b.points - a.points || b.gold - a.gold || a.slug.localeCompare(b.slug);
+      return diff || b.gold - a.gold || a.slug.localeCompare(b.slug);
     });
   }, [allMatches, players, season, sortBy, metric, teams, allClubs, finance.data]);
 
