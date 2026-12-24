@@ -5,7 +5,7 @@ import { playerLine } from "@/lib/best-lineup";
 import type { Player } from "@/lib/league";
 import { useLeagueRaw } from "@/lib/league-data";
 import { formatCr } from "@/lib/market-value";
-import { careerValues, playerCareer, type CareerValue } from "@/lib/player-career";
+import { axisTicks, careerValues, playerCareer, type CareerValue } from "@/lib/player-career";
 import { cn } from "@/lib/utils";
 
 const columns = "grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem_3.25rem] items-center gap-2 px-4";
@@ -15,30 +15,42 @@ const columns = "grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem_3.25rem] items-cent
  * so they are wide for a few seasons and get narrower as more are added; the chart only scrolls after about eight.
  */
 function ValueChart({ values, name }: { values: CareerValue[]; name: string }) {
-  const highest = Math.max(...values.map((v) => v.amount));
+  const ticks = axisTicks(Math.max(...values.map((v) => v.amount)));
+  const top = ticks.at(-1) || 1;
   const many = values.length > 4;
+  const gap = many ? "gap-2 px-2" : "gap-5 px-4";
   return (
     <Card title="Market value">
-      <div className="overflow-x-auto px-4 pb-4 pt-5">
-        <ol aria-label={`${name}'s market value by season`} className={cn("flex items-end justify-center", many ? "gap-2" : "gap-4")}>
-          {values.map((v, index) => {
-            const previous = values[index - 1];
-            const change = previous ? v.amount - previous.amount : 0;
-            const newest = index === values.length - 1;
-            return (
-              <li key={v.season} className="flex min-w-9 max-w-44 flex-1 flex-col items-center">
-                <span className="flex h-52 w-full flex-col justify-end">
-                  <span className={cn("num mb-2 text-center font-bold", many ? "text-[11px]" : "text-base", newest && "text-primary")}>{formatCr(v.amount)}</span>
-                  <span aria-hidden="true" className={cn("block w-full rounded-t-lg bg-gradient-to-t from-primary/40 to-primary", !newest && "opacity-50")} style={{ height: `${(v.amount / highest) * 84}%` }} />
-                </span>
-                <span className="w-full border-t-2 border-border pt-2 text-center text-xs font-semibold text-foreground">{many ? <abbr title={`Season ${v.season}`} className="no-underline">S{v.season}</abbr> : `Season ${v.season}`}</span>
-                <span className={cn("num mt-1 min-h-4 text-center font-semibold", many ? "text-[10px]" : "text-xs", change > 0 ? "text-primary" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
-                  {!previous ? "" : change === 0 ? (many ? "–" : "No change") : `${change > 0 ? "+" : "−"}${formatCr(Math.abs(change))}`}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+      <div className="flex px-4 pb-4 pt-9">
+        <div aria-hidden="true" className="num relative mr-2 h-52 w-11 shrink-0 text-[11px] text-muted-foreground">
+          {ticks.map((tick) => <span key={tick} className="absolute right-0 translate-y-1/2" style={{ bottom: `${(tick / top) * 100}%` }}>{tick === 0 ? "₹0" : formatCr(tick)}</span>)}
+        </div>
+        <div className="-mt-6 min-w-0 flex-1 overflow-x-auto pt-6">
+          <div className="relative min-w-fit">
+            <div aria-hidden="true" className="absolute inset-x-0 top-0 h-52 border-l border-muted-foreground/60">
+              {ticks.map((tick) => <span key={tick} className={cn("absolute inset-x-0 border-t", tick === 0 ? "border-muted-foreground/60" : "border-dashed border-border")} style={{ bottom: `${(tick / top) * 100}%` }} />)}
+            </div>
+            <ol aria-label={`${name}'s market value by season`} className={cn("relative flex justify-center", gap)}>
+              {values.map((v, index) => {
+                const previous = values[index - 1];
+                const change = previous ? v.amount - previous.amount : 0;
+                const newest = index === values.length - 1;
+                return (
+                  <li key={v.season} className="flex min-w-9 max-w-36 flex-1 flex-col items-center">
+                    <span className="relative block h-52 w-full">
+                      <span className={cn("num absolute inset-x-0 mb-1 text-center font-bold", many ? "text-[11px]" : "text-sm", newest && "text-primary")} style={{ bottom: `${(v.amount / top) * 100}%` }}>{formatCr(v.amount)}</span>
+                      <span aria-hidden="true" className={cn("absolute inset-x-0 bottom-0 rounded-t-md", newest ? "bg-primary" : "bg-[color-mix(in_oklab,var(--primary)_45%,var(--surface))]")} style={{ height: `${(v.amount / top) * 100}%` }} />
+                    </span>
+                    <span className="pt-2 text-center text-xs font-semibold text-foreground">{many ? <abbr title={`Season ${v.season}`} className="no-underline">S{v.season}</abbr> : `Season ${v.season}`}</span>
+                    <span className={cn("num mt-1 min-h-4 text-center font-semibold", many ? "text-[10px]" : "text-xs", change > 0 ? "text-primary" : change < 0 ? "text-destructive" : "text-muted-foreground")}>
+                      {!previous ? "" : change === 0 ? (many ? "–" : "No change") : `${change > 0 ? "+" : "−"}${formatCr(Math.abs(change))}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
       </div>
     </Card>
   );

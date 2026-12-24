@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { careerValues, playerCareer } from "./player-career";
+import { axisTicks, careerValues, playerCareer } from "./player-career";
 
 const match = (id: string, season: number) => ({ id, season, status: "completed", potm_player_id: null });
 const goal = (match_id: string, scorer_id: string, assist_id: string | null = null) => ({ match_id, scorer_id, assist_id, is_penalty: false, is_own_goal: false });
@@ -35,5 +35,12 @@ describe("career market value", () => {
   it("leaves out seasons with no value", () => {
     assert.deepEqual(careerValues("a", null, [row(2, "a", "₹25cr"), row(3, "a", null)]).map((v) => v.season), [2]);
     assert.deepEqual(careerValues("nobody", "₹35cr", []), []);
+  });
+});
+
+describe("market value axis", () => {
+  it("uses round steps that always reach the highest value", () => {
+    assert.deepEqual([56, 50, 10, 3, 1].map(axisTicks), [[0, 20, 40, 60], [0, 20, 40, 60], [0, 5, 10], [0, 1, 2, 3], [0, 0.5, 1]]);
+    for (let n = 1; n <= 200; n++) assert.ok(axisTicks(n * 1e7).at(-1)! >= n * 1e7 && axisTicks(n * 1e7).length <= 6, String(n));
   });
 });
