@@ -6,6 +6,7 @@ import { PositionLegend, Season1Knockouts, Season1Table } from "@/components/sea
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { QualificationLegend } from "@/components/qualification-legend";
+import { FixtureDifficulty } from "@/components/fixture-difficulty";
 import { TeamForm } from "@/components/team-form";
 import { getTeam } from "@/lib/league";
 import { ClubPowerRanking } from "@/components/club-rating";
@@ -42,5 +43,5 @@ function TeamTable() {
     );
   }
 
-  return <><TeamForm teamSlug={teamSlug} />{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card><QualificationLegend />{Number(season) >= NEW_PAGES_FROM_SEASON && <><ClubPowerRanking key={`${teamSlug}-${season}`} teamSlug={teamSlug} /><BestLineup teamSlug={teamSlug} /></>}</>;
+  return <><TeamForm teamSlug={teamSlug} />{Number(season) >= NEW_PAGES_FROM_SEASON && <FixtureDifficulty teamSlug={teamSlug} />}{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card><QualificationLegend />{Number(season) >= NEW_PAGES_FROM_SEASON && <><ClubPowerRanking key={`${teamSlug}-${season}`} teamSlug={teamSlug} /><BestLineup teamSlug={teamSlug} /></>}</>;
 }
