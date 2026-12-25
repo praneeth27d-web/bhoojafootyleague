@@ -85,7 +85,7 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
   }
 
   async function undoLastGoal() {
-    const last = [...match.goals].sort((a, b) => (b.minute ?? 0) - (a.minute ?? 0))[0];
+    const last = [...match.goals].sort((a, b) => (b.recordedAt ?? "").localeCompare(a.recordedAt ?? "") || (b.minute ?? 0) - (a.minute ?? 0))[0];
     if (!last || !window.confirm(`Remove ${last.scorerName}'s goal?`)) return;
     setSaving(true);
     await supabase.from("match_goals").delete().eq("id", last.id);

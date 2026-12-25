@@ -52,6 +52,8 @@ export type MatchGoal = {
   assistName: string | null;
   isPenalty: boolean;
   isOwnGoal: boolean;
+  /** When the referee saved it: the real order of events, as minutes overlap in stoppage time. */
+  recordedAt?: string | null;
 };
 
 export type MatchLineup = {
@@ -74,7 +76,7 @@ export type MatchLineup = {
   saves?: number | null;
 };
 
-export type MatchCard = {
+export type MatchCard = { recordedAt?: string | null;
   id: string;
   playerId: string;
   playerName: string;
@@ -83,7 +85,7 @@ export type MatchCard = {
   cardType: "yellow" | "red" | "second_yellow_red";
 };
 
-export type MatchPenaltyEvent = {
+export type MatchPenaltyEvent = { recordedAt?: string | null;
   id: string;
   playerId: string;
   playerName: string;
@@ -92,7 +94,7 @@ export type MatchPenaltyEvent = {
   eventType: "earned" | "missed";
 };
 
-export type MatchSubstitution = { id: string; side: "home" | "away"; minute: number | null; playerOutId: string; playerOutName: string; playerInId: string; playerInName: string };
+export type MatchSubstitution = { recordedAt?: string | null; id: string; side: "home" | "away"; minute: number | null; playerOutId: string; playerOutName: string; playerInId: string; playerInName: string };
 
 export type Match = {
   id: string;

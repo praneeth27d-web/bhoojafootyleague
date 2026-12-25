@@ -67,12 +67,13 @@ type RawGoal = {
   assist_id: string | null;
   is_penalty: boolean;
   is_own_goal: boolean;
+  created_at?: string;
 };
 
 type RawLineup = { id: string; match_id: string; player_id: string; side: "home" | "away"; role: "starter" | "substitute"; position_index: number; played: boolean; is_replacement: boolean };
-type RawCard = { id: string; match_id: string; player_id: string; minute: number | null; card_type: "yellow" | "red" | "second_yellow_red" };
-type RawSub = { id: string; match_id: string; player_out_id: string; player_in_id: string; side: string; minute: number | null };
-type RawPenaltyEvent = { id: string; match_id: string; player_id: string; minute: number | null; event_type: "earned" | "missed" };
+type RawCard = { id: string; match_id: string; player_id: string; minute: number | null; card_type: "yellow" | "red" | "second_yellow_red"; created_at?: string };
+type RawSub = { id: string; match_id: string; player_out_id: string; player_in_id: string; side: string; minute: number | null; created_at?: string };
+type RawPenaltyEvent = { id: string; match_id: string; player_id: string; minute: number | null; event_type: "earned" | "missed"; created_at?: string };
 
 type RawTransfer = {
   id: string;
@@ -223,6 +224,7 @@ export function useLeague(scope: "season" | "all" = "season") {
             assistName: assist?.name ?? null,
             isPenalty: g.is_penalty,
             isOwnGoal: g.is_own_goal,
+            recordedAt: g.created_at ?? null,
           };
         })
         .sort((a, b) => (a.minute ?? 999) - (b.minute ?? 999));
@@ -254,14 +256,14 @@ export function useLeague(scope: "season" | "all" = "season") {
         cards: raw.cards.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
           const side = raw.lineups.find((lineup) => lineup.match_id === m.id && lineup.player_id === entry.player_id)?.side ?? (clubIn(player, m.season) === m.away_slug ? "away" : "home");
-          return { id: entry.id, playerId: entry.player_id, playerName: player?.name ?? "Unknown", side, minute: entry.minute, cardType: entry.card_type };
+          return { id: entry.id, playerId: entry.player_id, playerName: player?.name ?? "Unknown", side, minute: entry.minute, cardType: entry.card_type, recordedAt: entry.created_at ?? null };
         }),
         penaltyEvents: raw.penaltyEvents.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
           const side = raw.lineups.find((lineup) => lineup.match_id === m.id && lineup.player_id === entry.player_id)?.side ?? (clubIn(player, m.season) === m.away_slug ? "away" : "home");
-          return { id: entry.id, playerId: entry.player_id, playerName: player?.name ?? "Unknown", side, minute: entry.minute, eventType: entry.event_type };
+          return { id: entry.id, playerId: entry.player_id, playerName: player?.name ?? "Unknown", side, minute: entry.minute, eventType: entry.event_type, recordedAt: entry.created_at ?? null };
         }),
-        substitutions: (raw.subs ?? []).filter((e) => e.match_id === m.id).map((e) => ({ id: e.id, side: e.side === "away" ? "away" as const : "home" as const, minute: e.minute, playerOutId: e.player_out_id, playerOutName: byId.get(e.player_out_id)?.name ?? "Unknown", playerInId: e.player_in_id, playerInName: byId.get(e.player_in_id)?.name ?? "Unknown" })),
+        substitutions: (raw.subs ?? []).filter((e) => e.match_id === m.id).map((e) => ({ id: e.id, side: e.side === "away" ? "away" as const : "home" as const, minute: e.minute, recordedAt: e.created_at ?? null, playerOutId: e.player_out_id, playerOutName: byId.get(e.player_out_id)?.name ?? "Unknown", playerInId: e.player_in_id, playerInName: byId.get(e.player_in_id)?.name ?? "Unknown" })),
         homeFormation: m.home_formation,
         awayFormation: m.away_formation,
         potmId: m.potm_player_id,

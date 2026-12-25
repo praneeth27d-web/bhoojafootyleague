@@ -38,7 +38,10 @@ export function MatchTimeline({ match }: { match: Match }) {
     {events.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No match events recorded.</p>}
     <ol className="space-y-1">
       {events.map((event) => <li key={event.id} className="grid grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)] items-center gap-2 py-3">
-        <span className="num col-start-2 row-start-1 flex min-h-8 items-center justify-center rounded-full border border-border bg-surface-muted text-xs font-bold" aria-label={event.minute === null ? "Time not recorded" : `Minute ${event.minute}`}>{event.minute === null ? "–" : `${event.minute}′`}</span>
+        <div className="col-start-2 row-start-1 flex flex-col items-center gap-1">
+          <span className="num flex min-h-8 w-full items-center justify-center rounded-full border border-border bg-surface-muted text-xs font-bold" aria-label={event.time === null ? "Time not recorded" : `Minute ${event.time}`}>{event.time === null ? "–" : `${event.time}′`}</span>
+          {event.score && <span className="num whitespace-nowrap text-sm font-bold text-primary" aria-label={`Score ${event.score.home}–${event.score.away}`}>{event.score.home}–{event.score.away}</span>}
+        </div>
         <div className={`row-start-1 flex min-w-0 items-start gap-2 ${event.side === "home" ? "col-start-1 flex-row-reverse text-right" : "col-start-3"}`}>
           <EventIcon kind={event.kind} />
           <div className="min-w-0 break-words text-sm">
