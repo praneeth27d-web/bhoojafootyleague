@@ -6,12 +6,11 @@ import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { useClubs } from "@/lib/club-data";
-import { clubTrophies } from "@/lib/club-compare";
 import { formatShortDate } from "@/lib/league";
-import { useLeague } from "@/lib/league-data";
+import { useLeague, useLeagueRaw } from "@/lib/league-data";
+import { averageValue } from "@/lib/market-value";
 import { explainRating, FACTOR_LABELS, FACTORS, powerRankings, seasonMoves, type RankedPlayer, type RankingUpdate } from "@/lib/power-rankings";
 import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
-import { useAwardHistory } from "@/lib/use-award-history";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/power-rankings")({
@@ -75,17 +74,18 @@ function Message({ children }: { children: ReactNode }) {
 
 function PowerRankingsPage() {
   const { players, transfers, allMatches, season } = useLeague();
-  const { teams, allClubs, teamName } = useClubs();
-  const { wins } = useAwardHistory();
+  const { teams, teamName } = useClubs();
+  const { rosters } = useLeagueRaw();
   const [showAll, setShowAll] = useState(false);
 
   const { data, rankings } = useMemo(() => {
+    const lastSeason = (rosters ?? []).filter((r) => r.season === season - 1);
     const input = {
-      season, clubs: teams.map((t) => t.slug), players, transfers, matches: allMatches, awards: wins,
-      trophies: new Map(teams.map((t) => [t.slug, clubTrophies(t.slug, allMatches, allClubs)])),
+      season, clubs: teams.map((t) => t.slug), players, transfers, matches: allMatches,
+      lastSeasonValues: new Map(teams.map((t) => [t.slug, averageValue(lastSeason.filter((r) => r.team_slug === t.slug).map((r) => ({ marketValue: r.market_value ?? null })))])),
     };
     return { data: input, rankings: season < NEW_PAGES_FROM_SEASON ? null : powerRankings(input) };
-  }, [season, teams, allClubs, players, transfers, allMatches, wins]);
+  }, [season, teams, players, transfers, allMatches, rosters]);
 
   if (!rankings) return <AppShell title="Power Rankings"><Message>Power Rankings start from Season {NEW_PAGES_FROM_SEASON}. Choose another season in the menu.</Message></AppShell>;
   const updates = showAll ? rankings.updates : rankings.updates.slice(0, UPDATES_SHOWN);
@@ -107,7 +107,7 @@ function PowerRankingsPage() {
                         <span className="block truncate text-sm font-bold">{teamName(club.slug)}</span>
                         <span className={cn("mt-0.5 block text-xs", club.canFieldTeam ? "text-muted-foreground" : "font-semibold text-destructive")}>{explainRating(club, rankings.clubs)}</span>
                       </span>
-                      <span className="num shrink-0 text-lg font-black text-primary" aria-label={`Rating ${club.rating.toFixed(1)} out of 99`}>{club.rating.toFixed(1)}</span>
+                      <span className="num shrink-0 text-lg font-black text-primary" aria-label={`Rating ${club.rating.toFixed(1)} out of 100`}>{club.rating.toFixed(1)}</span>
                       <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                     </summary>
                     <div className="space-y-4 border-t border-border bg-surface-muted px-4 py-4">
@@ -146,15 +146,14 @@ function PowerRankingsPage() {
 
         <Card title="How it works">
           <div className="space-y-2 px-4 py-4 text-sm text-muted-foreground">
-            <p>Each club gets a rating out of 99, worked out again after every match and transfer. For each part, 60 is the league average.</p>
+            <p>The best club is always 100. The others show how far behind they are. Everything is worked out again after every match and transfer.</p>
             <ul className="list-disc space-y-1.5 pl-5">
-              <li><strong className="text-foreground">Average value (45%):</strong> the average market value of every player in the squad. With fewer than five players, the total is divided by 5.</li>
-              <li><strong className="text-foreground">Results (25%):</strong> wins, margins and how strong the opponent was. Newer matches count more, and last season counts less if its players have left.</li>
-              <li><strong className="text-foreground">Player performances (15%):</strong> goals, assists, player of the match, saves, penalties, own goals and cards, plus goals conceded for defenders and goalkeepers. They follow a player to a new club.</li>
-              <li><strong className="text-foreground">League points (up to 10%):</strong> grows as this season's matches are played.</li>
-              <li><strong className="text-foreground">Awards and trophies (5%):</strong> won by the club and its current players.</li>
+              <li><strong className="text-foreground">Average value (50%):</strong> the average market value of every player in the squad. With fewer than five players, the total is divided by 5.</li>
+              <li><strong className="text-foreground">Super value (10%):</strong> the average of the five most valuable players.</li>
+              <li><strong className="text-foreground">Form (20%):</strong> the club's last five matches. Beating a more valuable team earns more, losing to a weaker one costs more, and bigger margins count for up to double.</li>
+              <li><strong className="text-foreground">Player form (20%):</strong> the best five players over their own last five matches: goals, assists, player of the match, saves, penalties, own goals and cards, plus goals conceded for defenders and goalkeepers. It follows a player to a new club.</li>
             </ul>
-            <p>A club with fewer than five players loses 15 points, because it can't field a team.</p>
+            <p>Last five matches can include last season. A club with no matches yet is judged on the other parts.</p>
           </div>
         </Card>
       </div>
