@@ -56,3 +56,5 @@
 - Full-time celebrations (src/components/result-celebration.tsx, src/lib/match-result.ts) play on Home and the match page when a watched match goes from live to completed, and can be replayed from any finished match. Home shows ChampionsCard once a season's Final is over.
 
 - Timeline scores: `src/lib/match-timeline.ts` orders events by when the referee saved them (`recordedAt`), because minutes overlap between first-half added time and the second half. Never sort by minute alone. Scores are hidden when goals are missing or their order is uncertain.
+
+- Celebration sound: `src/lib/celebration-sound.ts` plays `public/sounds/*.mp3`. Browsers block sound until the visitor taps, so unlock inside a tap and never assume it plays.

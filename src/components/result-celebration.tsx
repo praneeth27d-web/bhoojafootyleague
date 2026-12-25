@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { PartyPopper, Trophy } from "lucide-react";
+import { PartyPopper, Trophy, Volume2, VolumeX } from "lucide-react";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { useClubs } from "@/lib/club-data";
+import { playResultSound, setSoundEnabled, soundEnabled, soundReady, unlockSound } from "@/lib/celebration-sound";
 import type { Match } from "@/lib/league";
 import { justFinished, matchResult, type MatchResult } from "@/lib/match-result";
 import { cn } from "@/lib/utils";
@@ -40,10 +41,22 @@ function ResultScreen({ match, result, onClose }: { match: Match; result: MatchR
     return () => { clearTimeout(timer); window.removeEventListener("keydown", onKey); };
   }, [result.kind]);
 
+  // Off when the visitor turned it off, or when the browser hasn't been tapped yet and so blocks sound.
+  const [sound, setSound] = useState(() => soundEnabled() && soundReady());
+  useEffect(() => (sound ? playResultSound(result.kind) : undefined), [sound, result.kind]);
+  async function toggleSound() {
+    setSoundEnabled(!sound);
+    if (!sound) await unlockSound();
+    setSound(!sound && soundReady());
+  }
+
   const champions = result.kind === "champions";
   return (
     <div role="status" aria-live="assertive" onClick={onClose} className="fixed inset-0 z-[60] flex cursor-pointer items-center justify-center overflow-hidden bg-background/90 px-6 backdrop-blur-sm animate-in fade-in duration-300">
       {result.kind !== "draw" && <Confetti kind={result.kind} />}
+      <button type="button" aria-label={sound ? "Turn sound off" : "Turn sound on"} onClick={(event) => { event.stopPropagation(); void toggleSound(); }} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex size-11 items-center justify-center rounded-full border border-border bg-surface-muted text-foreground">
+        {sound ? <Volume2 aria-hidden="true" className="size-5" /> : <VolumeX aria-hidden="true" className="size-5" />}
+      </button>
       <div className="relative flex max-w-md flex-col items-center text-center">
         <p className="mb-5 text-sm font-semibold text-muted-foreground">{champions ? `Season ${match.season}` : "Full time"}</p>
         {result.winner ? (
@@ -79,6 +92,16 @@ export function LiveResults({ matches, allMatches }: { matches: Match[]; allMatc
     if (finished.length > 0) setQueue((waiting) => [...waiting, ...finished.filter((id) => !waiting.includes(id))]);
   }, [matches]);
 
+  // Any tap while a match is on lets its full-time sound play later. Phones can block it again, so keep listening.
+  const watching = matches.some((m) => m.status === "live");
+  useEffect(() => {
+    if (!watching) return;
+    const onTap = () => { if (soundEnabled() && !soundReady()) void unlockSound(); };
+    window.addEventListener("click", onTap);
+    window.addEventListener("keydown", onTap);
+    return () => { window.removeEventListener("click", onTap); window.removeEventListener("keydown", onTap); };
+  }, [watching]);
+
   const match = allMatches.find((m) => m.id === queue[0]);
   const result = match && matchResult(match, allMatches, teamName);
   if (!match || !result) return null;
@@ -93,7 +116,7 @@ export function ReplayResult({ match, allMatches, label = "Watch celebration" }:
   if (!result) return null;
   return (
     <>
-      <Button type="button" size="sm" variant="outline" onClick={() => setPlaying(true)}><PartyPopper />{result.kind === "draw" ? "Watch result" : label}</Button>
+      <Button type="button" size="sm" variant="outline" onClick={async () => { if (soundEnabled()) await unlockSound(); setPlaying(true); }}><PartyPopper />{result.kind === "draw" ? "Watch result" : label}</Button>
       {playing && <ResultScreen match={match} result={result} onClose={() => setPlaying(false)} />}
     </>
   );
