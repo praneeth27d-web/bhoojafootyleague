@@ -134,7 +134,7 @@ export function MatchView({ match: m, allMatches }: { match: Match; allMatches: 
               </div>
             </dl>}
           </Card>
-          {m.season >= SQUAD_RULES_FROM_SEASON && view !== "lineup" && <MatchPreview match={m} onOpenLineup={() => setView("lineup")} />}
+          {m.season >= SQUAD_RULES_FROM_SEASON && view !== "lineup" && <MatchPreview match={m} />}
           {(m.season < SQUAD_RULES_FROM_SEASON || view !== "lineup") && <HeadToHead match={m} />}
           </>
         )}

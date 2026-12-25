@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
 import { betterSide, CompareRow } from "@/components/compare-row";
-import { LineupPitch } from "@/components/lineup-pitch";
 import { ClubLink } from "@/components/profile-links";
 import { MatchFacts } from "@/components/match-facts";
 import { useSeason } from "@/components/season-context";
@@ -10,7 +9,6 @@ import { TableForm } from "@/components/table-form";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { WinChance } from "@/components/win-chance";
-import { bestLineup } from "@/lib/best-lineup";
 import { useClubs } from "@/lib/club-data";
 import type { Match, Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -42,12 +40,11 @@ function WatchList({ players, noMatches }: { noMatches: string; players: { playe
   );
 }
 
-/** What to expect from an upcoming fixture: how the clubs compare, who is in form and who might start. */
-export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLineup: () => void }) {
+/** What to expect from an upcoming fixture: how the clubs compare and who is in form. */
+export function MatchPreview({ match }: { match: Match }) {
   const { season, setSeason } = useSeason();
   const { squad, allMatches, loading } = useLeague();
   const { teamName } = useClubs();
-  const [side, setSide] = useState<"home" | "away">("home");
   const sameSeason = Number(season) === match.season;
 
   const data = useMemo(() => {
@@ -58,8 +55,6 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
       return {
         ...clubPreview(slug, players, recent),
         watch: playersToWatch(players, recent),
-        lineup: bestLineup(players, allMatches, slug, match.season),
-        hasPlayers: players.length > 0,
       };
     };
     return { recent, home: build(match.homeSlug), away: build(match.awaySlug) };
@@ -79,8 +74,6 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
   }
 
   const { home, away, recent } = data;
-  const club = side === "home" ? home : away;
-  const lineupNamed = match.lineups.some((entry) => entry.side === side && entry.role === "starter");
   const goals = (n: number | null) => (n === null ? "–" : n.toFixed(1));
 
   return (
@@ -123,32 +116,6 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
               <WatchList players={c.watch} noMatches="No BFL matches yet" />
             </section>
           ))}
-        </div>
-      </Card>
-
-      <Card title="Likely lineups" action={!lineupNamed && club.hasPlayers ? <span className="num text-xs font-semibold text-muted-foreground">{club.lineup.formation}</span> : undefined}>
-        <div className="space-y-4 px-4 py-4">
-          <div role="group" aria-label="Choose a club" className="grid grid-cols-2 gap-2">
-            {(["home", "away"] as const).map((s) => {
-              const slug = s === "home" ? match.homeSlug : match.awaySlug;
-              return <Button key={s} type="button" size="sm" variant={side === s ? "default" : "outline"} aria-pressed={side === s} onClick={() => setSide(s)} className="min-w-0"><span className="truncate">{teamName(slug)}</span></Button>;
-            })}
-          </div>
-          {lineupNamed ? (
-            <div className="space-y-3 py-4 text-center text-sm text-muted-foreground">
-              <p>{teamName(club.slug)}'s lineup has been announced.</p>
-              <Button type="button" size="sm" variant="outline" onClick={onOpenLineup}>View lineup</Button>
-            </div>
-          ) : !club.hasPlayers ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No players in this squad yet.</p>
-          ) : (
-            <>
-              <LineupPitch goalkeeper={club.lineup.goalkeeper} rows={club.lineup.rows} stats={(player) => recentStats(player.id, recent)} />
-              <p className="text-xs text-muted-foreground">
-                A prediction based on {club.lineup.usesStats ? "this season's performances" : "positions and market values"}, not the club's announced lineup. Goals and assists are from each player's last five matches.
-              </p>
-            </>
-          )}
         </div>
       </Card>
     </>
