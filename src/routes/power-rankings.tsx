@@ -2,13 +2,13 @@ import { useMemo, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ChevronDown, Minus } from "lucide-react";
 import { AppShell, Card } from "@/components/app-shell";
+import { RatingGraph } from "@/components/rating-graph";
 import { TeamCrest } from "@/components/team-badge";
 import { useClubs } from "@/lib/club-data";
 import { formatShortDate } from "@/lib/league";
-import { useLeague, useLeagueRaw } from "@/lib/league-data";
-import { averageValue } from "@/lib/market-value";
 import { FACTOR_LABELS, FACTORS, powerRankings, seasonMoves, type RankedPlayer } from "@/lib/power-rankings";
 import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
+import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/power-rankings")({
@@ -43,18 +43,10 @@ function Message({ children }: { children: ReactNode }) {
 }
 
 function PowerRankingsPage() {
-  const { players, transfers, allMatches, season } = useLeague();
-  const { teams, teamName } = useClubs();
-  const { rosters } = useLeagueRaw();
-
-  const { data, rankings } = useMemo(() => {
-    const lastSeason = (rosters ?? []).filter((r) => r.season === season - 1);
-    const input = {
-      season, clubs: teams.map((t) => t.slug), players, transfers, matches: allMatches,
-      lastSeasonValues: new Map(teams.map((t) => [t.slug, averageValue(lastSeason.filter((r) => r.team_slug === t.slug).map((r) => ({ marketValue: r.market_value ?? null })))])),
-    };
-    return { data: input, rankings: season < NEW_PAGES_FROM_SEASON ? null : powerRankings(input) };
-  }, [season, teams, players, transfers, allMatches, rosters]);
+  const data = useRankingData();
+  const { season } = data;
+  const { teamName } = useClubs();
+  const rankings = useMemo(() => (season < NEW_PAGES_FROM_SEASON ? null : powerRankings(data)), [data, season]);
 
   if (!rankings) return <AppShell title="Power Rankings"><Message>Power Rankings start from Season {NEW_PAGES_FROM_SEASON}. Choose another season in the menu.</Message></AppShell>;
 
@@ -101,6 +93,8 @@ function PowerRankingsPage() {
           </ol>
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Tap a club to see its rating in full. {rankings.latest && "Arrows show places gained or lost in the latest update."}</p>
         </Card>
+
+        <RatingGraph key={season} data={data} teamName={teamName} />
 
         <Card title="How it works">
           <div className="space-y-2 px-4 py-4 text-sm text-muted-foreground">

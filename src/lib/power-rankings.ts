@@ -158,14 +158,32 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
     .map(({ strength, ...club }, index) => ({ ...club, rank: index + 1, rating: show(strength) }));
 }
 
+/** Days of the season on which a match finished or a transfer happened, oldest first. */
+function eventDays(data: RankingData): string[] {
+  const games = data.matches.filter((m) => m.season === data.season && finished(m));
+  return [...new Set([...data.transfers.map((t) => t.date), ...games.map(matchDay)])].sort();
+}
+
 /** Today's ranking, with the places each club gained or lost on the last day a match or transfer happened. */
 export function powerRankings(data: RankingData): PowerRankings {
-  const games = data.matches.filter((m) => m.season === data.season && finished(m));
-  const days = [...new Set([...data.transfers.map((t) => t.date), ...games.map(matchDay)])].sort();
+  const days = eventDays(data);
   const latest = days.at(-1) ?? null;
   const now = rateClubs(data, latest ?? "");
   const before = latest === null ? now : rateClubs(data, days.at(-2) ?? "");
   return { clubs: now.map((c) => ({ ...c, change: before.find((b) => b.slug === c.slug)!.rank - c.rank })), latest };
+}
+
+/** Every club's rating at the start of the season and after each day with a match or transfer, oldest first. */
+export function ratingHistory(data: RankingData): { day: string; clubs: ClubRating[] }[] {
+  return ["", ...eventDays(data)].map((day) => ({ day, clubs: rateClubs(data, day) }));
+}
+
+/** Rating gap that makes a club ten times as likely to win. Season 2 fits a smaller gap, but on too few matches to be that sure. */
+const TEN_TIMES_GAP = 75;
+
+/** The first club's chance of beating the second, as a whole percentage. Never certain: 5 to 95. */
+export function matchChance(rating: number, opponent: number): number {
+  return Math.max(5, Math.min(95, Math.round(100 / (1 + 10 ** ((opponent - rating) / TEN_TIMES_GAP)))));
 }
 
 /** Players who joined and left each club since the season began. A player who came back counts as neither. */

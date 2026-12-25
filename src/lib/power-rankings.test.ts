@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { powerRankings, rateClubs, resultValue, seasonMoves, squadsOn, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
+import { matchChance, powerRankings, rateClubs, ratingHistory, resultValue, seasonMoves, squadsOn, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
 
 const player = (id: string, teamSlug: string, cr: number): RankedPlayer => ({ id, name: id, slug: id, teamSlug, inSquad: true, marketValue: `₹${cr}cr`, position: "CM" });
 const squad = (club: string, cr: number, size = 6) => Array.from({ length: size }, (_, i) => player(`${club}${i}`, club, cr));
@@ -63,4 +63,18 @@ test("only the last five matches count as form", () => {
   assert.equal(rateClubs(data({ players: equal, matches: recent }), "2027-02-01").find((c) => c.slug === "a")!.scores.form, 60);
   const a = (matches: Match[]) => rateClubs(data({ players: equal, matches }), "2027-02-01");
   assert.equal(a([...old, ...recent]).find((c) => c.slug === "a")!.scores.form, a([...old, ...recent]).find((c) => c.slug === "c")!.scores.form);
+});
+
+test("win chances add up, favour the better club and are never certain", () => {
+  assert.equal(matchChance(70, 70), 50);
+  assert.ok(matchChance(80, 60) > 60);
+  assert.equal(matchChance(80, 60) + matchChance(60, 80), 100);
+  assert.equal(matchChance(99, 1), 95);
+});
+
+test("the graph has the season start and one point per match or transfer day, ending on today's ratings", () => {
+  const d = data({ transfers: [transfer("a0", "b", "a", "2026-12-20")], matches: [match("a", "b", 2, 1, "2027-01-02"), match("b", "c", 2, 1, "2027-01-02")] });
+  const history = ratingHistory(d);
+  assert.deepEqual(history.map((h) => h.day), ["", "2026-12-20", "2027-01-02"]);
+  assert.deepEqual(history.at(-1)!.clubs.map((c) => c.rating), powerRankings(d).clubs.map((c) => c.rating));
 });

@@ -8,6 +8,7 @@ import { useSeason } from "@/components/season-context";
 import { TableForm } from "@/components/table-form";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
+import { WinChance } from "@/components/win-chance";
 import { bestLineup } from "@/lib/best-lineup";
 import { useClubs } from "@/lib/club-data";
 import type { Match, Player } from "@/lib/league";
@@ -83,6 +84,8 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
 
   return (
     <>
+      <WinChance match={match} teamName={teamName} />
+
       <Card title="How they compare">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 text-sm font-semibold">
           <ClubLink slug={match.homeSlug}><TeamCrest slug={match.homeSlug} className="size-6" /><span className="truncate">{teamName(match.homeSlug)}</span></ClubLink>

@@ -67,3 +67,5 @@
 - Power Rankings: `src/lib/power-rankings.ts` is a formula, not an AI model. Squads on past days are found by undoing transfers (`squadsOn`), so the arrows need nothing stored. The four parts and their weights (average value 50, super value 10, form 20, player form 20) were chosen by the league admin. Keep `WEIGHTS` in step with the "How it works" card.
 
 - Average value (`averageValue` in `src/lib/market-value.ts`) divides by at least 5 players. Always use it instead of dividing by squad size.
+
+- Win chances in match previews (`src/components/win-chance.tsx`, `matchChance`) and the rating graph (`src/components/rating-graph.tsx`, `ratingHistory`) both read the Power Rankings; load their data with `useRankingData`.
