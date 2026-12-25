@@ -48,8 +48,8 @@ export function TeamCrest({ slug, className, link = true }: { slug: string; clas
       onClick={tappable ? openClub : undefined}
       className={cn(
         "size-6 shrink-0 object-contain",
-        // Invisible padding makes the badge easier to tap without moving anything around it.
-        tappable && "-m-1.5 box-content cursor-pointer p-1.5 transition-opacity hover:opacity-75",
+        // Invisible padding makes the badge easier to tap. None below it: that would make table rows taller.
+        tappable && "-mx-1.5 -mt-1.5 box-content cursor-pointer px-1.5 pt-1.5 transition-opacity hover:opacity-75",
         slug === "juventus" && "dark:invert",
         className,
       )}
