@@ -63,3 +63,5 @@
 - Search: `src/components/site-search.tsx`. It covers players from every season; a player missing from the viewed season gets a button to switch season on the profile page.
 
 - Transfer history (Career tab): `src/lib/transfer-history.ts` joins recorded transfers with season squads. A Season 3 club change with no transfer is shown as the league rebalance, so do not add made-up transfers for it.
+
+- Power Rankings: `src/lib/power-rankings.ts` is a formula, not an AI model. Squads on past days are found by undoing transfers (`squadsOn`), so arrows and "What changed" need nothing stored. Keep the weights in `WEIGHTS` in step with the "How it works" card.

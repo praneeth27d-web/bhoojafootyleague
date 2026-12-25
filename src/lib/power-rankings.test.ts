@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { Match } from "./league";
+import { explainRating, powerRankings, rateClubs, seasonMoves, squadsOn, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
+
+const player = (id: string, teamSlug: string, cr: number): RankedPlayer => ({ id, name: id, slug: id, teamSlug, inSquad: true, marketValue: `₹${cr}cr`, position: "CM" });
+const squad = (club: string, cr: number, size = 6) => Array.from({ length: size }, (_, i) => player(`${club}${i}`, club, cr));
+const transfer = (playerId: string, fromSlug: string, toSlug: string, date: string, swapPlayerId: string | null = null): RankingTransfer => ({ id: playerId + date, playerId, fromSlug, toSlug, date, dealType: "cash", swapPlayerId });
+const match = (home: string, away: string, h: number, a: number, date: string, season = 3): Match => ({ id: home + away + date, season, round: null, status: "completed", date: `${date}T06:30:00Z`, homeSlug: home, awaySlug: away, homeGoals: h, awayGoals: a, goals: [], cards: [], penaltyEvents: [], lineups: [], shootout: [], potmId: null }) as unknown as Match;
+const data = (extra: Partial<RankingData> = {}): RankingData => ({ season: 3, clubs: ["a", "b", "c"], players: [...squad("a", 50), ...squad("b", 40), ...squad("c", 30)], transfers: [], matches: [], awards: [], trophies: new Map(), ...extra });
+const order = (d: RankingData) => powerRankings(d).clubs.map((c) => c.slug);
+
+test("with nothing played, the most valuable squad leads", () => {
+  assert.deepEqual(order(data()), ["a", "b", "c"]);
+  assert.equal(powerRankings(data()).updates.length, 0);
+  assert.ok(powerRankings(data()).clubs.every((c) => c.change === 0 && c.scores.results === null));
+});
+
+test("a transfer moves the ranking and is explained on its day", () => {
+  const players = [...squad("a", 40), ...squad("b", 38), ...squad("c", 30), player("star", "b", 90)];
+  const r = powerRankings(data({ players, transfers: [transfer("star", "a", "b", "2026-12-20")] }));
+  assert.equal(r.clubs[0]?.slug, "b");
+  assert.equal(r.clubs[0]?.change, 1);
+  assert.deepEqual(r.updates[0]?.signings.map((s) => [s.from, s.club, s.players[0]?.id]), [["a", "b", "star"]]);
+  assert.deepEqual(r.updates[0]?.moves.map((m) => m.slug).sort(), ["a", "b"]);
+});
+
+test("later transfers are undone newest first, both sides of a swap included", () => {
+  const players = [player("x", "c", 10), player("y", "a", 10)];
+  const transfers = [transfer("x", "b", "c", "2026-12-22"), transfer("x", "a", "b", "2026-12-20", "y")];
+  assert.equal(squadsOn("2026-12-19", players, transfers).get("x"), "a");
+  assert.equal(squadsOn("2026-12-19", players, transfers).get("y"), "b");
+  assert.equal(squadsOn("2026-12-21", players, transfers).get("x"), "b");
+  assert.deepEqual(seasonMoves("c", { players, transfers }).joined.map((p) => p.id), ["x"]);
+});
+
+test("results lift a club, and every rating stays between 1 and 99", () => {
+  const equal = [...squad("a", 40), ...squad("b", 40), ...squad("c", 40)];
+  const matches = [match("c", "a", 9, 0, "2027-01-02"), match("c", "b", 7, 1, "2027-01-03")];
+  const r = powerRankings(data({ players: equal, matches }));
+  assert.equal(r.clubs[0]?.slug, "c");
+  assert.ok(r.clubs.every((c) => c.rating >= 1 && c.rating <= 99));
+  assert.equal(r.updates.length, 2);
+});
+
+test("a club that can't field five is marked down and says so", () => {
+  const players = [...squad("a", 50, 4), ...squad("b", 40), ...squad("c", 30)];
+  const clubs = rateClubs(data({ players }), "");
+  const a = clubs.find((c) => c.slug === "a")!;
+  assert.equal(a.canFieldTeam, false);
+  assert.equal(explainRating(a, clubs), "Only 4 players, so they can't field five yet.");
+  assert.match(explainRating(clubs.find((c) => c.slug === "b")!, clubs), /\.$/);
+});
