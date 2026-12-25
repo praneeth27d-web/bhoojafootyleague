@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { explainRating, powerRankings, rateClubs, resultValue, seasonMoves, squadsOn, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
+import { powerRankings, rateClubs, resultValue, seasonMoves, squadsOn, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
 
 const player = (id: string, teamSlug: string, cr: number): RankedPlayer => ({ id, name: id, slug: id, teamSlug, inSquad: true, marketValue: `₹${cr}cr`, position: "CM" });
 const squad = (club: string, cr: number, size = 6) => Array.from({ length: size }, (_, i) => player(`${club}${i}`, club, cr));
@@ -12,7 +12,6 @@ const order = (d: RankingData) => powerRankings(d).clubs.map((c) => c.slug);
 
 test("with nothing played, the highest average value leads", () => {
   assert.deepEqual(order(data()), ["a", "b", "c"]);
-  assert.equal(powerRankings(data()).updates.length, 0);
   assert.ok(powerRankings(data()).clubs.every((c) => c.change === 0 && c.scores.form === null));
 });
 
@@ -21,13 +20,11 @@ test("a bigger squad doesn't help unless its average value is higher", () => {
   assert.ok(clubs.find((c) => c.slug === "a")!.scores.value! > clubs.find((c) => c.slug === "b")!.scores.value!);
 });
 
-test("a transfer moves the ranking and is explained on its day", () => {
+test("a transfer moves the ranking", () => {
   const players = [...squad("a", 40), ...squad("b", 38), ...squad("c", 30), player("star", "b", 90)];
   const r = powerRankings(data({ players, transfers: [transfer("star", "a", "b", "2026-12-20")] }));
   assert.equal(r.clubs[0]?.slug, "b");
   assert.equal(r.clubs[0]?.change, 1);
-  assert.deepEqual(r.updates[0]?.signings.map((s) => [s.from, s.club, s.players[0]?.id]), [["a", "b", "star"]]);
-  assert.deepEqual(r.updates[0]?.moves.map((m) => m.slug).sort(), ["a", "b"]);
 });
 
 test("later transfers are undone newest first, both sides of a swap included", () => {
@@ -45,17 +42,8 @@ test("results lift a club, and every rating stays between 1 and 99", () => {
   const r = powerRankings(data({ players: equal, matches }));
   assert.equal(r.clubs[0]?.slug, "c");
   assert.ok(r.clubs.every((c) => c.rating >= 1 && c.rating <= 99));
-  assert.equal(r.updates.length, 2);
 });
 
-test("a club that can't field five says so", () => {
-  const players = [...squad("a", 50, 4), ...squad("b", 40), ...squad("c", 30)];
-  const clubs = rateClubs(data({ players }), "");
-  const a = clubs.find((c) => c.slug === "a")!;
-  assert.equal(a.canFieldTeam, false);
-  assert.equal(explainRating(a, clubs), "Only 4 players, so they can't field five yet.");
-  assert.match(explainRating(clubs.find((c) => c.slug === "b")!, clubs), /\.$/);
-});
 
 test("form rewards beating a stronger team more than a weaker one", () => {
   assert.equal(winChance(40, 40), 0.5);

@@ -64,6 +64,6 @@
 
 - Transfer history (Career tab): `src/lib/transfer-history.ts` joins recorded transfers with season squads. A Season 3 club change with no transfer is shown as the league rebalance, so do not add made-up transfers for it.
 
-- Power Rankings: `src/lib/power-rankings.ts` is a formula, not an AI model. Squads on past days are found by undoing transfers (`squadsOn`), so arrows and "What changed" need nothing stored. The four parts and their weights (average value 50, super value 10, form 20, player form 20) were chosen by the league admin. Keep `WEIGHTS` in step with the "How it works" card.
+- Power Rankings: `src/lib/power-rankings.ts` is a formula, not an AI model. Squads on past days are found by undoing transfers (`squadsOn`), so the arrows need nothing stored. The four parts and their weights (average value 50, super value 10, form 20, player form 20) were chosen by the league admin. Keep `WEIGHTS` in step with the "How it works" card.
 
 - Average value (`averageValue` in `src/lib/market-value.ts`) divides by at least 5 players. Always use it instead of dividing by squad size.

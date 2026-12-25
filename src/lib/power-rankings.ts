@@ -36,15 +36,8 @@ export type ClubRating = {
   /** Each part on the same scale. Null when there is nothing to judge yet. */
   scores: Record<Factor, number | null>;
   squad: RankedPlayer[];
-  canFieldTeam: boolean;
 };
-export type RankingUpdate = {
-  day: string;
-  signings: { club: string; from: string | null; players: RankedPlayer[] }[];
-  matches: Match[];
-  moves: { slug: string; from: number; to: number }[];
-};
-export type PowerRankings = { clubs: (ClubRating & { change: number })[]; updates: RankingUpdate[]; latest: string | null };
+export type PowerRankings = { clubs: (ClubRating & { change: number })[]; latest: string | null };
 
 const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0);
 const crores = (player: RankedPlayer) => Math.max(0, marketValueAmount(player.marketValue)) / 10_000_000;
@@ -158,62 +151,21 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
       total += WEIGHTS[factor] * scale(value);
       weight += WEIGHTS[factor];
     }
-    return { slug: club.slug, strength: weight ? total / weight : 0, scores, squad: club.squad, canFieldTeam: club.squad.length >= 5 };
+    return { slug: club.slug, strength: weight ? total / weight : 0, scores, squad: club.squad };
   });
   return rated
     .sort((a, b) => b.strength - a.strength || a.slug.localeCompare(b.slug))
     .map(({ strength, ...club }, index) => ({ ...club, rank: index + 1, rating: show(strength) }));
 }
 
-/** Today's ranking, how it changed on the last day something happened, and every update of the season, newest first. */
+/** Today's ranking, with the places each club gained or lost on the last day a match or transfer happened. */
 export function powerRankings(data: RankingData): PowerRankings {
   const games = data.matches.filter((m) => m.season === data.season && finished(m));
   const days = [...new Set([...data.transfers.map((t) => t.date), ...games.map(matchDay)])].sort();
-  const snapshots = ["", ...days].map((day) => rateClubs(data, day));
-  const byId = new Map(data.players.map((p) => [p.id, p]));
-
-  const updates = days.map((day, index): RankingUpdate => {
-    const before = snapshots[index]!;
-    const after = snapshots[index + 1]!;
-    // Compare squads, so a player who left and came back on the same day isn't listed.
-    const [was, is] = [squadsOn(index === 0 ? "" : days[index - 1]!, data.players, data.transfers), squadsOn(day, data.players, data.transfers)];
-    const signings = new Map<string, RankingUpdate["signings"][number]>();
-    for (const [id, club] of is) {
-      const from = was.get(id) ?? null;
-      if (!club || club === from) continue;
-      const key = `${from}>${club}`;
-      signings.set(key, { club, from, players: [...(signings.get(key)?.players ?? []), byId.get(id)!] });
-    }
-    return {
-      day,
-      signings: [...signings.values()],
-      matches: games.filter((m) => matchDay(m) === day),
-      moves: after.flatMap((c) => {
-        const from = before.find((b) => b.slug === c.slug)!.rank;
-        return from === c.rank ? [] : [{ slug: c.slug, from, to: c.rank }];
-      }),
-    };
-  }).reverse();
-
-  const moved = new Map((updates[0]?.moves ?? []).map((m) => [m.slug, m.from - m.to]));
-  return { clubs: snapshots.at(-1)!.map((c) => ({ ...c, change: moved.get(c.slug) ?? 0 })), updates, latest: days.at(-1) ?? null };
-}
-
-const STRENGTHS: Record<Factor, string> = { value: "the highest average value", superValue: "the highest super value", form: "the best form", players: "the players in the best form" };
-const POINTS: Record<Factor, string> = { value: "average value", superValue: "super value", form: "form", players: "player form" };
-
-/** One plain sentence on why a club is where it is. */
-export function explainRating(club: ClubRating, all: ClubRating[]): string {
-  if (!club.canFieldTeam) return `Only ${club.squad.length} ${club.squad.length === 1 ? "player" : "players"}, so they can't field five yet.`;
-  const place = (f: Factor) => 1 + all.filter((other) => (other.scores[f] ?? 0) > club.scores[f]!).length;
-  const parts = FACTORS.filter((f) => club.scores[f] !== null).map((factor) => ({ factor, place: place(factor) })).sort((a, b) => a.place - b.place);
-  const best = parts[0];
-  const worst = parts.at(-1);
-  if (!best || !worst) return "Nothing to judge yet.";
-  const leads = parts.filter((p) => p.place === 1).slice(0, 2);
-  const lowerHalf = (p: { place: number }) => p.place > all.length / 2;
-  const good = leads[0] ? `Has ${STRENGTHS[leads[0].factor]}${leads[1] ? ` and ${STRENGTHS[leads[1].factor]}` : ""}` : lowerHalf(best) ? "In the bottom half for every part" : `Strongest on ${POINTS[best.factor]}`;
-  return lowerHalf(worst) && worst !== best ? `${good}. Weakest on ${POINTS[worst.factor]}.` : `${good}.`;
+  const latest = days.at(-1) ?? null;
+  const now = rateClubs(data, latest ?? "");
+  const before = latest === null ? now : rateClubs(data, days.at(-2) ?? "");
+  return { clubs: now.map((c) => ({ ...c, change: before.find((b) => b.slug === c.slug)!.rank - c.rank })), latest };
 }
 
 /** Players who joined and left each club since the season began. A player who came back counts as neither. */
