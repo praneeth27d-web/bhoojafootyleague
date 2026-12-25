@@ -45,16 +45,15 @@ export function FixtureDifficulty({ teamSlug }: { teamSlug: string }) {
         </div>
         <span className="flex items-center gap-2 text-sm font-bold"><span aria-hidden="true" className={cn("size-2.5 rounded-full", OUTLOOKS[outlook])} />{outlook}</span>
       </div>
-      <ol className="grid grid-cols-3 gap-2 sm:gap-3">
+      <ol className="grid max-w-xl grid-cols-3 gap-2">
         {fixtures.map(({ match, opponent, difficulty }) => {
           const level = LEVELS[difficulty];
           return (
             <li key={match.id} className="min-w-0">
               <Link to="/matches/$matchId" params={{ matchId: match.id }} aria-label={`${teamName(opponent)}, ${formatShortDate(match.date)}: ${level.label}`}
-                className={cn("flex h-full flex-col items-center gap-2 rounded-md border px-2 py-3 text-center transition-colors", level.box)}>
-                <TeamCrest slug={opponent} className="size-8" />
-                <span className={cn("w-full text-balance text-xs font-bold leading-tight sm:text-sm", level.text)}>{teamName(opponent)}</span>
-                <span className="mt-auto text-[11px] text-muted-foreground">{level.label} · {formatShortDate(match.date)}</span>
+                className={cn("flex h-full flex-col items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-center transition-colors sm:flex-row sm:gap-2", level.box)}>
+                <TeamCrest slug={opponent} className="size-6" />
+                <span className={cn("text-balance text-xs font-bold leading-tight", level.text)}>{teamName(opponent)}</span>
               </Link>
             </li>
           );
