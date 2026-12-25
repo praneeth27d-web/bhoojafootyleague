@@ -23,14 +23,15 @@ export const FACTOR_LABELS: Record<Factor, string> = { value: "Average value", s
 const WEIGHTS: Record<Factor, number> = { value: 50, superValue: 10, form: 20, players: 20 };
 /** Smallest spread between clubs worth stretching, so tiny differences don't decide a part. */
 const MIN_SPREAD: Record<Factor, number> = { value: 2, superValue: 2, form: 0.15, players: 0.25 };
-/** Points lost on the 100 scale for each spread behind the best club. */
+/** An average club gets 60, and each spread above or below is worth 20 points. */
+const AVERAGE_RATING = 60;
 const POINTS_PER_SPREAD = 20;
 const FORM_MATCHES = 5;
 
 export type ClubRating = {
   slug: string;
   rank: number;
-  /** The best club is 100, as in Opta's rankings, and the others trail by how far behind they are. */
+  /** From 1 to 99, where 60 is the league average. */
   rating: number;
   /** Each part on the same scale. Null when there is nothing to judge yet. */
   scores: Record<Factor, number | null>;
@@ -136,15 +137,14 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
   });
 
   /** How many spreads each club is above or below the league average in a part. */
-  const scaled = new Map<Factor, { of: (value: number) => number; best: number }>();
+  const scaled = new Map<Factor, (value: number) => number>();
   for (const factor of FACTORS) {
     const values = raw.map((c) => c.factors[factor]).filter((v): v is number => v !== null);
     const middle = mean(values);
     const spread = Math.max(MIN_SPREAD[factor], Math.sqrt(mean(values.map((v) => (v - middle) ** 2))));
-    const of = (value: number) => (value - middle) / spread;
-    scaled.set(factor, { of, best: values.length ? Math.max(...values.map(of)) : 0 });
+    scaled.set(factor, (value) => (value - middle) / spread);
   }
-  const show = (behind: number) => Math.max(1, 100 - POINTS_PER_SPREAD * behind);
+  const show = (spreads: number) => Math.max(1, Math.min(99, AVERAGE_RATING + POINTS_PER_SPREAD * spreads));
 
   const rated = raw.map((club) => {
     let total = 0;
@@ -153,17 +153,16 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
     for (const factor of FACTORS) {
       const value = club.factors[factor];
       const scale = scaled.get(factor)!;
-      scores[factor] = value === null ? null : Math.round(show(scale.best - scale.of(value)));
+      scores[factor] = value === null ? null : Math.round(show(scale(value)));
       if (value === null) continue;
-      total += WEIGHTS[factor] * scale.of(value);
+      total += WEIGHTS[factor] * scale(value);
       weight += WEIGHTS[factor];
     }
     return { slug: club.slug, strength: weight ? total / weight : 0, scores, squad: club.squad, canFieldTeam: club.squad.length >= 5 };
   });
-  const top = Math.max(...rated.map((c) => c.strength));
   return rated
     .sort((a, b) => b.strength - a.strength || a.slug.localeCompare(b.slug))
-    .map(({ strength, ...club }, index) => ({ ...club, rank: index + 1, rating: show(top - strength) }));
+    .map(({ strength, ...club }, index) => ({ ...club, rank: index + 1, rating: show(strength) }));
 }
 
 /** Today's ranking, how it changed on the last day something happened, and every update of the season, newest first. */

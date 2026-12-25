@@ -107,7 +107,7 @@ function PowerRankingsPage() {
                         <span className="block truncate text-sm font-bold">{teamName(club.slug)}</span>
                         <span className={cn("mt-0.5 block text-xs", club.canFieldTeam ? "text-muted-foreground" : "font-semibold text-destructive")}>{explainRating(club, rankings.clubs)}</span>
                       </span>
-                      <span className="num shrink-0 text-lg font-black text-primary" aria-label={`Rating ${club.rating.toFixed(1)} out of 100`}>{club.rating.toFixed(1)}</span>
+                      <span className="num shrink-0 text-lg font-black text-primary" aria-label={`Rating ${club.rating.toFixed(1)} out of 99`}>{club.rating.toFixed(1)}</span>
                       <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                     </summary>
                     <div className="space-y-4 border-t border-border bg-surface-muted px-4 py-4">
@@ -146,7 +146,7 @@ function PowerRankingsPage() {
 
         <Card title="How it works">
           <div className="space-y-2 px-4 py-4 text-sm text-muted-foreground">
-            <p>The best club is always 100. The others show how far behind they are. Everything is worked out again after every match and transfer.</p>
+            <p>Each club gets a rating out of 99, where 60 is the league average. Everything is worked out again after every match and transfer.</p>
             <ul className="list-disc space-y-1.5 pl-5">
               <li><strong className="text-foreground">Average value (50%):</strong> the average market value of every player in the squad. With fewer than five players, the total is divided by 5.</li>
               <li><strong className="text-foreground">Super value (10%):</strong> the average of the five most valuable players.</li>

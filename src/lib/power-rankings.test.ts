@@ -39,14 +39,13 @@ test("later transfers are undone newest first, both sides of a swap included", (
   assert.deepEqual(seasonMoves("c", { players, transfers }).joined.map((p) => p.id), ["x"]);
 });
 
-test("results lift a club, and the best club is always 100", () => {
+test("results lift a club, and every rating stays between 1 and 99", () => {
   const equal = [...squad("a", 40), ...squad("b", 40), ...squad("c", 40)];
   const matches = [match("c", "a", 9, 0, "2027-01-02"), match("c", "b", 7, 1, "2027-01-03")];
   const r = powerRankings(data({ players: equal, matches }));
   assert.equal(r.clubs[0]?.slug, "c");
-  assert.ok(r.clubs.every((c) => c.rating >= 1 && c.rating <= 100));
+  assert.ok(r.clubs.every((c) => c.rating >= 1 && c.rating <= 99));
   assert.equal(r.updates.length, 2);
-  assert.equal(r.clubs[0]?.rating, 100);
 });
 
 test("a club that can't field five says so", () => {
@@ -73,7 +72,7 @@ test("only the last five matches count as form", () => {
   const equal = [...squad("a", 40), ...squad("b", 40), ...squad("c", 40)];
   const old = [match("a", "b", 9, 0, "2027-01-01")];
   const recent = [2, 3, 4, 5, 6].map((d) => match("a", "c", 1, 1, `2027-01-0${d}`));
-  assert.deepEqual(rateClubs(data({ players: equal, matches: recent }), "2027-02-01").find((c) => c.slug === "a")!.scores.form, 100);
+  assert.equal(rateClubs(data({ players: equal, matches: recent }), "2027-02-01").find((c) => c.slug === "a")!.scores.form, 60);
   const a = (matches: Match[]) => rateClubs(data({ players: equal, matches }), "2027-02-01");
   assert.equal(a([...old, ...recent]).find((c) => c.slug === "a")!.scores.form, a([...old, ...recent]).find((c) => c.slug === "c")!.scores.form);
 });
