@@ -148,11 +148,11 @@ function PowerRankingsPage() {
           <div className="space-y-2 px-4 py-4 text-sm text-muted-foreground">
             <p>Each club gets a rating out of 99, worked out again after every match and transfer. For each part, 60 is the league average.</p>
             <ul className="list-disc space-y-1.5 pl-5">
-              <li><strong className="text-foreground">Average value (40%):</strong> the average market value of every player in the squad. With fewer than five players, the total is divided by 5.</li>
+              <li><strong className="text-foreground">Average value (45%):</strong> the average market value of every player in the squad. With fewer than five players, the total is divided by 5.</li>
               <li><strong className="text-foreground">Results (25%):</strong> wins, margins and how strong the opponent was. Newer matches count more, and last season counts less if its players have left.</li>
               <li><strong className="text-foreground">Player performances (15%):</strong> goals, assists, player of the match, saves, penalties, own goals and cards, plus goals conceded for defenders and goalkeepers. They follow a player to a new club.</li>
               <li><strong className="text-foreground">League points (up to 10%):</strong> grows as this season's matches are played.</li>
-              <li><strong className="text-foreground">Awards and trophies (5%)</strong> and <strong className="text-foreground">squad depth (5%)</strong>.</li>
+              <li><strong className="text-foreground">Awards and trophies (5%):</strong> won by the club and its current players.</li>
             </ul>
             <p>A club with fewer than five players loses 15 points, because it can't field a team.</p>
           </div>

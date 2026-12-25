@@ -18,7 +18,7 @@ export type RankingData = {
   trophies: Map<string, { gold: number[]; silver: number[]; bronze: number[] }>;
 };
 
-export const FACTORS = ["value", "results", "players", "table", "honours", "depth"] as const;
+export const FACTORS = ["value", "results", "players", "table", "honours"] as const;
 export type Factor = (typeof FACTORS)[number];
 export const FACTOR_LABELS: Record<Factor, string> = {
   value: "Average value",
@@ -26,13 +26,12 @@ export const FACTOR_LABELS: Record<Factor, string> = {
   players: "Player performances",
   table: "League points",
   honours: "Awards and trophies",
-  depth: "Squad depth",
 };
 /** How much each part counts. League points grow from nothing as the season's matches are played. */
-const WEIGHTS: Record<Factor, number> = { value: 40, results: 25, players: 15, table: 10, honours: 5, depth: 5 };
+const WEIGHTS: Record<Factor, number> = { value: 45, results: 25, players: 15, table: 10, honours: 5 };
 const MATCHES_FOR_FULL_TABLE_WEIGHT = 5;
 /** Smallest spread between clubs worth stretching, so tiny differences don't decide a part. */
-const MIN_SPREAD: Record<Factor, number> = { value: 2, results: 0.12, players: 0.25, table: 0.4, honours: 1, depth: 0.12 };
+const MIN_SPREAD: Record<Factor, number> = { value: 2, results: 0.12, players: 0.25, table: 0.4, honours: 1 };
 
 export type ClubRating = {
   slug: string;
@@ -146,7 +145,6 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
         players: best.length ? mean(best) : null,
         table: league.length ? points / league.length : null,
         honours,
-        depth: Math.min(squad.length, 8) / 8 + (squad.some((p) => /^GK$/i.test(p.position ?? "")) ? 0.2 : 0),
       } satisfies Record<Factor, number | null>,
     };
   });
@@ -215,8 +213,8 @@ export function powerRankings(data: RankingData): PowerRankings {
   return { clubs: snapshots.at(-1)!.map((c) => ({ ...c, change: moved.get(c.slug) ?? 0 })), updates, latest: days.at(-1) ?? null };
 }
 
-const STRENGTHS: Record<Factor, string> = { value: "the highest average value", results: "the best results", players: "the best performing players", table: "the most league points", honours: "the most awards and trophies", depth: "the deepest squad" };
-const POINTS: Record<Factor, string> = { value: "average value", results: "results", players: "player performances", table: "league points", honours: "awards and trophies", depth: "squad depth" };
+const STRENGTHS: Record<Factor, string> = { value: "the highest average value", results: "the best results", players: "the best performing players", table: "the most league points", honours: "the most awards and trophies" };
+const POINTS: Record<Factor, string> = { value: "average value", results: "results", players: "player performances", table: "league points", honours: "awards and trophies" };
 
 /** One plain sentence on why a club is where it is. */
 export function explainRating(club: ClubRating, all: ClubRating[]): string {
