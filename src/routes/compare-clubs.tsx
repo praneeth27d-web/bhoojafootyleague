@@ -152,7 +152,7 @@ function CompareClubs() {
                 })}
               </ol>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">Super value is the average of a club's five most valuable players.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Average value divides the total by the number of players, or by 5 if a club has fewer. Super value is the average of a club's five most valuable players.</p>
           </div>
         </Card>
 

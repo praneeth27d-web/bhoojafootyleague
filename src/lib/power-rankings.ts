@@ -1,6 +1,6 @@
 import type { AwardWin } from "./award-history";
 import type { Match } from "./league";
-import { marketValueAmount } from "./market-value";
+import { averageValue, marketValueAmount } from "./market-value";
 
 export type RankedPlayer = { id: string; name: string; slug: string; teamSlug: string; inSquad: boolean; marketValue: string | null; position: string | null };
 export type RankingTransfer = { id: string; playerId: string; fromSlug: string | null; toSlug: string; date: string; dealType: string; swapPlayerId: string | null };
@@ -117,7 +117,6 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
   const raw = clubs.map((slug) => {
     const squad = data.players.filter((p) => clubOf.get(p.id) === slug).sort((a, b) => crores(b) - crores(a) || a.name.localeCompare(b.name));
     const ids = new Set(squad.map((p) => p.id));
-    const values = squad.map(crores);
     const games = involving(slug);
 
     // Last season's results only say something about the players who are still here.
@@ -141,7 +140,7 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
     return {
       slug, squad, leaguePlayed: league.length,
       factors: {
-        value: mean(values),
+        value: averageValue(squad) / 10_000_000,
         // One imaginary draw steadies clubs with little to go on.
         results: games.length ? resultSum / (resultWeight + 1) : null,
         players: best.length ? mean(best) : null,

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
-import { marketValueAmount, superAverageValue } from "./market-value";
+import { averageValue, marketValueAmount, superAverageValue } from "./market-value";
 
 const p = (marketValue: string | null) => ({ marketValue });
 
@@ -21,6 +21,12 @@ describe("market-value", () => {
   it("super average uses all players when the squad has fewer than five", () => {
     assert.equal(superAverageValue([p("30cr"), p("20cr")]), 250_000_000);
     assert.equal(superAverageValue([]), 0);
+  });
+
+  it("average value divides by five when the squad is smaller, and by its size otherwise", () => {
+    assert.equal(averageValue([p("56cr"), p("40cr"), p("38cr"), p("30cr")]), 328_000_000);
+    assert.equal(averageValue([p("30cr"), p("30cr"), p("30cr"), p("30cr"), p("30cr"), p("15cr")]), 275_000_000);
+    assert.equal(averageValue([]), 0);
   });
 
   it("super average treats unset values as zero", () => {

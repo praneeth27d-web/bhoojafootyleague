@@ -8,7 +8,7 @@ import { clubTrophies } from "@/lib/club-compare";
 import { clubBalance, formatCr as formatBalance } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-data";
 import { useLeague } from "@/lib/league-data";
-import { formatCr, marketValueAmount, superAverageValue } from "@/lib/market-value";
+import { averageValue, formatCr, marketValueAmount, superAverageValue } from "@/lib/market-value";
 
 export const Route = createFileRoute("/club-stats")({
   head: () => ({
@@ -87,7 +87,7 @@ function ClubStatsPage() {
       return {
         slug: t.slug,
         totalValue: total,
-        averageValue: squad.length > 0 ? total / squad.length : 0,
+        averageValue: averageValue(squad),
         superValue: superAverageValue(squad),
         goals: row?.gf ?? 0,
         goalsConceded: row?.ga ?? 0,
@@ -183,7 +183,7 @@ function ClubStatsPage() {
         )}
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
           Club Finance is the money each club has left right now, whichever season is selected. Gold, silver and bronze are playoff finishes from every season: champions, runners-up and 3rd
-          place. Super Value is the
+          place. Average Value divides a squad's total value by its number of players, or by 5 if it has fewer. Super Value is the
           average value of a club's five highest-valued players. Clubs are ranked by the stat chosen
           under Sort by; for Goals Conceded the lowest value is best.
         </p>

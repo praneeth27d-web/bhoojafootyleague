@@ -23,12 +23,20 @@ export function superAverageValue(players: { marketValue: string | null }[]): nu
   return top5.length > 0 ? top5.reduce((sum, v) => sum + v, 0) / top5.length : 0;
 }
 
+/** Average value divides by at least five, a full team, so a short squad can't look stronger than it is. */
+export const MIN_SQUAD_FOR_AVERAGE = 5;
+
+export function averageValue(players: { marketValue: string | null }[]): number {
+  const total = players.reduce((sum, p) => sum + Math.max(0, marketValueAmount(p.marketValue)), 0);
+  return total / Math.max(MIN_SQUAD_FOR_AVERAGE, players.length);
+}
+
 /** Squad value totals treat an unset market value as zero. */
 export function squadValueStats(players: { marketValue: string | null }[]) {
   const total = players.reduce((sum, p) => sum + Math.max(0, marketValueAmount(p.marketValue)), 0);
   return {
     total,
-    average: players.length > 0 ? total / players.length : 0,
+    average: averageValue(players),
     superAverage: superAverageValue(players),
   };
 }
