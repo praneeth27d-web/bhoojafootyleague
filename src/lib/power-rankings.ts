@@ -184,6 +184,9 @@ const TEN_TIMES_GAP = 75;
 /** A draw is likeliest between equal clubs, but BFL matches are high scoring, so it stays rare. */
 const MOST_LIKELY_DRAW = 5;
 
+/** The first club's share of the wins between two ratings, never below 5% or above 95%. */
+export const winShare = (home: number, away: number) => Math.max(0.05, Math.min(0.95, 1 / (1 + 10 ** ((away - home) / TEN_TIMES_GAP))));
+
 export type MatchChances = { home: number; draw: number; away: number };
 
 /**
@@ -191,7 +194,7 @@ export type MatchChances = { home: number; draw: number; away: number };
  * because extra time and penalties settle it. No club is ever certain to win or lose.
  */
 export function matchChances(home: number, away: number, canDraw: boolean): MatchChances {
-  const share = Math.max(0.05, Math.min(0.95, 1 / (1 + 10 ** ((away - home) / TEN_TIMES_GAP))));
+  const share = winShare(home, away);
   const draw = canDraw ? Math.max(1, Math.round(MOST_LIKELY_DRAW * 4 * share * (1 - share))) : 0;
   const homeWins = Math.round((100 - draw) * share);
   return { home: homeWins, draw, away: 100 - draw - homeWins };

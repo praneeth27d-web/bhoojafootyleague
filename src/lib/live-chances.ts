@@ -1,0 +1,117 @@
+import type { Match } from "./league";
+import { ET_HALF_MINUTES, HALF_MINUTES, shootoutState } from "./live-match";
+import { matchChances, winShare, type MatchChances } from "./power-rankings";
+
+const MATCH = HALF_MINUTES * 2 * 60;
+const FULL_EXTRA_TIME = MATCH + ET_HALF_MINUTES * 2 * 60;
+/** BFL matches average 13 goals, which is how much the margin can swing by luck in a full match. */
+const LUCK = 13;
+/** How far a club can turn out better or worse on the day than its rating. Higher makes early goals count for more. */
+const ON_THE_DAY = 18;
+/** The curve alone gives an even match a 7% draw; this brings it to the preview's 5% at kick-off and fades out by the end. */
+const DRAW_AT_KICK_OFF = 0.7;
+/** The referee can play on past the added time, so a match is never treated as over before it ends. */
+const LEAST_LEFT = 60;
+const PENALTY_SCORED = 0.7;
+
+/** Chance that a bell curve with this middle and variance ends up above a value. */
+function above(value: number, middle: number, variance: number) {
+  const x = (middle - value) / Math.sqrt(variance);
+  const t = 1 / (1 + 0.3275911 * (Math.abs(x) / Math.SQRT2));
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp((-x * x) / 2);
+  return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
+
+const split = (middle: number, variance: number) => {
+  const home = above(0.5, middle, variance);
+  const away = 1 - above(-0.5, middle, variance);
+  return { home, away, draw: 1 - home - away };
+};
+
+/** The goal margin a club would be expected to win by, so that the chances match the ones before kick-off. */
+function expectedMargin(share: number) {
+  let [low, high] = [-40, 40];
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2;
+    const { home, away } = split(middle, LUCK + ON_THE_DAY);
+    if (home / (home + away) < share) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
+}
+
+/** Seconds of football left: the rest of normal time, or of extra time once that has started. */
+export function secondsLeft(period: Match["livePeriod"], seconds: number, added: { first: number; second: number }) {
+  const half = HALF_MINUTES * 60;
+  const etHalf = ET_HALF_MINUTES * 60;
+  switch (period) {
+    case "first": return half + Math.max(0, half + added.first * 60 - seconds);
+    case "half_time": return half;
+    case "second": return Math.max(LEAST_LEFT, MATCH + added.second * 60 - seconds);
+    case "et_break": return etHalf * 2;
+    case "et_first": return etHalf + Math.max(0, MATCH + etHalf - seconds);
+    case "et_half_time": return etHalf;
+    case "et_second": return Math.max(LEAST_LEFT, FULL_EXTRA_TIME - seconds);
+    default: return 0;
+  }
+}
+
+type Kicks = NonNullable<Match["shootout"]>;
+
+/** The home club's chance in a shootout, playing out every way the remaining kicks can go. */
+export function shootoutChance(kicks: Kicks): number {
+  const state = shootoutState(kicks);
+  if (state.winner) return state.winner === "home" ? 1 : 0;
+  if (state.suddenDeath && state.homeKicks.length === state.awayKicks.length) return 0.5;
+  const after = (scored: boolean) => shootoutChance([...kicks, { side: state.next, scored } as Kicks[number]]);
+  return PENALTY_SCORED * after(true) + (1 - PENALTY_SCORED) * after(false);
+}
+
+/** Whole percentages that add up to 100. Nothing reaches 0 or 100 until the match is over. */
+function percentages(home: number, draw: number, away: number, canDraw: boolean): MatchChances {
+  const d = canDraw ? Math.max(1, Math.min(98, Math.round(draw * 100))) : 0;
+  const rest = 100 - d;
+  const h = Math.max(1, Math.min(rest - 1, Math.round((rest * home) / Math.max(1e-9, home + away))));
+  return { home: h, draw: d, away: rest - h };
+}
+
+export type LiveSituation = {
+  /** Power Rankings ratings. */
+  ratings: { home: number; away: number };
+  score: { home: number; away: number };
+  /** The home club's lead from the first leg of a two-legged tie. */
+  lead: number;
+  period: Match["livePeriod"];
+  seconds: number;
+  added: { first: number; second: number };
+  /** False when the tie is settled today by extra time and penalties. */
+  canDraw: boolean;
+  shootout: Kicks;
+};
+
+/**
+ * Each club's chance at this moment, from the ratings, score and time left. Goals count twice over: for the
+ * lead itself, and as a sign of who is better on the day, which matters more the longer it has been going on.
+ */
+export function liveChances(now: LiveSituation): MatchChances {
+  const goals = now.score.home - now.score.away;
+  if (now.seconds === 0 && goals === 0 && now.lead === 0 && now.period === "first") return matchChances(now.ratings.home, now.ratings.away, now.canDraw);
+  if (now.period === "penalties") {
+    const home = shootoutChance(now.shootout);
+    return percentages(home, 0, 1 - home, false);
+  }
+  const share = winShare(now.ratings.home, now.ratings.away);
+  const played = now.seconds / MATCH;
+  const left = secondsLeft(now.period, now.seconds, now.added) / MATCH;
+  // Start from the ratings, then learn from the match so far.
+  const certainty = 1 / ON_THE_DAY + played / LUCK;
+  const pace = (expectedMargin(share) / ON_THE_DAY + goals / LUCK) / certainty;
+  const curve = split(goals + now.lead + pace * left, left * left / certainty + LUCK * left);
+  const { home, away } = curve;
+  const draw = curve.draw * (DRAW_AT_KICK_OFF + (1 - DRAW_AT_KICK_OFF) * Math.min(1, played));
+  if (now.canDraw) return percentages(home, draw, away, true);
+  const level = curve.draw;
+  // Level after normal time: the better club keeps some of its edge in extra time, and penalties are close to even.
+  const edge = now.period.startsWith("et") ? 0.5 : 0.5 + (share - 0.5) * 0.6;
+  return percentages(home + level * edge, 0, away + level * (1 - edge), false);
+}

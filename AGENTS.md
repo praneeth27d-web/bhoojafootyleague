@@ -69,3 +69,5 @@
 - Average value (`averageValue` in `src/lib/market-value.ts`) divides by at least 5 players. Always use it instead of dividing by squad size.
 
 - Win chances in match previews (`src/components/win-chance.tsx`, `matchChances`) and the rating graph (`src/components/rating-graph.tsx`, `ratingHistory`) both read the Power Rankings; load their data with `useRankingData`. Clubs show both on their Summary tab (`ClubPowerRanking`). League matches always keep at least 1% for a draw; playoffs have none.
+
+- Live win chances (`src/lib/live-chances.ts`) start from the Power Rankings and move with the score, clock, first-leg lead and shootout. `WinChance` shows them on live matches and the pre-match version in previews; keep the two equal at kick-off. Red cards are not included.

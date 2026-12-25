@@ -9,6 +9,7 @@ import { MatchPreview } from "@/components/match-preview";
 import { MatchLineupView } from "@/components/match-lineup";
 import { MatchTimeline } from "@/components/match-timeline";
 import { hasMatchTimeline } from "@/lib/match-timeline";
+import { WinChance } from "@/components/win-chance";
 import { LiveBadge, LiveClock, ShootoutDots } from "@/components/live-match";
 import { GoalCelebration } from "@/components/goal-celebration";
 import { LiveMoments } from "@/components/live-moments";
@@ -122,6 +123,8 @@ function MatchDetail() {
             {m.status === "completed" && <div className="mt-4 flex justify-center"><ReplayResult match={m} allMatches={allMatches} /></div>}
           </div>
         </Card>
+
+        {live && <WinChance match={m} teamName={teamName} />}
 
         {completed ? (
           <>
