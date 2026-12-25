@@ -8,8 +8,14 @@ import { cn } from "@/lib/utils";
 
 const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
 
-/** Every club's rating after each match and transfer day. One club stands out in green; the rest stay grey behind it. */
+/** Every club's rating after each match and transfer day, as a card with a badge for each club. */
 export function RatingGraph({ data, teamName }: { data: RankingData; teamName: (slug: string) => string }) {
+  if (data.transfers.length === 0 && !data.matches.some((m) => m.season === data.season && m.status === "completed")) return null;
+  return <Card title="Rating graph"><div className="px-4 py-4"><RatingGraphBody data={data} teamName={teamName} /></div></Card>;
+}
+
+/** One club stands out in green; the rest stay grey behind it. `only` fixes that club, for its own page. */
+export function RatingGraphBody({ data, teamName, only }: { data: RankingData; teamName: (slug: string) => string; only?: string }) {
   const history = useMemo(() => ratingHistory(data), [data]);
   const [picked, setPicked] = useState<string | null>(null);
   const [point, setPoint] = useState<number | null>(null);
@@ -18,7 +24,7 @@ export function RatingGraph({ data, teamName }: { data: RankingData; teamName: (
   if (last < 1) return null;
   const at = Math.min(point ?? last, last);
   const moment = history[at]!;
-  const club = moment.clubs.find((c) => c.slug === picked)?.slug ?? history[last]!.clubs[0]!.slug;
+  const club = moment.clubs.find((c) => c.slug === (only ?? picked))?.slug ?? history[last]!.clubs[0]!.slug;
   const selected = moment.clubs.find((c) => c.slug === club)!;
 
   const all = history.flatMap((h) => h.clubs.map((c) => c.rating));
@@ -32,9 +38,8 @@ export function RatingGraph({ data, teamName }: { data: RankingData; teamName: (
   const slugs = [...data.clubs.filter((slug) => slug !== club), club];
 
   return (
-    <Card title="Rating graph">
-      <div className="space-y-4 px-4 py-4">
-        <div role="group" aria-label="Choose a club" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+      <div className="space-y-4">
+        {!only && <div role="group" aria-label="Choose a club" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {data.clubs.map((slug) => (
             <button key={slug} type="button" aria-pressed={slug === club} aria-label={teamName(slug)} onClick={() => setPicked(slug)}
               className={cn("flex min-h-11 items-center justify-center gap-2 rounded-md border px-2 transition-colors", slug === club ? "border-primary bg-primary/10" : "border-border hover:bg-accent")}>
@@ -42,7 +47,7 @@ export function RatingGraph({ data, teamName }: { data: RankingData; teamName: (
               <span className="num text-sm font-bold">{moment.clubs.find((c) => c.slug === slug)!.rating.toFixed(1)}</span>
             </button>
           ))}
-        </div>
+        </div>}
         <p className="text-sm" aria-live="polite">
           <ClubLink slug={club} className="font-bold">{teamName(club)}</ClubLink>
           <span className="text-muted-foreground"> were {ordinal(selected.rank)} with <span className="num font-bold text-primary">{selected.rating.toFixed(1)}</span>, {moment.day === "" ? "at the start of the season" : `on ${formatShortDate(moment.day)}`}</span>
@@ -67,8 +72,7 @@ export function RatingGraph({ data, teamName }: { data: RankingData; teamName: (
           </div>
         </div>
         <div className="flex justify-between gap-3 pl-8 text-[11px] text-muted-foreground"><span>{dayName(history[0]!.day)}</span><span>{dayName(history[last]!.day)}</span></div>
-        <p className="text-xs text-muted-foreground">Tap a club to highlight it. Slide across the graph to see every rating on that day. Each step is a day with matches or transfers.</p>
+        <p className="text-xs text-muted-foreground">{!only && "Tap a club to highlight it. "}Slide across the graph to see {only ? `${teamName(only)}'s rating` : "every rating"} on that day. Each step is a day with matches or transfers.</p>
       </div>
-    </Card>
   );
 }

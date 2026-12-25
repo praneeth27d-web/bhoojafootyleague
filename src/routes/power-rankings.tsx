@@ -1,15 +1,15 @@
 import { useMemo, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ChevronDown, Minus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AppShell, Card } from "@/components/app-shell";
+import { RatingChange, RatingParts } from "@/components/club-rating";
 import { RatingGraph } from "@/components/rating-graph";
 import { TeamCrest } from "@/components/team-badge";
 import { useClubs } from "@/lib/club-data";
 import { formatShortDate } from "@/lib/league";
-import { FACTOR_LABELS, FACTORS, powerRankings, seasonMoves, type RankedPlayer } from "@/lib/power-rankings";
+import { powerRankings, seasonMoves, type RankedPlayer } from "@/lib/power-rankings";
 import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 import { useRankingData } from "@/lib/use-power-rankings";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/power-rankings")({
   head: () => ({
@@ -22,17 +22,6 @@ export const Route = createFileRoute("/power-rankings")({
   }),
   component: PowerRankingsPage,
 });
-
-
-function Change({ places }: { places: number }) {
-  if (places === 0) return <span className="flex w-8 justify-center text-muted-foreground" aria-label="No change"><Minus className="size-3.5" aria-hidden="true" /></span>;
-  const Icon = places > 0 ? ArrowUp : ArrowDown;
-  return (
-    <span className={cn("num flex w-8 items-center justify-center gap-0.5 text-xs font-bold", places > 0 ? "text-primary" : "text-destructive")} aria-label={`${places > 0 ? "Up" : "Down"} ${Math.abs(places)}`}>
-      <Icon className="size-3.5" aria-hidden="true" />{Math.abs(places)}
-    </span>
-  );
-}
 
 function Names({ players }: { players: RankedPlayer[] }) {
   return <>{players.map((p, i) => <span key={p.id}>{i > 0 && ", "}<Link to="/players/$playerSlug" params={{ playerSlug: p.slug }} className="font-semibold text-foreground hover:text-primary">{p.name}</Link></span>)}</>;
@@ -61,7 +50,7 @@ function PowerRankingsPage() {
                 <li key={club.slug}>
                   <details className="group">
                     <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden">
-                      <span className="flex shrink-0 flex-col items-center gap-1"><span className="num text-xl font-black">{club.rank}</span><Change places={club.change} /></span>
+                      <span className="flex shrink-0 flex-col items-center gap-1"><span className="num text-xl font-black">{club.rank}</span><RatingChange places={club.change} /></span>
                       <TeamCrest slug={club.slug} className="size-9" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-bold">{teamName(club.slug)}</span>
@@ -70,15 +59,7 @@ function PowerRankingsPage() {
                       <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                     </summary>
                     <div className="space-y-4 border-t border-border bg-surface-muted px-4 py-4">
-                      <dl className="space-y-3">
-                        {FACTORS.filter((f) => club.scores[f] !== null).map((factor) => (
-                          <div key={factor} className="grid grid-cols-[9rem_minmax(0,1fr)_1.75rem] items-center gap-3 text-xs">
-                            <dt className="text-muted-foreground">{FACTOR_LABELS[factor]}</dt>
-                            <dd aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${club.scores[factor]}%` }} /></dd>
-                            <dd className="num text-right font-bold">{club.scores[factor]}</dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <RatingParts club={club} />
                       {(joined.length > 0 || left.length > 0) && (
                         <div className="space-y-1.5 border-t border-border pt-3 text-xs text-muted-foreground">
                           {joined.length > 0 && <p><span className="font-bold text-primary">In:</span> <Names players={joined} /></p>}

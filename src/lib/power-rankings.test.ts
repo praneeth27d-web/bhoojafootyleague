@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { matchChance, powerRankings, rateClubs, ratingHistory, resultValue, seasonMoves, squadsOn, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
+import { matchChances, powerRankings, rateClubs, ratingHistory, resultValue, seasonMoves, squadsOn, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
 
 const player = (id: string, teamSlug: string, cr: number): RankedPlayer => ({ id, name: id, slug: id, teamSlug, inSquad: true, marketValue: `₹${cr}cr`, position: "CM" });
 const squad = (club: string, cr: number, size = 6) => Array.from({ length: size }, (_, i) => player(`${club}${i}`, club, cr));
@@ -65,11 +65,18 @@ test("only the last five matches count as form", () => {
   assert.equal(a([...old, ...recent]).find((c) => c.slug === "a")!.scores.form, a([...old, ...recent]).find((c) => c.slug === "c")!.scores.form);
 });
 
-test("win chances add up, favour the better club and are never certain", () => {
-  assert.equal(matchChance(70, 70), 50);
-  assert.ok(matchChance(80, 60) > 60);
-  assert.equal(matchChance(80, 60) + matchChance(60, 80), 100);
-  assert.equal(matchChance(99, 1), 95);
+test("win chances add up to 100, favour the better club and are never certain", () => {
+  for (const [a, b] of [[70, 70], [80, 60], [34, 86], [99, 1]] as const) {
+    for (const canDraw of [true, false]) {
+      const c = matchChances(a, b, canDraw);
+      assert.equal(c.home + c.draw + c.away, 100);
+      assert.ok(c.home >= 4 && c.away >= 4);
+      assert.ok(canDraw ? c.draw >= 1 : c.draw === 0);
+      if (a !== b) assert.equal(c.home > c.away, a > b);
+    }
+  }
+  assert.deepEqual(matchChances(99, 1, true), { home: 94, draw: 1, away: 5 });
+  assert.ok(matchChances(70, 70, true).draw > matchChances(90, 40, true).draw);
 });
 
 test("the graph has the season start and one point per match or transfer day, ending on today's ratings", () => {

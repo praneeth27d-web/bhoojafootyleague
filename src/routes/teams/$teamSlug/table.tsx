@@ -8,6 +8,7 @@ import { useState } from "react";
 import { QualificationLegend } from "@/components/qualification-legend";
 import { TeamForm } from "@/components/team-form";
 import { getTeam } from "@/lib/league";
+import { ClubPowerRanking } from "@/components/club-rating";
 import { BestLineup } from "@/components/best-lineup";
 import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/teams/$teamSlug/table")({
   head: ({ params }) => {
     const name = getTeam(params.teamSlug)?.name ?? "Team";
     const title = `${name} Summary — Bhooja Football League`;
-    const description = `${name}'s recent form, league standings and best lineup in the Bhooja Football League.`;
+    const description = `${name}'s recent form, league standings, power ranking and best lineup in the Bhooja Football League.`;
     return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] };
   },
   component: TeamTable,
@@ -41,5 +42,5 @@ function TeamTable() {
     );
   }
 
-  return <><TeamForm teamSlug={teamSlug} />{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card><QualificationLegend />{Number(season) >= NEW_PAGES_FROM_SEASON && <BestLineup teamSlug={teamSlug} />}</>;
+  return <><TeamForm teamSlug={teamSlug} />{controls}<Card title={compact ? "Compact table" : "Full table"}><StandingsTable highlight={teamSlug} compact={compact} /></Card><QualificationLegend />{Number(season) >= NEW_PAGES_FROM_SEASON && <><ClubPowerRanking key={`${teamSlug}-${season}`} teamSlug={teamSlug} /><BestLineup teamSlug={teamSlug} /></>}</>;
 }

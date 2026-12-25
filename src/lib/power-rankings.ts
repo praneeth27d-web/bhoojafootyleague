@@ -181,9 +181,20 @@ export function ratingHistory(data: RankingData): { day: string; clubs: ClubRati
 /** Rating gap that makes a club ten times as likely to win. Season 2 fits a smaller gap, but on too few matches to be that sure. */
 const TEN_TIMES_GAP = 75;
 
-/** The first club's chance of beating the second, as a whole percentage. Never certain: 5 to 95. */
-export function matchChance(rating: number, opponent: number): number {
-  return Math.max(5, Math.min(95, Math.round(100 / (1 + 10 ** ((opponent - rating) / TEN_TIMES_GAP)))));
+/** A draw is likeliest between equal clubs, but BFL matches are high scoring, so it stays rare. */
+const MOST_LIKELY_DRAW = 5;
+
+export type MatchChances = { home: number; draw: number; away: number };
+
+/**
+ * Whole percentages that always add up to 100. A league match keeps at least 1% for a draw; a playoff has none,
+ * because extra time and penalties settle it. No club is ever certain to win or lose.
+ */
+export function matchChances(home: number, away: number, canDraw: boolean): MatchChances {
+  const share = Math.max(0.05, Math.min(0.95, 1 / (1 + 10 ** ((away - home) / TEN_TIMES_GAP))));
+  const draw = canDraw ? Math.max(1, Math.round(MOST_LIKELY_DRAW * 4 * share * (1 - share))) : 0;
+  const homeWins = Math.round((100 - draw) * share);
+  return { home: homeWins, draw, away: 100 - draw - homeWins };
 }
 
 /** Players who joined and left each club since the season began. A player who came back counts as neither. */
