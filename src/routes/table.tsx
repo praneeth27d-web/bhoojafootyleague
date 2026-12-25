@@ -2,7 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { StandingsTable } from "@/components/league-tables";
 import { PlayoffBracket } from "@/components/playoff-bracket";
+import { ChampionsCard } from "@/components/champions-card";
 import { HomeSections } from "@/components/home-sections";
+import { LiveResults } from "@/components/result-celebration";
+import { useLeague } from "@/lib/league-data";
 import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 import { useSeason } from "@/components/season-context";
 import { PositionLegend, Season1Knockouts, Season1Table } from "@/components/season1-views";
@@ -30,6 +33,7 @@ export const Route = createFileRoute("/table")({
 
 function TablePage() {
   const { season, ready } = useSeason();
+  const { allMatches } = useLeague("all");
   const [compact, setCompact] = useState(true);
   const [view, setView] = useState<"table" | "bracket">("table");
 
@@ -57,6 +61,7 @@ function TablePage() {
   const home = !ready || Number(season) >= NEW_PAGES_FROM_SEASON;
   return (
     <AppShell title={home ? "Home" : "League Table"}>
+      {home && <><LiveResults matches={allMatches} allMatches={allMatches} /><ChampionsCard /></>}
       {home && (
         <div role="group" aria-label="Choose a view" className="mb-3 flex gap-2">
           <Button size="sm" variant={view === "table" ? "default" : "outline"} aria-pressed={view === "table"} onClick={() => setView("table")}>League table</Button>

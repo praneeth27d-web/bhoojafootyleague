@@ -11,6 +11,7 @@ import { hasMatchTimeline } from "@/lib/match-timeline";
 import { LiveBadge, LiveClock, ShootoutDots } from "@/components/live-match";
 import { GoalCelebration } from "@/components/goal-celebration";
 import { LiveMoments } from "@/components/live-moments";
+import { LiveResults, ReplayResult } from "@/components/result-celebration";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { liveScore, shootoutState } from "@/lib/live-match";
 import { RedCardBlocks } from "@/components/league-tables";
@@ -93,6 +94,7 @@ function MatchDetail() {
       <GoalCelebration live={live} home={score.home ?? 0} away={score.away ?? 0} homeSlug={m.homeSlug} awaySlug={m.awaySlug} />
       <GoalCelebration live={live} home={shootoutState(m.shootout).home} away={shootoutState(m.shootout).away} homeSlug={m.homeSlug} awaySlug={m.awaySlug} />
       </>}
+      <LiveResults key={`result-${m.id}`} matches={[m]} allMatches={allMatches} />
       <div className="max-w-2xl space-y-5">
         <Card>
           <div className="px-4 py-6 text-center">
@@ -116,6 +118,7 @@ function MatchDetail() {
               : firstLeg && <p className="num mt-2 text-sm font-semibold text-muted-foreground">1st leg: {teamName(firstLeg.homeSlug)} {firstLeg.homeGoals}–{firstLeg.awayGoals} {teamName(firstLeg.awaySlug)}</p>}
             {live && <div className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold"><LiveBadge /><LiveClock match={m} /></div>}
             {m.livePeriod === "full_time" && m.status === "completed" && <p className="mt-3 text-sm font-semibold text-muted-foreground">Full time — the game is done</p>}
+            {m.status === "completed" && <div className="mt-4 flex justify-center"><ReplayResult match={m} allMatches={allMatches} /></div>}
           </div>
         </Card>
 
