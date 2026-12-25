@@ -81,6 +81,7 @@ type RawTransfer = {
   from_slug: string | null;
   to_slug: string;
   happened_on: string;
+  created_at?: string;
   note: string | null;
   season: number;
   deal_type: "legacy" | "cash" | "swap" | "loan" | "loan_return";

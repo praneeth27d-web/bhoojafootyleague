@@ -61,3 +61,5 @@
 
 - Badges and names are always clickable. `TeamCrest` opens the club by itself, even inside a match row (`link={false}` turns it off). For a badge with its name use `ClubLink`, or `NameTap` when it sits inside another link. Link clubs to `/teams/$teamSlug/table`: `/teams/$teamSlug` alone is an empty page.
 - Search: `src/components/site-search.tsx`. It covers players from every season; a player missing from the viewed season gets a button to switch season on the profile page.
+
+- Transfer history (Career tab): `src/lib/transfer-history.ts` joins recorded transfers with season squads. A Season 3 club change with no transfer is shown as the league rebalance, so do not add made-up transfers for it.

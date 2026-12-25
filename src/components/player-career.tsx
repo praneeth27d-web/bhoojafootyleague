@@ -1,6 +1,7 @@
 import { Card } from "@/components/app-shell";
 import assistBootLight from "@/assets/assist-boot-light.png";
 import assistBootDark from "@/assets/assist-boot-dark.png";
+import { TransferHistory } from "@/components/transfer-history";
 import { playerLine } from "@/lib/best-lineup";
 import type { Player } from "@/lib/league";
 import { useLeagueRaw } from "@/lib/league-data";
@@ -88,6 +89,7 @@ export function PlayerCareer({ player }: { player: Player }) {
       {career.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No seasons recorded yet.</p>}
     </Card>
     {values.length > 0 && <ValueChart values={values} name={player.name} />}
+    <TransferHistory playerId={player.id} />
     </>
   );
 }
