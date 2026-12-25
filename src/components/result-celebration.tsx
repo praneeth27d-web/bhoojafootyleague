@@ -43,7 +43,7 @@ function ResultScreen({ match, result, onClose }: { match: Match; result: MatchR
 
   // Off when the visitor turned it off, or when the browser hasn't been tapped yet and so blocks sound.
   const [sound, setSound] = useState(() => soundEnabled() && soundReady());
-  useEffect(() => (sound ? playResultSound(result.kind) : undefined), [sound, result.kind]);
+  useEffect(() => (sound && result.kind !== "draw" ? playResultSound(result.kind) : undefined), [sound, result.kind]);
   async function toggleSound() {
     setSoundEnabled(!sound);
     if (!sound) await unlockSound();
@@ -54,9 +54,9 @@ function ResultScreen({ match, result, onClose }: { match: Match; result: MatchR
   return (
     <div role="status" aria-live="assertive" onClick={onClose} className="fixed inset-0 z-[60] flex cursor-pointer items-center justify-center overflow-hidden bg-background/90 px-6 backdrop-blur-sm animate-in fade-in duration-300">
       {result.kind !== "draw" && <Confetti kind={result.kind} />}
-      <button type="button" aria-label={sound ? "Turn sound off" : "Turn sound on"} onClick={(event) => { event.stopPropagation(); void toggleSound(); }} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex size-11 items-center justify-center rounded-full border border-border bg-surface-muted text-foreground">
+      {result.kind !== "draw" && <button type="button" aria-label={sound ? "Turn sound off" : "Turn sound on"} onClick={(event) => { event.stopPropagation(); void toggleSound(); }} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex size-11 items-center justify-center rounded-full border border-border bg-surface-muted text-foreground">
         {sound ? <Volume2 aria-hidden="true" className="size-5" /> : <VolumeX aria-hidden="true" className="size-5" />}
-      </button>
+      </button>}
       <div className="relative flex max-w-md flex-col items-center text-center">
         <p className="mb-5 text-sm font-semibold text-muted-foreground">{champions ? `Season ${match.season}` : "Full time"}</p>
         {result.winner ? (

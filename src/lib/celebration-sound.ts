@@ -1,11 +1,11 @@
 import type { MatchResult } from "./match-result";
 
 /**
- * Sounds for the full-time screen (public/sounds: whistle + crowd, applause, fanfare).
+ * Confetti popper sounds for the full-time screen (public/sounds). Draws have no confetti, so no sound.
  * Browsers only allow sound after the visitor has tapped the page once, so `unlockSound`
  * must run inside a tap; until then celebrations simply play silently.
  */
-export type ResultSound = MatchResult["kind"];
+export type ResultSound = Exclude<MatchResult["kind"], "draw">;
 
 const STORAGE_KEY = "bfl-celebration-sound";
 const VOLUME = 0.55;
