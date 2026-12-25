@@ -94,7 +94,8 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
         <div role="table" aria-label="How they compare" className="mt-1 divide-y divide-border">
           <CompareRow label="Goals per match, last 5" home={goals(home.scored)} away={goals(away.scored)} better={betterSide(home.scored, away.scored)} values={[home.scored, away.scored]} />
           <CompareRow label="Conceded per match, last 5" home={goals(home.conceded)} away={goals(away.conceded)} better={betterSide(home.conceded, away.conceded, true)} values={[home.conceded, away.conceded]} />
-          <CompareRow label="Squad value" home={formatCr(home.squadValue)} away={formatCr(away.squadValue)} better={betterSide(home.squadValue, away.squadValue)} values={[home.squadValue, away.squadValue]} />
+          <CompareRow label="Total market value" home={formatCr(home.squadValue)} away={formatCr(away.squadValue)} better={betterSide(home.squadValue, away.squadValue)} values={[home.squadValue, away.squadValue]} />
+          <CompareRow label="Average value" home={formatCr(home.averageValue)} away={formatCr(away.averageValue)} better={betterSide(home.averageValue, away.averageValue)} values={[home.averageValue, away.averageValue]} />
           <CompareRow label="Top five average" home={formatCr(home.topFiveValue)} away={formatCr(away.topFiveValue)} better={betterSide(home.topFiveValue, away.topFiveValue)} values={[home.topFiveValue, away.topFiveValue]} />
         </div>
         <div className="space-y-3 border-t border-border px-4 py-4">

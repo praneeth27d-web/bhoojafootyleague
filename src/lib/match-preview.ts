@@ -15,6 +15,7 @@ export type ClubPreview = {
   scored: number | null;
   conceded: number | null;
   squadValue: number;
+  averageValue: number;
   topFiveValue: number;
 };
 
@@ -28,6 +29,7 @@ export function clubPreview(slug: string, squad: Player[], matches: Match[]): Cl
     scored: average((m) => (m.homeSlug === slug ? m.homeGoals : m.awayGoals) ?? 0),
     conceded: average((m) => (m.homeSlug === slug ? m.awayGoals : m.homeGoals) ?? 0),
     squadValue: value.total,
+    averageValue: value.average,
     topFiveValue: value.superAverage,
   };
 }
