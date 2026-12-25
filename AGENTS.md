@@ -78,3 +78,5 @@
 
 - Live table: `StandingsTable` counts league matches in progress at their current score (`src/lib/live-table.ts`) and shows places gained. `standings` from useLeague stays official, so playoffs and records never use live scores.
 - Match facts (`src/lib/match-facts.ts`): at most four short lines in a preview, built only from recorded results and transfers.
+
+- Debut tags in lineups come from `src/lib/debuts.ts` (Season 3+, new to the club, never replacements). Match pages move between the matches of a matchday with `MatchSwiper`; keep `replace` so Back leaves the match page.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import { Link } from "@tanstack/react-router";
@@ -9,7 +9,8 @@ import ownGoalSymbol from "@/assets/own-goal-symbol.png.asset.json";
 import penaltyEarnedSymbol from "@/assets/penalty-earned-v2.png.asset.json";
 import penaltyMissedSymbol from "@/assets/penalty-missed-v2.png.asset.json";
 import { teamName, type Match, type MatchLineup } from "@/lib/league";
-import { useLeague } from "@/lib/league-data";
+import { debutants } from "@/lib/debuts";
+import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { placeStarters } from "@/lib/lineup-slots";
 import { NEW_PAGES_FROM_SEASON, SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
@@ -33,7 +34,10 @@ function SpecialBadge({ count, label, icon }: { count: number; label: string; ic
   );
 }
 
+const DebutContext = createContext<ReadonlySet<string>>(new Set());
+
 function Marker({ entry, match, view }: { entry: MatchLineup; match: Match; view: LineupView }) {
+  const debut = useContext(DebutContext).has(entry.playerId);
   const replacement = entry.isReplacement && match.season >= NEW_PAGES_FROM_SEASON;
   const showStats = view === "stats";
   const goals = match.goals.filter((goal) => goal.scorerId === entry.playerId && !goal.isOwnGoal).length;
@@ -107,6 +111,7 @@ function Marker({ entry, match, view }: { entry: MatchLineup; match: Match; view
         {showStats && match.potmId === entry.playerId && <span className="shrink-0 text-primary" aria-label="Player of the match" title="Player of the match">★</span>}
       </span>
       {replacement && <span className="mt-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-destructive" title="Replacement player">REP</span>}
+      {debut && <span className="mt-1 rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-primary" title="First match for this club">DEBUT</span>}
       {!showStats && <span className="num mt-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary" aria-label={`Market value ${entry.marketValue ?? "not set"}`}>{entry.marketValue ?? "—"}</span>}
     </Link>
     </Button>
@@ -189,7 +194,11 @@ export function MatchLineupView({ match }: { match: Match }) {
   const newPages = match.season >= NEW_PAGES_FROM_SEASON;
   const [chosen, setChosen] = useState<LineupView>("stats");
   const view = newPages ? chosen : "stats";
+  const { allMatches } = useLeague("all");
+  const { rosters } = useLeagueRaw();
+  const debuts = useMemo(() => debutants(match, allMatches, rosters ?? []), [match, allMatches, rosters]);
   return (
+    <DebutContext.Provider value={debuts}>
     <div className="space-y-5">
       {newPages && match.lineups.length > 0 && (
         <div role="group" aria-label="Lineup view" className="flex justify-center gap-2">
@@ -211,12 +220,13 @@ export function MatchLineupView({ match }: { match: Match }) {
         <Substitutes side="home" match={match} view={view} />
         <Substitutes side="away" match={match} view={view} />
       </div>
-      {view === "stats" && <><MatchExtraEvents match={match} /><LineupLegend replacements={newPages} /></>}
+      {view === "stats" && <><MatchExtraEvents match={match} /><LineupLegend replacements={newPages} debuts={debuts.size > 0} /></>}
     </div>
+    </DebutContext.Provider>
   );
 }
 
-function LineupLegend({ replacements }: { replacements: boolean }) {
+function LineupLegend({ replacements, debuts }: { replacements: boolean; debuts: boolean }) {
   return (
     <section className="rounded-md border border-border bg-surface-muted px-4 py-3">
       <h3 className="mb-3 text-xs font-bold uppercase text-muted-foreground">What the symbols mean</h3>
@@ -229,6 +239,10 @@ function LineupLegend({ replacements }: { replacements: boolean }) {
           <span className="num flex size-6 items-center justify-center rounded-full border-2 border-destructive bg-surface text-[10px] font-black shadow-sm">4</span>
           <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-destructive">REP</span>
           Replacement player
+        </li>}
+        {debuts && <li className="flex items-center gap-2">
+          <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-primary">DEBUT</span>
+          First match for this club
         </li>}
         <li className="flex items-center gap-2"><span aria-hidden="true">⚽</span>Goal</li>
         <li className="flex items-center gap-2">

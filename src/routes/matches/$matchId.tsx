@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
+import { MatchSwiper } from "@/components/match-swiper";
 import { MatchView } from "@/components/match-view";
 import { teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -55,7 +56,7 @@ function MatchDetail() {
       badge={live ? "Live" : completed ? "Full time" : "Upcoming"}
       back
     >
-      <MatchView key={m.id} match={m} allMatches={allMatches} />
+      <MatchSwiper match={m} allMatches={allMatches}><MatchView key={m.id} match={m} allMatches={allMatches} /></MatchSwiper>
     </AppShell>
   );
 }
