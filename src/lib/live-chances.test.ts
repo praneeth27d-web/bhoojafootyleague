@@ -50,3 +50,11 @@ test("shootouts follow the kicks", () => {
   assert.ok(shootoutChance([kick("home", true), kick("away", false)]) > 0.7);
   assert.equal(shootoutChance([kick("home", true), kick("away", false), kick("home", true), kick("away", false)]), 1);
 });
+
+test("a red card hurts the club that is short, more with longer to play", () => {
+  const early = at({ seconds: 300, sentOff: { home: 1, away: 0 } });
+  const late = at({ seconds: 1100, period: "second", sentOff: { home: 1, away: 0 } });
+  assert.ok(early.home < at({ seconds: 300 }).home - 10);
+  assert.ok(early.home < late.home);
+  assert.deepEqual(at({ seconds: 300, sentOff: { home: 1, away: 1 } }), at({ seconds: 300 }));
+});

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { teamName, type Match } from "@/lib/league";
 import { eventMinute, liveScore, liveSeconds, shootoutState } from "@/lib/live-match";
 import { useLeague } from "@/lib/league-data";
+import { databaseStore, type MatchStore } from "@/lib/match-store";
 import { tieState } from "@/lib/season-outcomes";
 import { LiveBadge, LiveClock, ShootoutDots, useNow } from "@/components/live-match";
 
@@ -13,7 +13,8 @@ const EVENT_LABELS: Record<EventType, string> = { yellow: "Yellow card", red: "R
 
 const inputClass = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary";
 
-export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () => Promise<void> }) {
+/** The referee's controls. `store` decides where everything is saved: the database, or nowhere for a practice match. */
+export function AdminLiveMatch({ match, refresh, store = databaseStore(match.id) }: { match: Match; refresh: () => Promise<void>; store?: MatchStore }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [scorer, setScorer] = useState("");
@@ -31,7 +32,7 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
   async function update(patch: TablesUpdate<"matches">, done: string) {
     if (saving) return;
     setSaving(true); setMessage(null);
-    const { error } = await supabase.from("matches").update(patch).eq("id", match.id);
+    const { error } = await store.update(patch);
     setSaving(false);
     if (error) setMessage(error.message); else { await refresh(); setMessage(done); }
   }
@@ -72,12 +73,12 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
     if (!scorer || saving) return;
     setSaving(true); setMessage(null);
     const minute = eventMinute(match.livePeriod, liveSeconds(match.livePeriod, match.periodStartedAt, now));
-    const { error } = await supabase.from("match_goals").insert({ match_id: match.id, scorer_id: scorer, assist_id: ownGoal ? null : assist || null, minute, is_own_goal: ownGoal, is_penalty: ownGoal ? false : penalty });
+    const { error } = await store.addGoal({ scorer_id: scorer, assist_id: ownGoal ? null : assist || null, minute, is_own_goal: ownGoal, is_penalty: ownGoal ? false : penalty });
     if (!error) {
       const after = liveScore({ ...match, goals: [...match.goals, { scorerId: scorer, isOwnGoal: ownGoal } as Match["goals"][number]] });
-      await supabase.from("matches").update({ home_goals: after.home, away_goals: after.away }).eq("id", match.id);
+      await store.update({ home_goals: after.home, away_goals: after.away });
       const involved = [scorer, ownGoal ? "" : assist].filter(Boolean);
-      await supabase.from("match_lineups").update({ played: true }).eq("match_id", match.id).in("player_id", involved);
+      await store.markPlayed(involved);
     }
     setSaving(false);
     if (error) setMessage(error.message);
@@ -88,9 +89,9 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
     const last = [...match.goals].sort((a, b) => (b.recordedAt ?? "").localeCompare(a.recordedAt ?? "") || (b.minute ?? 0) - (a.minute ?? 0))[0];
     if (!last || !window.confirm(`Remove ${last.scorerName}'s goal?`)) return;
     setSaving(true);
-    await supabase.from("match_goals").delete().eq("id", last.id);
+    await store.removeGoal(last.id);
     const after = liveScore({ ...match, goals: match.goals.filter((g) => g.id !== last.id) });
-    await supabase.from("matches").update({ home_goals: after.home, away_goals: after.away }).eq("id", match.id);
+    await store.update({ home_goals: after.home, away_goals: after.away });
     setSaving(false);
     await refresh();
   }
@@ -101,8 +102,8 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
     const minute = eventMinute(match.livePeriod, liveSeconds(match.livePeriod, match.periodStartedAt, now));
     const isCard = eventType === "yellow" || eventType === "red" || eventType === "second_yellow_red";
     const { error } = isCard
-      ? await supabase.from("match_cards").insert({ match_id: match.id, player_id: eventPlayer, card_type: eventType, minute })
-      : await supabase.from("match_penalty_events").insert({ match_id: match.id, player_id: eventPlayer, event_type: eventType, minute });
+      ? await store.addCard({ player_id: eventPlayer, card_type: eventType, minute })
+      : await store.addPenaltyEvent({ player_id: eventPlayer, event_type: eventType, minute });
     setSaving(false);
     if (error) setMessage(error.message);
     else { setEventPlayer(""); await refresh(); setMessage(`${EVENT_LABELS[eventType]} recorded at ${minute}'.`); }
@@ -111,13 +112,13 @@ export function AdminLiveMatch({ match, refresh }: { match: Match; refresh: () =
 
   async function undoLastEvent() {
     const all = [
-      ...match.cards.map((c) => ({ table: "match_cards" as const, id: c.id, minute: c.minute ?? 0, text: `${c.playerName}'s card` })),
-      ...match.penaltyEvents.map((p) => ({ table: "match_penalty_events" as const, id: p.id, minute: p.minute ?? 0, text: `${p.playerName}'s penalty event` })),
-    ].sort((a, b) => b.minute - a.minute);
+      ...match.cards.map((c) => ({ table: "match_cards" as const, id: c.id, at: c.recordedAt ?? "", minute: c.minute ?? 0, text: `${c.playerName}'s card` })),
+      ...match.penaltyEvents.map((p) => ({ table: "match_penalty_events" as const, id: p.id, at: p.recordedAt ?? "", minute: p.minute ?? 0, text: `${p.playerName}'s penalty event` })),
+    ].sort((a, b) => b.at.localeCompare(a.at) || b.minute - a.minute);
     const last = all[0];
     if (!last || !window.confirm(`Remove ${last.text}?`)) return;
     setSaving(true);
-    const { error } = await supabase.from(last.table).delete().eq("id", last.id);
+    const { error } = await store.removeEvent(last.table, last.id);
     setSaving(false);
     if (error) setMessage(error.message); else { await refresh(); setMessage("Last event removed."); }
   }

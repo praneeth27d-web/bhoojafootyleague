@@ -13,6 +13,8 @@ const DRAW_AT_KICK_OFF = 0.7;
 /** The referee can play on past the added time, so a match is never treated as over before it ends. */
 const LEAST_LEFT = 60;
 const PENALTY_SCORED = 0.7;
+/** Goals a club would lose by over a full match with one player fewer. A red card means playing on short. */
+const SHORT_HANDED = 5;
 
 /** Chance that a bell curve with this middle and variance ends up above a value. */
 function above(value: number, middle: number, variance: number) {
@@ -87,6 +89,8 @@ export type LiveSituation = {
   /** False when the tie is settled today by extra time and penalties. */
   canDraw: boolean;
   shootout: Kicks;
+  /** Players each club has lost to red cards. */
+  sentOff?: { home: number; away: number };
 };
 
 /**
@@ -105,7 +109,8 @@ export function liveChances(now: LiveSituation): MatchChances {
   const left = secondsLeft(now.period, now.seconds, now.added) / MATCH;
   // Start from the ratings, then learn from the match so far.
   const certainty = 1 / ON_THE_DAY + played / LUCK;
-  const pace = (expectedMargin(share) / ON_THE_DAY + goals / LUCK) / certainty;
+  const missing = (now.sentOff?.away ?? 0) - (now.sentOff?.home ?? 0);
+  const pace = (expectedMargin(share) / ON_THE_DAY + goals / LUCK) / certainty + SHORT_HANDED * missing;
   const curve = split(goals + now.lead + pace * left, left * left / certainty + LUCK * left);
   const { home, away } = curve;
   const draw = curve.draw * (DRAW_AT_KICK_OFF + (1 - DRAW_AT_KICK_OFF) * Math.min(1, played));
