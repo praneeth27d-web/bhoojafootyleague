@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -162,7 +163,7 @@ function TeamHeader({ side, match }: { side: "home" | "away"; match: Match }) {
   const formation = side === "home" ? match.homeFormation : match.awayFormation;
   return (
     <div className="flex items-center justify-between gap-2 py-3">
-      <span className="flex min-w-0 items-center gap-2 font-bold"><TeamCrest slug={slug} className="size-7" /><span className="truncate">{teamName(slug)}</span></span>
+      <ClubLink slug={slug} className="font-bold"><TeamCrest slug={slug} className="size-7" /><span className="truncate">{teamName(slug)}</span></ClubLink>
       <span className="num shrink-0 text-xs text-muted-foreground">{formation}</span>
     </div>
   );
@@ -175,7 +176,7 @@ function Substitutes({ side, match, view }: { side: "home" | "away"; match: Matc
   const slug = side === "home" ? match.homeSlug : match.awaySlug;
   return (
     <section className="min-w-0">
-      <h4 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase text-muted-foreground"><TeamCrest slug={slug} className="size-5" />{teamName(slug)} substitutes</h4>
+      <h4 className="mb-2 text-xs font-bold uppercase text-muted-foreground"><ClubLink slug={slug}><TeamCrest slug={slug} className="size-5" />{teamName(slug)} substitutes</ClubLink></h4>
       <div className="flex min-h-16 flex-wrap gap-4">
         {substitutes.map((entry) => <Marker key={entry.id} entry={entry} match={match} view={view} />)}
         {substitutes.length === 0 && <span className="text-sm text-muted-foreground">No substitutes listed.</span>}
@@ -257,7 +258,7 @@ function LineupLegend({ replacements }: { replacements: boolean }) {
 }
 
 export function MatchExtraEvents({ match }: { match: Match }) {
-  const { getPlayerById } = useLeague();
+  const { getPlayerById } = useLeague("all");
   const playerLink = (playerId: string | null, name: string | null) => {
     const player = playerId ? getPlayerById(playerId) : undefined;
     if (!player) return <span>{name ?? "Unknown"}</span>;

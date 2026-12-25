@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Trophy, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ClubLink } from "@/components/profile-links";
+import { useSeason } from "@/components/season-context";
 import { TeamCrest } from "@/components/team-badge";
 import { useAwardHistory } from "@/lib/use-award-history";
 import { AWARD_ORDER, AWARD_TITLES } from "@/lib/award-history";
@@ -12,7 +15,9 @@ import { PlayerCareer } from "@/components/player-career";
 import { PlayerDetails } from "@/components/player-details";
 import { PlayerContact } from "@/components/player-contact";
 import { teamName } from "@/lib/league";
-import { useLeague } from "@/lib/league-data";
+import { useLeague, useLeagueRaw } from "@/lib/league-data";
+import { useSeasons } from "@/lib/seasons";
+import { latestSeasonFor } from "@/lib/site-search";
 
 const prettify = (slug: string) =>
   slug
@@ -47,8 +52,10 @@ function PlayerProfile() {
   const { getPlayer, loading, matches, allMatches, season } = useLeague();
   const { wins } = useAwardHistory();
   const player = getPlayer(playerSlug);
+  const raw = useLeagueRaw();
 
   if (!player) {
+    if (!loading && raw.players.some((p) => p.slug === playerSlug)) return <OtherSeason playerSlug={playerSlug} />;
     return (
       <AppShell title={prettify(playerSlug)} back>
         <Card>
@@ -64,7 +71,7 @@ function PlayerProfile() {
   const current = tab === "career" && !showCareer ? "stats" : tab ?? "stats";
 
   return (
-    <AppShell title={player.name} subtitle={teamName(player.teamSlug)} back>
+    <AppShell title={player.name} subtitle={player.inSquad ? <ClubLink slug={player.teamSlug}>{teamName(player.teamSlug)}</ClubLink> : teamName(player.teamSlug)} back>
       <div className="max-w-2xl space-y-5">
         <PlayerContact player={player} />
         <div role="tablist" aria-label="Player views" className="flex gap-1 border-b border-border">
@@ -118,6 +125,26 @@ function PlayerAwards({ wins }: { wins: ReturnType<typeof useAwardHistory>["wins
         <p className="px-4 py-5 text-sm text-muted-foreground">No awards won yet. Awards are given once a season is finished.</p>
       )}
     </Card>
+  );
+}
+
+/** Shown when a real player isn't part of the season being viewed, for example after opening them from an old match. */
+function OtherSeason({ playerSlug }: { playerSlug: string }) {
+  const { season, setSeason } = useSeason();
+  const { numbers } = useSeasons();
+  const { players, rosters } = useLeagueRaw();
+  const player = players.find((p) => p.slug === playerSlug);
+  if (!player) return null;
+  const latest = latestSeasonFor(player, rosters ?? [], numbers);
+  return (
+    <AppShell title={player.name} back>
+      <Card>
+        <div className="space-y-4 px-4 py-10 text-center text-sm text-muted-foreground">
+          <p>{player.name} isn't in Season {season}.</p>
+          {latest !== null && String(latest) !== season && <Button type="button" size="sm" onClick={() => setSeason(String(latest))}>View Season {latest} profile</Button>}
+        </div>
+      </Card>
+    </AppShell>
   );
 }
 

@@ -36,7 +36,7 @@ function PitchPlayer({ player, stats, showClub }: { player: Player | null; stats
       <Link to="/players/$playerSlug" params={{ playerSlug: player.slug }} aria-label={`View stats for ${player.name}`}>
         <span className="relative">
           <span className="num flex size-11 items-center justify-center rounded-full border-2 border-primary bg-surface text-sm font-black shadow-sm">{player.jerseyNumber ?? "–"}</span>
-          {showClub && player.inSquad && <span className="absolute -bottom-1.5 -right-2.5 flex size-6 items-center justify-center rounded-full border border-border bg-surface"><TeamCrest slug={player.teamSlug} className="size-4" /></span>}
+          {showClub && player.inSquad && <span className="absolute -bottom-1.5 -right-2.5 flex size-6 items-center justify-center rounded-full border border-border bg-surface"><TeamCrest slug={player.teamSlug} className="m-0 size-4 p-0" /></span>}
         </span>
         <span className="mt-2 flex w-full min-w-0 items-center justify-center gap-1 text-xs font-semibold">
           {!showClub && (player.captain || player.viceCaptain) && <span className="num flex h-3.5 shrink-0 items-center justify-center rounded-full bg-foreground px-1 text-[8px] font-black text-background">{player.captain ? "C" : "VC"}</span>}

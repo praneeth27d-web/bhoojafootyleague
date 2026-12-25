@@ -60,7 +60,7 @@ function TeamLayout() {
     <AppShell
       title={
         <span className="inline-flex items-center gap-3">
-          <TeamCrest slug={teamSlug} className="size-10" />
+          <TeamCrest link={false} slug={teamSlug} className="size-10" />
           {label}
         </span>
       }

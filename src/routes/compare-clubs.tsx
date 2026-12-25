@@ -4,6 +4,7 @@ import { AppShell, Card } from "@/components/app-shell";
 import { betterSide, CompareRow } from "@/components/compare-row";
 import { HeadToHead } from "@/components/head-to-head";
 import { TableForm } from "@/components/table-form";
+import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import { AWARD_TITLES } from "@/lib/award-history";
 import { clubAwards, clubTrophies } from "@/lib/club-compare";
@@ -159,7 +160,7 @@ function CompareClubs() {
           <div className="space-y-3 px-4 py-4">
             {sides.map((club) => (
               <div key={club.slug} className="flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate font-semibold">{teamName(club.slug)}</span>
+                <ClubLink slug={club.slug} className="font-semibold"><span className="truncate">{teamName(club.slug)}</span></ClubLink>
                 {club.recent.length > 0 ? <TableForm matches={recent} teamSlug={club.slug} /> : <span className="text-xs text-muted-foreground">No matches yet</span>}
               </div>
             ))}
@@ -183,7 +184,7 @@ function CompareClubs() {
                 <ul key={club.slug} className={cn("space-y-2", side === 1 && "text-right")}>
                   {club.awards.map((w) => (
                     <li key={`${w.season}-${w.award}-${w.playerId}`}>
-                      <span className="block font-semibold">{raw.players.find((p) => p.id === w.playerId)?.name ?? "Unknown"}</span>
+                      <WinnerName player={raw.players.find((p) => p.id === w.playerId)} />
                       <span className="text-muted-foreground">{AWARD_TITLES[w.award]}, S{w.season}</span>
                     </li>
                   ))}
@@ -229,4 +230,9 @@ function CompareClubs() {
       </div>
     </AppShell>
   );
+}
+
+function WinnerName({ player }: { player: { slug: string; name: string } | undefined }) {
+  if (!player) return <span className="block font-semibold">Unknown</span>;
+  return <Link to="/players/$playerSlug" params={{ playerSlug: player.slug }} className="block font-semibold hover:text-primary">{player.name}</Link>;
 }

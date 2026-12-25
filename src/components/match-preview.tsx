@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
 import { betterSide, CompareRow } from "@/components/compare-row";
 import { LineupPitch } from "@/components/lineup-pitch";
+import { ClubLink } from "@/components/profile-links";
 import { useSeason } from "@/components/season-context";
 import { TableForm } from "@/components/table-form";
 import { TeamCrest } from "@/components/team-badge";
@@ -84,8 +85,8 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
     <>
       <Card title="How they compare">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 text-sm font-semibold">
-          <span className="flex min-w-0 items-center gap-2"><TeamCrest slug={match.homeSlug} className="size-6" /><span className="truncate">{teamName(match.homeSlug)}</span></span>
-          <span className="flex min-w-0 items-center gap-2"><span className="truncate">{teamName(match.awaySlug)}</span><TeamCrest slug={match.awaySlug} className="size-6" /></span>
+          <ClubLink slug={match.homeSlug}><TeamCrest slug={match.homeSlug} className="size-6" /><span className="truncate">{teamName(match.homeSlug)}</span></ClubLink>
+          <ClubLink slug={match.awaySlug}><span className="truncate">{teamName(match.awaySlug)}</span><TeamCrest slug={match.awaySlug} className="size-6" /></ClubLink>
         </div>
         <div role="table" aria-label="How they compare" className="mt-1 divide-y divide-border">
           <CompareRow label="Goals per match, last 5" home={goals(home.scored)} away={goals(away.scored)} better={betterSide(home.scored, away.scored)} values={[home.scored, away.scored]} />
@@ -97,7 +98,7 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
           <h3 className="text-xs font-bold uppercase text-muted-foreground">Form</h3>
           {[home, away].map((c) => (
             <div key={c.slug} className="flex items-center justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate font-semibold">{teamName(c.slug)}</span>
+              <ClubLink slug={c.slug} className="font-semibold"><span className="truncate">{teamName(c.slug)}</span></ClubLink>
               {c.recent.length > 0 ? <TableForm matches={recent} teamSlug={c.slug} /> : <span className="text-xs text-muted-foreground">No matches yet</span>}
             </div>
           ))}
@@ -111,7 +112,7 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
         <div className="grid gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2">
           {[home, away].map((c) => (
             <section key={c.slug} className="min-w-0">
-              <h3 className="flex items-center gap-2 text-xs font-bold uppercase text-muted-foreground"><TeamCrest slug={c.slug} className="size-5" />{teamName(c.slug)}</h3>
+              <h3 className="text-xs font-bold uppercase text-muted-foreground"><ClubLink slug={c.slug}><TeamCrest slug={c.slug} className="size-5" />{teamName(c.slug)}</ClubLink></h3>
               <WatchList players={c.watch} noMatches="No BFL matches yet" />
             </section>
           ))}

@@ -1,6 +1,7 @@
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
 import { TeamCrest } from "@/components/team-badge";
+import { ClubLink } from "@/components/profile-links";
 import { useClubs } from "@/lib/club-data";
 import { buildLedger, formatCr } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-data";
@@ -50,9 +51,9 @@ function TeamFinance() {
                   <tr key={r.id} className="border-b border-border last:border-0">
                     <td className="px-4 py-2.5">
                       <div className="flex min-w-0 items-center gap-2">
-                        {r.counterparty && <TeamCrest slug={r.counterparty} className="size-5 shrink-0" />}
+                        {r.counterparty && <TeamCrest slug={r.counterparty} className="size-5" />}
                         <div className="min-w-0">
-                          <p className="truncate font-semibold">{r.counterparty ? clubName(r.counterparty) : r.label}</p>
+                          <p className="truncate font-semibold">{r.counterparty ? <ClubLink slug={r.counterparty}>{clubName(r.counterparty)}</ClubLink> : r.label}</p>
                           <p className="text-xs text-muted-foreground">{r.date}{r.counterparty ? ` · ${r.label === "swap" ? "Swap fee" : r.label === "loan" ? "Loan fee" : "Transfer fee"}` : ""}</p>
                         </div>
                       </div>

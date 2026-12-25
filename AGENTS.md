@@ -58,3 +58,6 @@
 - Timeline scores: `src/lib/match-timeline.ts` orders events by when the referee saved them (`recordedAt`), because minutes overlap between first-half added time and the second half. Never sort by minute alone. Scores are hidden when goals are missing or their order is uncertain.
 
 - Celebration sound: `src/lib/celebration-sound.ts` plays `public/sounds/*.mp3`. Browsers block sound until the visitor taps, so unlock inside a tap and never assume it plays.
+
+- Badges and names are always clickable. `TeamCrest` opens the club by itself, even inside a match row (`link={false}` turns it off). For a badge with its name use `ClubLink`, or `NameTap` when it sits inside another link. Link clubs to `/teams/$teamSlug/table`: `/teams/$teamSlug` alone is an empty page.
+- Search: `src/components/site-search.tsx`. It covers players from every season; a player missing from the viewed season gets a button to switch season on the profile page.

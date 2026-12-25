@@ -2,6 +2,7 @@ import { liveScore } from "@/lib/live-match";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftRight, CircleDot, Flag, Goal, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import { teamName, type Match } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -21,7 +22,7 @@ function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
 }
 
 export function MatchTimeline({ match }: { match: Match }) {
-  const { getPlayerById } = useLeague();
+  const { getPlayerById } = useLeague("all");
   const events = matchTimeline(match);
   const kicks = match.season >= NEW_PAGES_FROM_SEASON ? shootoutKicks(match.shootout) : [];
   const lastKick = kicks.at(-1);
@@ -32,7 +33,7 @@ export function MatchTimeline({ match }: { match: Match }) {
   }
   return <section aria-label="Match timeline">
     <div className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-3">
-      {[match.homeSlug, match.awaySlug].map((slug) => <span key={slug} className="flex min-w-0 items-center gap-2 text-xs font-bold"><TeamCrest slug={slug} className="size-6 shrink-0" /><span>{teamName(slug)}</span></span>)}
+      {[match.homeSlug, match.awaySlug].map((slug) => <ClubLink key={slug} slug={slug} className="text-xs font-bold"><TeamCrest slug={slug} className="size-6 shrink-0" /><span>{teamName(slug)}</span></ClubLink>)}
     </div>
     <p className="mb-4 text-center text-xs font-bold uppercase text-muted-foreground">Kick-off</p>
     {events.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No match events recorded.</p>}

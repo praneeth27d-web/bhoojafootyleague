@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Trophy } from "lucide-react";
 import { Card } from "@/components/app-shell";
+import { ClubLink } from "@/components/profile-links";
 import { ReplayResult } from "@/components/result-celebration";
 import { TeamCrest } from "@/components/team-badge";
 import { useClubs } from "@/lib/club-data";
@@ -25,7 +26,7 @@ export function ChampionsCard() {
             <Trophy aria-hidden="true" className="absolute -bottom-2 -right-4 size-9 rounded-full bg-surface p-1.5 text-[#D4AF37]" />
           </span>
           <div>
-            <h2 className="text-xl font-extrabold">{teamName(champions.slug)}</h2>
+            <h2 className="text-xl font-extrabold"><ClubLink slug={champions.slug}>{teamName(champions.slug)}</ClubLink></h2>
             <p className="mt-0.5 text-sm font-semibold text-[#D4AF37]">Season {season} champions</p>
           </div>
           <ReplayResult match={champions.final} allMatches={allMatches} />

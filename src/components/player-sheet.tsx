@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { formatShortDate } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { ClubLink } from "@/components/profile-links";
 import { TeamBadge } from "@/components/team-badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PlayerDetails } from "@/components/player-details";
@@ -83,11 +84,7 @@ export function PlayerSheet({ slug, onClose }: { slug: string | null; onClose: (
           <>
             <SheetHeader className="px-0">
               <SheetTitle className="text-xl font-extrabold">{player.name}</SheetTitle>
-              <TeamBadge
-                slug={player.teamSlug}
-                showName
-                className="text-sm text-muted-foreground"
-              />
+              <ClubLink slug={player.teamSlug} className="self-start"><TeamBadge slug={player.teamSlug} showName className="text-sm text-muted-foreground" /></ClubLink>
             </SheetHeader>
             <div className="mt-4 space-y-5">
               <PlayerDetails key={player.slug} player={player} />

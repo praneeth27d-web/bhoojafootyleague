@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { type Match, type MatchCard, type Player } from "@/lib/league";
 import { formatShortDate, teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { ClubLink } from "@/components/profile-links";
 import { TeamBadge, TeamCrest } from "@/components/team-badge";
 import { nextMatch } from "@/lib/next-match";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
@@ -96,16 +97,16 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
   );
 }
 
-/** Crest of the club this team plays next, linking to that match. */
+/** Badge of the club this team plays next. Like every badge, it opens the club. */
 function NextOpponent({ matches, teamSlug }: { matches: Match[]; teamSlug: string }) {
   const match = nextMatch(matches, teamSlug);
   if (!match) return <span className="block text-center text-xs text-muted-foreground">—</span>;
   const opponent = match.homeSlug === teamSlug ? match.awaySlug : match.homeSlug;
   const label = `Next match: ${teamName(opponent)}, ${formatShortDate(match.date)}`;
   return (
-    <Link to="/matches/$matchId" params={{ matchId: match.id }} aria-label={label} title={label} className="flex justify-center transition-opacity hover:opacity-80">
+    <ClubLink slug={opponent} title={label} className="flex justify-center hover:opacity-80">
       <TeamCrest slug={opponent} className="size-7" />
-    </Link>
+    </ClubLink>
   );
 }
 

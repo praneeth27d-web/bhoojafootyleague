@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowLeftRight, Banknote, CalendarClock, Undo2 } from "lucide-react";
 import { formatShortDate, teamName, type Transfer } from "@/lib/league";
 import { transferFeeLabel, transferDealLabel } from "@/lib/transfer-deals";
+import { ClubLink } from "@/components/profile-links";
 import { TeamBadge } from "@/components/team-badge";
 
 export function TransferRows({ transfers }: { transfers: Transfer[] }) {
@@ -22,13 +23,13 @@ export function TransferRows({ transfers }: { transfers: Transfer[] }) {
             >
               {t.playerName}
             </Link>
-            {t.fromSlug ? <TeamBadge slug={t.fromSlug} showName /> : <span>Unattached</span>}
+            {t.fromSlug ? <ClubLink slug={t.fromSlug}><TeamBadge slug={t.fromSlug} showName /></ClubLink> : <span>Unattached</span>}
             <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
-            <TeamBadge slug={t.toSlug} showName />
+            <ClubLink slug={t.toSlug}><TeamBadge slug={t.toSlug} showName /></ClubLink>
           </div>
           {t.dealType === "swap" && t.swapPlayerSlug && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             <Link to="/players/$playerSlug" params={{ playerSlug: t.swapPlayerSlug }} className="font-semibold hover:text-primary">{t.swapPlayerName}</Link>
-            <TeamBadge slug={t.toSlug} showName /><ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />{t.fromSlug && <TeamBadge slug={t.fromSlug} showName />}
+            <ClubLink slug={t.toSlug}><TeamBadge slug={t.toSlug} showName /></ClubLink><ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />{t.fromSlug && <ClubLink slug={t.fromSlug}><TeamBadge slug={t.fromSlug} showName /></ClubLink>}
           </div>}
           {t.feePayerSlug && Number(t.feeCr) > 0 && <p className="mt-2 text-xs text-muted-foreground">{teamName(t.feePayerSlug)} pays {transferFeeLabel(t.feeCr)} to {teamName(t.feePayerSlug === t.toSlug ? t.fromSlug ?? "" : t.toSlug)}</p>}
           {t.dealType === "loan" && <p className="mt-2 text-xs text-muted-foreground">{t.loanUntil ? `Loan until ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(t.loanUntil))}` : "Loan end date not set"}</p>}

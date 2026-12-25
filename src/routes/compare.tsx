@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { TeamCrest } from "@/components/team-badge";
 import { teamName, type Player } from "@/lib/league";
@@ -187,7 +187,7 @@ function ComparePage() {
                     <th key={p.id} scope="col" className="px-3 py-2 font-semibold">
                       <span className="flex items-center gap-2 whitespace-nowrap">
                         <TeamCrest slug={p.teamSlug} className="size-5" />
-                        {p.name}
+                        <Link to="/players/$playerSlug" params={{ playerSlug: p.slug }} className="hover:text-primary">{p.name}</Link>
                       </span>
                     </th>
                   ))}

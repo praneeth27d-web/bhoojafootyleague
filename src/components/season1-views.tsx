@@ -52,7 +52,7 @@ export function Season1Table({ highlight, compact = true }: { highlight?: string
               </td>
               <td className="px-4 py-3">
                 <Link
-                  to="/teams/$teamSlug"
+                  to="/teams/$teamSlug/table"
                   params={{ teamSlug: r.slug }}
                   className="inline-flex rounded-md transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >

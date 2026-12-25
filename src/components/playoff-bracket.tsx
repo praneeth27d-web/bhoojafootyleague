@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
 import { LiveBadge } from "@/components/live-match";
+import { ClubLink } from "@/components/profile-links";
 import { TeamCrest, useTeamName } from "@/components/team-badge";
 import { buildBracket, type BracketSide, type BracketTie } from "@/lib/bracket";
 import { formatKickoff } from "@/lib/league";
@@ -68,7 +69,7 @@ function ByeBox({ slug }: { slug: string }) {
       <p className="border-b border-border px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">League winner</p>
       <div className="flex min-h-11 items-center gap-2 border-l-4 border-pos-top px-3 py-2 text-sm font-bold">
         <TeamCrest slug={slug} className="size-6" />
-        <span className="min-w-0 flex-1 truncate"><ClubName slug={slug} /><span className="num ml-1.5 text-xs font-normal text-muted-foreground">(1)</span></span>
+        <span className="min-w-0 flex-1 truncate"><ClubLink slug={slug}><ClubName slug={slug} /></ClubLink><span className="num ml-1.5 text-xs font-normal text-muted-foreground">(1)</span></span>
       </div>
       <p className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">Straight to the Final</p>
     </div>
@@ -82,7 +83,7 @@ function ThirdBox({ slug }: { slug: string }) {
       <p className="border-b border-border px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">3rd place</p>
       <div className="flex min-h-11 items-center gap-2 px-3 py-2 text-sm font-bold">
         <TeamCrest slug={slug} className="size-6" />
-        <span className="min-w-0 flex-1 truncate"><ClubName slug={slug} /></span>
+        <span className="min-w-0 flex-1 truncate"><ClubLink slug={slug}><ClubName slug={slug} /></ClubLink></span>
         <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-black", honours.Bronze)}>Bronze</span>
       </div>
     </div>

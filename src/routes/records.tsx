@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { AppShell, Card } from "@/components/app-shell";
+import { NameTap } from "@/components/profile-links";
 import { TeamBadge, TeamCrest } from "@/components/team-badge";
 import { useClubs } from "@/lib/club-data";
 import { useLeague, useLeagueRaw } from "@/lib/league-data";
@@ -41,7 +42,12 @@ function RecordRow({ record, find, noun, playerSlug }: { record: LeagueRecord; f
     );
   }
   const ids = [...new Set(holders.map((h) => h.holder))];
-  const names = ids.length > 2 ? `${ids.length} ${noun}` : ids.map((id) => find(id)).join(" & ");
+  const holderName = (id: string) => {
+    const player = playerSlug?.(id);
+    if (playerSlug && !player) return <span key={id}>{find(id)}</span>;
+    return <NameTap key={id} target={player ? { player } : { club: id }}>{find(id)}</NameTap>;
+  };
+  const names = ids.length > 2 ? `${ids.length} ${noun}` : ids.length === 2 ? <>{holderName(ids[0]!)} & {holderName(ids[1]!)}</> : holderName(ids[0]!);
   return (
     <li>
       <details className="group">
@@ -64,7 +70,7 @@ function RecordRow({ record, find, noun, playerSlug }: { record: LeagueRecord; f
                 <span className="num w-4 shrink-0 text-muted-foreground">{record.entries.findIndex((e) => e.value === entry.value) + 1}</span>
                 {entry.clubSlug ? <TeamCrest slug={entry.clubSlug} className="size-5" /> : <span className="size-5 shrink-0" />}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{find(entry.holder)}</span>
+                  <span className="block truncate font-medium">{holderName(entry.holder)}</span>
                   <span className="block text-xs text-muted-foreground">{entry.detail}</span>
                 </span>
                 <span className="num shrink-0 text-xs font-semibold">{entry.label}</span>
@@ -78,7 +84,7 @@ function RecordRow({ record, find, noun, playerSlug }: { record: LeagueRecord; f
                   ? <Link to="/matches/$matchId" params={{ matchId: entry.matchId }} className={className}>{row}</Link>
                   : player
                   ? <Link to="/players/$playerSlug" params={{ playerSlug: player }} className={className}>{row}</Link>
-                  : <Link to="/teams/$teamSlug" params={{ teamSlug: entry.holder }} className={className}>{row}</Link>}
+                  : <Link to="/teams/$teamSlug/table" params={{ teamSlug: entry.holder }} className={className}>{row}</Link>}
               </li>
             );
           })}
@@ -147,7 +153,7 @@ function Records() {
                   <Link to="/players/$playerSlug" params={{ playerSlug: deal.playerSlug }} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent">
                     <span className="num w-5 shrink-0 text-sm text-muted-foreground">{index + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold">{deal.playerName}{deal.dealType === "swap" && deal.swapPlayerName && <span className="font-normal text-muted-foreground"> swapped with {deal.swapPlayerName}</span>}</span>
+                      <span className="block truncate text-sm font-bold">{deal.playerName}{deal.dealType === "swap" && deal.swapPlayerName && <span className="font-normal text-muted-foreground"> swapped with {deal.swapPlayerSlug ? <NameTap target={{ player: deal.swapPlayerSlug }}>{deal.swapPlayerName}</NameTap> : deal.swapPlayerName}</span>}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                         {deal.fromSlug && <><TeamBadge slug={deal.fromSlug} crestClassName="size-4" /><ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" /></>}
                         <TeamBadge slug={deal.toSlug} crestClassName="size-4" />

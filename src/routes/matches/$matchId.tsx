@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Card } from "@/components/app-shell";
+import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { HeadToHead } from "@/components/head-to-head";
@@ -100,17 +101,17 @@ function MatchDetail() {
           <div className="px-4 py-6 text-center">
             <div className="flex items-center justify-center gap-3">
               {completed && <RedCardBlocks cards={m.cards.filter((c) => c.side === "home" && c.cardType !== "yellow")} />}
-              <span className="flex flex-1 flex-col items-center gap-2">
+              <ClubLink slug={m.homeSlug} className="flex flex-1 flex-col">
                 <TeamCrest slug={m.homeSlug} className="size-12" />
                 <span className="text-sm font-semibold">{teamName(m.homeSlug)}</span>
-              </span>
+              </ClubLink>
               <div className="num rounded-md bg-surface-muted px-4 py-2 text-2xl font-bold">
                 {completed ? `${score.home}–${score.away}` : "vs"}
               </div>
-              <span className="flex flex-1 flex-col items-center gap-2">
+              <ClubLink slug={m.awaySlug} className="flex flex-1 flex-col">
                 <TeamCrest slug={m.awaySlug} className="size-12" />
                 <span className="text-sm font-semibold">{teamName(m.awaySlug)}</span>
-              </span>
+              </ClubLink>
               {completed && <RedCardBlocks cards={m.cards.filter((c) => c.side === "away" && c.cardType !== "yellow")} />}
             </div>
             {completed && <ShootoutDots match={m} />}
@@ -137,7 +138,7 @@ function MatchDetail() {
                 <div className="px-4 py-4 text-sm">
                   <PlayerLink slug={m.potmSlug ?? null} name={m.potmName} />
                   {m.potmTeamSlug && (
-                    <span className="text-muted-foreground"> · {teamName(m.potmTeamSlug)}</span>
+                    <span className="text-muted-foreground"> · <ClubLink slug={m.potmTeamSlug}>{teamName(m.potmTeamSlug)}</ClubLink></span>
                   )}
                 </div>
               ) : (

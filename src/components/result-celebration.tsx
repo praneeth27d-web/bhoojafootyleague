@@ -62,13 +62,13 @@ function ResultScreen({ match, result, onClose }: { match: Match; result: MatchR
         {result.winner ? (
           <div className="relative flex size-40 items-center justify-center">
             <span aria-hidden="true" className={cn("absolute inset-0 rounded-full border-4 motion-safe:animate-[result-ring_1.2s_ease-out_both]", champions ? "border-[#D4AF37]" : "border-primary")} />
-            <span className="motion-safe:animate-[result-crest_0.7s_cubic-bezier(0.2,1.4,0.4,1)_both]"><TeamCrest slug={result.winner} className="size-24" /></span>
+            <span className="motion-safe:animate-[result-crest_0.7s_cubic-bezier(0.2,1.4,0.4,1)_both]"><TeamCrest link={false} slug={result.winner} className="size-24" /></span>
             {champions && <Trophy aria-hidden="true" className="absolute -bottom-3 size-12 rounded-full bg-background p-2 text-[#D4AF37] motion-safe:animate-[result-rise_0.5s_ease-out_0.6s_both]" />}
           </div>
         ) : (
           <div className="flex items-center gap-6 motion-safe:animate-[result-crest_0.7s_ease-out_both]">
-            <TeamCrest slug={match.homeSlug} className="size-20" />
-            <TeamCrest slug={match.awaySlug} className="size-20" />
+            <TeamCrest link={false} slug={match.homeSlug} className="size-20" />
+            <TeamCrest link={false} slug={match.awaySlug} className="size-20" />
           </div>
         )}
         <p className={cn("mt-7 text-balance text-4xl font-black leading-tight motion-safe:animate-[result-rise_0.5s_ease-out_0.3s_both] sm:text-5xl", champions ? "text-[#D4AF37]" : result.winner ? "text-primary" : "text-foreground")}>{result.title}</p>

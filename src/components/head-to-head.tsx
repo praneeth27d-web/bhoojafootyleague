@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
+import { ClubLink } from "@/components/profile-links";
 import { TeamBadge } from "@/components/team-badge";
 import { formatKickoff, formatShortDate, teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -9,20 +10,20 @@ import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 function RecordPill({
   count,
   label,
-  name,
+  slug,
   pillClass,
 }: {
   count: number;
   label: string;
-  name?: string;
+  slug?: string;
   pillClass: string;
 }) {
   return (
     <div className="flex min-w-16 flex-col items-center gap-1">
       <span className={`num rounded-full px-4 py-1.5 text-sm font-bold ${pillClass}`}>{count}</span>
       <span className="text-xs text-muted-foreground">{label}</span>
-      {name && (
-        <span className="max-w-28 truncate text-[11px] font-semibold text-muted-foreground">{name}</span>
+      {slug && (
+        <ClubLink slug={slug} className="max-w-28 text-[11px] font-semibold text-muted-foreground"><span className="truncate">{teamName(slug)}</span></ClubLink>
       )}
     </div>
   );
@@ -50,14 +51,14 @@ export function HeadToHead({ match, everySeason = false }: { match: Meeting; eve
               <RecordPill
                 count={homeWins}
                 label="Won"
-                name={teamName(match.homeSlug)}
+                slug={match.homeSlug}
                 pillClass="bg-foreground text-background"
               />
               <RecordPill count={draws} label="Drawn" pillClass="bg-muted-foreground/40 text-foreground" />
               <RecordPill
                 count={awayWins}
                 label="Won"
-                name={teamName(match.awaySlug)}
+                slug={match.awaySlug}
                 pillClass="bg-primary text-event-ink"
               />
             </div>

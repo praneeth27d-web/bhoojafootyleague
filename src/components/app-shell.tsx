@@ -19,6 +19,7 @@ import { useState, type ReactNode } from "react";
 import bflLogo from "@/assets/bfl-logo.png";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteSearch } from "@/components/site-search";
 import { SeasonSwitcher } from "@/components/season-switcher";
 import { useSeason } from "@/components/season-context";
 import { LeagueLoading } from "@/components/league-loading";
@@ -111,7 +112,7 @@ export function AppShell({
   children,
 }: {
   title: ReactNode;
-  subtitle?: string;
+  subtitle?: ReactNode;
   badge?: string | null;
   back?: boolean;
   /** Set to false on pages that show no league data, such as sign in. */
@@ -126,7 +127,8 @@ export function AppShell({
     <div className="min-h-screen bg-background">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-sidebar px-4 py-6 lg:flex">
         <Brand />
-        <div className="mt-8 flex-1">
+        <SiteSearch className="mt-6 w-full" />
+        <div className="mt-6 flex-1 overflow-y-auto">
           <NavList />
         </div>
         <div className="space-y-2">
@@ -157,6 +159,7 @@ export function AppShell({
           </SheetContent>
         </Sheet>
         <Brand />
+        <SiteSearch className="ml-auto flex-1" />
       </header>
 
       <div className="lg:pl-60">

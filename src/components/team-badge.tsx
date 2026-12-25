@@ -4,6 +4,7 @@ import chelsea from "@/assets/chelsea.png.asset.json";
 import arsenal from "@/assets/arsenal.png.asset.json";
 import manCity from "@/assets/man-city.png.asset.json";
 import barcelona from "@/assets/barcelona.png.asset.json";
+import { useBadgeTap, useProfileTap } from "@/components/profile-links";
 import { useSeason } from "@/components/season-context";
 import { season1Name } from "@/lib/season1";
 import { useClubs } from "@/lib/club-data";
@@ -29,20 +30,26 @@ export function useTeamName(slug: string) {
   return (season === "1" ? season1Name(slug) : undefined) ?? teamName(slug);
 }
 
-export function TeamCrest({ slug, className }: { slug: string; className?: string | undefined }) {
+/** A club badge. Tapping it opens the club, even inside a match row; `link={false}` turns that off. */
+export function TeamCrest({ slug, className, link = true }: { slug: string; className?: string | undefined; link?: boolean }) {
+  const tappable = useBadgeTap() && link;
+  const openClub = useProfileTap({ club: slug });
   const { season } = useSeason();
   const { allClubs } = useClubs();
   const name = useTeamName(slug);
   const src = (season === "1" ? season1Crests[slug] : undefined) ?? crests[slug] ?? allClubs.find((club) => club.slug === slug)?.crestUrl;
-  if (!src) return <span className="font-semibold">{name}</span>;
+  if (!src) return <span onClick={tappable ? openClub : undefined} className={cn("font-semibold", tappable && "cursor-pointer")}>{name}</span>;
   return (
     <img
       src={src}
       alt={`${name} crest`}
       title={name}
       loading="lazy"
+      onClick={tappable ? openClub : undefined}
       className={cn(
         "size-6 shrink-0 object-contain",
+        // Invisible padding makes the badge easier to tap without moving anything around it.
+        tappable && "-m-1.5 box-content cursor-pointer p-1.5 transition-opacity hover:opacity-75",
         slug === "juventus" && "dark:invert",
         className,
       )}
