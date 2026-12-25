@@ -21,7 +21,7 @@ export type RankingData = {
 export const FACTORS = ["value", "results", "players", "table", "honours", "depth"] as const;
 export type Factor = (typeof FACTORS)[number];
 export const FACTOR_LABELS: Record<Factor, string> = {
-  value: "Squad value",
+  value: "Average value",
   results: "Results",
   players: "Player performances",
   table: "League points",
@@ -141,7 +141,7 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
     return {
       slug, squad, leaguePlayed: league.length,
       factors: {
-        value: squad.length ? 0.6 * mean([...values, 0, 0, 0, 0, 0].slice(0, 5)) + 0.4 * mean(values) : 0,
+        value: mean(values),
         // One imaginary draw steadies clubs with little to go on.
         results: games.length ? resultSum / (resultWeight + 1) : null,
         players: best.length ? mean(best) : null,
@@ -216,8 +216,8 @@ export function powerRankings(data: RankingData): PowerRankings {
   return { clubs: snapshots.at(-1)!.map((c) => ({ ...c, change: moved.get(c.slug) ?? 0 })), updates, latest: days.at(-1) ?? null };
 }
 
-const STRENGTHS: Record<Factor, string> = { value: "the most valuable squad", results: "the best results", players: "the best performing players", table: "the most league points", honours: "the most awards and trophies", depth: "the deepest squad" };
-const POINTS: Record<Factor, string> = { value: "squad value", results: "results", players: "player performances", table: "league points", honours: "awards and trophies", depth: "squad depth" };
+const STRENGTHS: Record<Factor, string> = { value: "the highest average value", results: "the best results", players: "the best performing players", table: "the most league points", honours: "the most awards and trophies", depth: "the deepest squad" };
+const POINTS: Record<Factor, string> = { value: "average value", results: "results", players: "player performances", table: "league points", honours: "awards and trophies", depth: "squad depth" };
 
 /** One plain sentence on why a club is where it is. */
 export function explainRating(club: ClubRating, all: ClubRating[]): string {

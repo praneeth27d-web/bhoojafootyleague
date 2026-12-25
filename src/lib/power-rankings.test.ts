@@ -10,10 +10,15 @@ const match = (home: string, away: string, h: number, a: number, date: string, s
 const data = (extra: Partial<RankingData> = {}): RankingData => ({ season: 3, clubs: ["a", "b", "c"], players: [...squad("a", 50), ...squad("b", 40), ...squad("c", 30)], transfers: [], matches: [], awards: [], trophies: new Map(), ...extra });
 const order = (d: RankingData) => powerRankings(d).clubs.map((c) => c.slug);
 
-test("with nothing played, the most valuable squad leads", () => {
+test("with nothing played, the highest average value leads", () => {
   assert.deepEqual(order(data()), ["a", "b", "c"]);
   assert.equal(powerRankings(data()).updates.length, 0);
   assert.ok(powerRankings(data()).clubs.every((c) => c.change === 0 && c.scores.results === null));
+});
+
+test("a bigger squad doesn't help unless its average value is higher", () => {
+  const clubs = rateClubs(data({ players: [...squad("a", 45, 6), ...squad("b", 40, 8), ...squad("c", 30)] }), "");
+  assert.ok(clubs.find((c) => c.slug === "a")!.scores.value! > clubs.find((c) => c.slug === "b")!.scores.value!);
 });
 
 test("a transfer moves the ranking and is explained on its day", () => {
