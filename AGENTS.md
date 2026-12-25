@@ -75,3 +75,6 @@
 - Fixture difficulty (club Summary, under Team form): `src/lib/fixture-difficulty.ts` colours the next three matches by win share from the Power Rankings: easy from 60%, hard under 40%.
 
 - Practice match (League Admin tab): `src/components/practice-match.tsx` runs the real AdminLiveMatch controls and MatchView on a pretend match kept in page state. AdminLiveMatch saves only through its `store` (src/lib/match-store.ts); never call supabase from it directly, or practice would write to real data.
+
+- Live table: `StandingsTable` counts league matches in progress at their current score (`src/lib/live-table.ts`) and shows places gained. `standings` from useLeague stays official, so playoffs and records never use live scores.
+- Match facts (`src/lib/match-facts.ts`): at most four short lines in a preview, built only from recorded results and transfers.

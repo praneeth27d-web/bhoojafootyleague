@@ -4,6 +4,7 @@ import { Card } from "@/components/app-shell";
 import { betterSide, CompareRow } from "@/components/compare-row";
 import { LineupPitch } from "@/components/lineup-pitch";
 import { ClubLink } from "@/components/profile-links";
+import { MatchFacts } from "@/components/match-facts";
 import { useSeason } from "@/components/season-context";
 import { TableForm } from "@/components/table-form";
 import { TeamCrest } from "@/components/team-badge";
@@ -85,6 +86,8 @@ export function MatchPreview({ match, onOpenLineup }: { match: Match; onOpenLine
   return (
     <>
       <WinChance match={match} teamName={teamName} />
+
+      <MatchFacts match={match} teamName={teamName} />
 
       <Card title="How they compare">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 text-sm font-semibold">

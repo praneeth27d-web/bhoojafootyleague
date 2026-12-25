@@ -2,7 +2,9 @@ import { releaseClause } from "@/lib/market-value";
 import { legInfo, legNumber } from "@/lib/season-outcomes";
 import { LiveBadge, ShootoutDots } from "@/components/live-match";
 import { liveScore } from "@/lib/live-match";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { liveTable, type LiveRow } from "@/lib/live-table";
 import { type Match, type MatchCard, type Player } from "@/lib/league";
 import { formatShortDate, teamName } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -17,14 +19,22 @@ import { useSeason } from "@/components/season-context";
 import { qualification } from "@/lib/clubs";
 
 export function StandingsTable({ highlight, compact = true }: { highlight?: string; compact?: boolean }) {
-  const { standings: rows, matches, knockouts } = useLeague();
+  const { standings, matches, knockouts, teams } = useLeague();
   const { season } = useSeason();
+  const live = liveTable(matches, teams);
+  const rows: LiveRow[] = live ?? standings.map((row) => ({ ...row, change: 0, playing: null }));
   const showNext = !compact && Number(season) >= SQUAD_RULES_FROM_SEASON;
   const barClass = (pos: number) => {
     const q = qualification(Number(season), pos, rows.length);
     return q === "qualified" ? "bg-pos-top" : q === "playoffs" ? (Number(season) >= 3 ? "bg-pos-top" : "bg-pos-mid") : q === "eliminated" ? "bg-pos-low" : "bg-transparent";
   };
   return (
+    <>
+    {live && (
+      <p className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
+        <LiveBadge /><span><strong className="text-foreground">As it stands.</strong> Changes with every goal.</span>
+      </p>
+    )}
     <div className="overflow-x-auto">
       <table className={cn("w-full text-sm", compact ? "min-w-[360px]" : showNext ? "min-w-[820px]" : "min-w-[760px]")}>
         <caption className="sr-only">League standings</caption>
@@ -64,9 +74,15 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
                     }
                   />
                   <span className="num text-muted-foreground">{r.pos}</span>
+                  {r.change !== 0 && (
+                    <span className={cn("num -ml-1.5 flex items-center text-[11px] font-bold", r.change > 0 ? "text-primary" : "text-destructive")} aria-label={`${r.change > 0 ? "Up" : "Down"} ${Math.abs(r.change)}`}>
+                      {r.change > 0 ? <ArrowUp className="size-3" aria-hidden="true" /> : <ArrowDown className="size-3" aria-hidden="true" />}{Math.abs(r.change)}
+                    </span>
+                  )}
                 </span>
               </td>
               <td className="px-4 py-3">
+                <span className={r.playing ? "flex min-h-8.5 items-center gap-3" : "contents"}>
                 <Link
                   to="/teams/$teamSlug/table"
                   params={{ teamSlug: r.team.slug }}
@@ -75,6 +91,13 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
                 >
                   <TeamBadge slug={r.team.slug} showName crestClassName="size-7" />
                 </Link>
+                {r.playing && (
+                  <Link to="/matches/$matchId" params={{ matchId: r.playing.matchId }} aria-label={`Live: ${r.playing.goalsFor}–${r.playing.goalsAgainst} against ${teamName(r.playing.opponent)}`}
+                    className={cn("num shrink-0 rounded px-1.5 py-0.5 text-xs font-bold transition-opacity hover:opacity-80", teamResultStyles[r.playing.goalsFor > r.playing.goalsAgainst ? "W" : r.playing.goalsFor < r.playing.goalsAgainst ? "L" : "D"].classes)}>
+                    {r.playing.goalsFor}–{r.playing.goalsAgainst}
+                  </Link>
+                )}
+                </span>
               </td>
 
               {!compact && [r.played, r.won, r.drawn, r.lost].map((v, i) => (
@@ -94,6 +117,7 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
