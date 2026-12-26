@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { playerWebs, websToCompare, type PlayerWeb } from "./player-web";
+import { playerRatings, playerWebs, websToCompare, type PlayerWeb } from "./player-web";
 
 const p = (id: string, position = "CM", warnings = 0, matchesBanned = 0) => ({ id, slug: id, position, warnings, matchesBanned });
 const line = (playerId: string, positionIndex: number, extra: object = {}) => ({ playerId, side: "home", role: "starter", positionIndex, played: true, isReplacement: false, ...extra });
@@ -122,4 +122,12 @@ test("goals are scored by how many per game, not by rank", () => {
   const players = [p("a"), p("b"), p("c")];
   const goals = (id: string) => score(playerWebs(id, players, matches), "goals");
   assert.deepEqual([goals("b"), goals("a"), goals("c")], [100, 20, 0]);
+});
+
+test("ratings are the listed web's, or the other one when only that has enough games", () => {
+  const matches = times(3, () => game([line("a", 0), line("b", 1), line("k", 2)], { goals: [goal("b")] }));
+  const players = [p("a", "CB"), p("b"), p("k", "GK"), p("c")];
+  const ratings = playerRatings(players, matches);
+  for (const id of ["a", "b", "k"]) assert.equal(ratings.get(id), playerWebs(id, players, matches).find((w) => w.rating !== null)!.rating);
+  assert.equal(ratings.has("c"), false);
 });

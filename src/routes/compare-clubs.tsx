@@ -15,6 +15,7 @@ import { formatCr, marketValueAmount, squadValueStats } from "@/lib/market-value
 import { clubPreview, playersToWatch, previewMatches, recentStats } from "@/lib/match-preview";
 import { calculatePlayerStatistics } from "@/lib/player-statistics";
 import { useAwardHistory } from "@/lib/use-award-history";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 import { cn } from "@/lib/utils";
 
 /** Clubs and players stay in the address, so a comparison can be shared. */
@@ -51,6 +52,7 @@ function CompareClubs() {
   const raw = useLeagueRaw();
   const { teams, allClubs, teamName } = useClubs();
   const { wins } = useAwardHistory();
+  const ratingOf = usePlayerRatings();
 
   const a = teams.find((t) => t.slug === search.a)?.slug ?? teams.find((t) => t.slug !== search.b)?.slug ?? "";
   const b = teams.find((t) => t.slug === search.b && t.slug !== a)?.slug ?? teams.find((t) => t.slug !== a)?.slug ?? "";
@@ -218,6 +220,7 @@ function CompareClubs() {
                 {row("Total G/A", home.key.stats.goals + home.key.stats.assists, away.key.stats.goals + away.key.stats.assists)}
                 {row("G/A in last 5", home.key.recent.goals + home.key.recent.assists, away.key.recent.goals + away.key.recent.assists)}
                 {row("Player of the match", home.key.stats.potm, away.key.stats.potm)}
+                {row("Rating", ratingOf(home.key.player.id, "all"), ratingOf(away.key.player.id, "all"))}
                 {row("Matches", home.key.stats.appearances, away.key.stats.appearances)}
                 {row("Awards", home.key.awards, away.key.awards)}
               </div>

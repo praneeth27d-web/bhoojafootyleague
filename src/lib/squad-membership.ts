@@ -59,3 +59,9 @@ export function squadMembership(rosters: SeasonRoster[], season: number): (playe
     };
   };
 }
+
+/** Who belongs to a season: everyone registered in it, or everyone who had joined by then when it has no squad records. */
+export function registeredIn(rosters: SeasonRoster[], season: number): (player: { id: string; introduced_season?: number }) => boolean {
+  const rows = new Set(rosters.filter((r) => r.season === season).map((r) => r.player_id));
+  return (player) => (player.introduced_season ?? 1) <= season && (rows.size === 0 || rows.has(player.id));
+}

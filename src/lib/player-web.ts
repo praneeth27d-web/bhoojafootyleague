@@ -186,25 +186,45 @@ function ratingOf(corners: Corner[], role: PlayerWeb["role"]): number | null {
  * with players on three games or more in goal, counting only those games.
  */
 export function playerWebs(playerId: string, players: WebPlayer[], matches: Match[]): PlayerWeb[] {
-  const player = players.find((p) => p.id === playerId);
-  if (!player) return [];
-  const others = players.filter((p) => p.id !== playerId).map((p) => ({ p, games: gamesOf(p.id, matches), discipline: cardPoints(p, matches) }));
-  const statsOf = (pick: (game: Game) => boolean) => others.flatMap(({ p, games, discipline }) => {
-    const counted = games.filter(pick);
-    return counted.length < WEB_GAMES ? [] : [statsIn(p, counted, discipline)];
+  return websOf(playerId, records(players, matches));
+}
+
+/** Everyone's rating by player id: the web for how they are listed, or their other one if only that has enough games. */
+export function playerRatings(players: WebPlayer[], matches: Match[]): Map<string, number> {
+  const all = records(players, matches);
+  return new Map(players.flatMap((p) => {
+    const rating = websOf(p.id, all).find((w) => w.rating !== null)?.rating;
+    return rating == null ? [] : [[p.id, rating] as const];
+  }));
+}
+
+type PlayerRecord = { player: WebPlayer; games: Game[]; discipline: number; all: Stats | null; inGoal: Stats | null };
+
+/** Each player's games and what they add up to, null with too few games to be compared with. */
+function records(players: WebPlayer[], matches: Match[]): PlayerRecord[] {
+  return players.map((player) => {
+    const games = gamesOf(player.id, matches);
+    const kept = games.filter((g) => g.inGoal);
+    const discipline = cardPoints(player, matches);
+    const stats = (counted: Game[]) => (counted.length < WEB_GAMES ? null : statsIn(player, counted, discipline));
+    return { player, games, discipline, all: stats(games), inGoal: stats(kept) };
   });
-  const rivals = statsOf(() => true);
-  const keepers = statsOf((g) => g.inGoal);
-  const all = gamesOf(playerId, matches);
-  const discipline = cardPoints(player, matches);
+}
+
+function websOf(playerId: string, everyone: PlayerRecord[]): PlayerWeb[] {
+  const own = everyone.find((r) => r.player.id === playerId);
+  if (!own) return [];
+  const others = everyone.filter((r) => r !== own);
+  const rivals = others.flatMap((r) => r.all ?? []);
+  const keepers = others.flatMap((r) => r.inGoal ?? []);
   const web = (role: PlayerWeb["role"]): PlayerWeb => {
-    const games = all.filter((g) => g.inGoal === (role === "keeper"));
+    const games = own.games.filter((g) => g.inGoal === (role === "keeper"));
     if (games.length < WEB_GAMES) return { role, games: games.length, corners: null, rating: null };
-    const own = statsIn(player, games, discipline);
-    const corners = (role === "keeper" ? KEEP : OUTFIELD).map((key) => (role === "keeper" && key !== "discipline" ? cornerFor(key, own, keepers, true) : cornerFor(key, own, rivals)));
+    const stats = statsIn(own.player, games, own.discipline);
+    const corners = (role === "keeper" ? KEEP : OUTFIELD).map((key) => (role === "keeper" && key !== "discipline" ? cornerFor(key, stats, keepers, true) : cornerFor(key, stats, rivals)));
     return { role, games: games.length, corners, rating: ratingOf(corners, role) };
   };
-  const listed: PlayerWeb["role"] = isKeeper(player.position) ? "keeper" : "outfield";
+  const listed: PlayerWeb["role"] = isKeeper(own.player.position) ? "keeper" : "outfield";
   const other = web(listed === "keeper" ? "outfield" : "keeper");
   return other.corners ? [web(listed), other] : [web(listed)];
 }

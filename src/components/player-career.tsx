@@ -7,9 +7,10 @@ import type { Player } from "@/lib/league";
 import { useLeagueRaw } from "@/lib/league-data";
 import { formatCr } from "@/lib/market-value";
 import { axisTicks, careerValues, playerCareer, type CareerValue } from "@/lib/player-career";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 import { cn } from "@/lib/utils";
 
-const columns = "grid grid-cols-[minmax(0,1fr)_2.5rem_2.5rem_3.25rem] items-center gap-2 px-4";
+const columns = "grid grid-cols-[minmax(0,1fr)_2.25rem_2.25rem_3.25rem_3.25rem] items-center gap-2 px-4";
 
 /**
  * One bar per season, all measured from zero so their heights can be compared fairly. The bars share the full width,
@@ -57,9 +58,10 @@ function ValueChart({ values, name }: { values: CareerValue[]; name: string }) {
   );
 }
 
-/** Season-by-season goals and assists. The last column is total G/A, or saves for goalkeepers. */
+/** Season-by-season goals, assists, total G/A (saves for goalkeepers) and web rating. */
 export function PlayerCareer({ player }: { player: Player }) {
   const raw = useLeagueRaw();
+  const ratingOf = usePlayerRatings();
   const career = playerCareer(player.id, raw);
   const values = careerValues(player.id, raw.players.find((p) => p.id === player.id)?.market_value ?? null, raw.rosters ?? []);
   const keeper = playerLine(player.position) === "GK";
@@ -76,6 +78,7 @@ export function PlayerCareer({ player }: { player: Player }) {
             <img src={assistBootDark} alt="" className="hidden size-5 object-contain dark:block" />
           </span>
           <span role="columnheader" title={keeper ? "Saves" : "Total goals and assists"} className="text-center text-xs font-bold text-muted-foreground">{last}</span>
+          <span role="columnheader" className="text-center text-xs font-bold text-muted-foreground">Rating</span>
         </div>
         {career.map((s) => (
           <div key={s.season} role="row" className={`${columns} border-b border-border py-4 last:border-0`}>
@@ -83,6 +86,7 @@ export function PlayerCareer({ player }: { player: Player }) {
             <span role="cell" className="num text-center text-sm font-semibold">{s.goals}</span>
             <span role="cell" className="num text-center text-sm font-semibold">{s.assists}</span>
             <span role="cell" className="flex justify-center"><span className="num min-w-11 rounded-md bg-pos-top px-2 py-1 text-center text-sm font-bold text-event-ink">{keeper ? (s.saves ?? "–") : s.total}</span></span>
+            <span role="cell" className="num text-center text-sm font-semibold">{ratingOf(player.id, s.season) ?? "–"}</span>
           </div>
         ))}
       </div>

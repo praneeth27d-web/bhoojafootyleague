@@ -14,10 +14,12 @@ import type { Match, Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import { formatCr } from "@/lib/market-value";
 import { clubPreview, playersToWatch, previewMatches, recentStats, type RecentStats } from "@/lib/match-preview";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function WatchList({ players, noMatches }: { noMatches: string; players: { player: Player; stats: RecentStats }[] }) {
+  const ratingOf = usePlayerRatings();
   if (players.length === 0) return <p className="py-2 text-sm text-muted-foreground">No players in this squad yet.</p>;
   return (
     <ul className="divide-y divide-border">
@@ -33,6 +35,7 @@ function WatchList({ players, noMatches }: { noMatches: string; players: { playe
                   : `${plural(stats.goals, "goal")}, ${plural(stats.assists, "assist")}${stats.potm > 0 ? `, ${stats.potm}× player of the match` : ""} in ${stats.played === 1 ? "last match" : `last ${stats.played} matches`}`}
               </span>
             </span>
+            {ratingOf(player.id) !== null && <span className="shrink-0 text-right"><span className="num block font-black text-primary">{ratingOf(player.id)}</span><span className="block text-[11px] text-muted-foreground">Rating</span></span>}
           </Link>
         </li>
       ))}

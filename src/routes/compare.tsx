@@ -7,6 +7,8 @@ import { teamName, type Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import { marketValueAmount } from "@/lib/market-value";
 import { compareStatisticValues } from "@/lib/player-statistics";
+import { WEBS_FROM_SEASON } from "@/lib/player-web";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 
 export const Route = createFileRoute("/compare")({
   head: () => ({
@@ -38,7 +40,7 @@ type StatDef = {
   better: "higher" | "lower";
 };
 
-const statGroups: { title: string; info?: { label: string; render: (p: Player) => ReactNode }[]; stats?: StatDef[] }[] = [
+const baseGroups: { title: string; info?: { label: string; render: (p: Player) => ReactNode }[]; stats?: StatDef[] }[] = [
   {
     title: "Player Information",
     info: [
@@ -97,7 +99,11 @@ const statGroups: { title: string; info?: { label: string; render: (p: Player) =
 ];
 
 function ComparePage() {
-  const { players } = useLeague();
+  const { players, season } = useLeague();
+  const ratingOf = usePlayerRatings();
+  const statGroups = baseGroups.map((group) => group.title === "Performance" && season >= WEBS_FROM_SEASON
+    ? { ...group, stats: [...(group.stats ?? []), { label: "Rating", value: (p: Player) => ratingOf(p.id), better: "higher" as const }] }
+    : group);
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name));
   const [count, setCount] = useState(2);
   const [picked, setPicked] = useState<(Player | null)[]>([null, null]);

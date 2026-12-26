@@ -11,6 +11,8 @@ import { useLeague } from "@/lib/league-data";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { SEASON_TEAM, teamPicks, totwLabel, totwWindows } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
+import { WEBS_FROM_SEASON } from "@/lib/player-web";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 
 const linkClass = "text-xs font-semibold text-primary hover:underline";
 
@@ -45,6 +47,7 @@ function TopThree({ title, players, value, empty }: { title: string; players: Pl
 export function HomeSections() {
   const { matches, knockouts, transfers, players, allMatches, season } = useLeague();
   const { picks, loading } = useTeamOfWeek();
+  const ratingOf = usePlayerRatings();
   const { stage, upcoming, results } = homeMatches(matches, knockouts);
   const playoffs = stage === "playoffs";
   const recent = season >= SQUAD_RULES_FROM_SEASON;
@@ -66,6 +69,7 @@ export function HomeSections() {
           <TopThree title="Golden Boot" players={players} value={(p) => p.goals} empty="No goals yet." />
           <TopThree title="Golden Playmaker" players={players} value={(p) => p.assists} empty="No assists yet." />
           <TopThree title="Golden Crown" players={players} value={(p) => p.goals + p.assists} empty="No goals or assists yet." />
+          {season >= WEBS_FROM_SEASON && <TopThree title="Highest Rating" players={players} value={(p) => ratingOf(p.id) ?? 0} empty="Ratings need 3 games." />}
           {(recent || players.some((p) => p.saves)) && <TopThree title="Most Saves" players={players} value={(p) => p.saves ?? 0} empty="No saves recorded yet." />}
         </div>
       </Card>

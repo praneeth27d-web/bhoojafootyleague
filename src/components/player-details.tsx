@@ -6,6 +6,8 @@ import { useSeason } from "@/components/season-context";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { totwAppearances } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
+import { WEBS_FROM_SEASON } from "@/lib/player-web";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 import { ClubLink } from "@/components/profile-links";
 import { TeamBadge } from "@/components/team-badge";
 import { formatShortDate, teamName, type Player } from "@/lib/league";
@@ -38,6 +40,8 @@ export function PlayerDetails({ player }: { player: Player }) {
   const [expanded, setExpanded] = useState(false);
   const season = Number(useSeason().season);
   const { picks: totwPicks } = useTeamOfWeek();
+  const ratingOf = usePlayerRatings();
+  const rating = season >= WEBS_FROM_SEASON ? [{ label: "Rating", value: ratingOf(player.id) ?? "—" }] : [];
   const teamValue = player.loanFromSlug ? (
     <span className="inline-flex flex-col items-end gap-1">
       <ClubLink slug={player.teamSlug} className="justify-end"><TeamBadge slug={player.teamSlug} className="justify-end" /></ClubLink>
@@ -55,6 +59,7 @@ export function PlayerDetails({ player }: { player: Player }) {
     { label: "Preferred Foot", value: player.preferredFoot ? player.preferredFoot.charAt(0).toUpperCase() + player.preferredFoot.slice(1) : "Not set" },
     { label: "Appearances", value: player.appearances },
     { label: "Total G/A", value: player.goals + player.assists },
+    ...rating,
   ];
 
   const sections = [
@@ -74,6 +79,7 @@ export function PlayerDetails({ player }: { player: Player }) {
       rows: [
         { label: "Appearances", value: player.appearances },
         { label: "Total POTM", value: player.potm },
+        ...rating,
         ...(season >= SQUAD_RULES_FROM_SEASON ? [{ label: "Team of the Week", value: totwAppearances(totwPicks, player.id, season) }] : []),
       ],
     },

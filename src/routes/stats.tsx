@@ -9,10 +9,12 @@ import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { marketValueAmount, releaseClause } from "@/lib/market-value";
 import { calculatePlayerStatistics, compareStatisticValues } from "@/lib/player-statistics";
 import { useAwardHistory } from "@/lib/use-award-history";
+import { WEB_GAMES } from "@/lib/player-web";
 import { totwAppearances } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 
-const metrics = ["goals", "assists", "ga", "potm", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "saves", "savePercentage", "penaltySaves", "penaltySaveRate", "penaltiesGivenAway", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
+const metrics = ["goals", "assists", "ga", "potm", "rating", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "saves", "savePercentage", "penaltySaves", "penaltySaveRate", "penaltiesGivenAway", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
 const awardMetrics = new Set<string>(["awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"]);
 type Metric = (typeof metrics)[number];
 type Search = { metric: Metric; club: string; scope: "season" | "all" };
@@ -23,6 +25,7 @@ const metricLabel: Record<Metric, string> = {
   assists: "Assists",
   ga: "Total G/A",
   potm: "Total POTM",
+  rating: "Rating",
   appearances: "Appearances",
   totw: "Team of the Week",
   marketValue: "Market Value",
@@ -98,13 +101,15 @@ function StatsPage() {
   const { counts } = useAwardHistory();
   const { picks: totwPicks } = useTeamOfWeek();
   const totwCount = (p: Player) => totwAppearances(totwPicks, p.id, scope === "all" ? "all" : season);
+  const ratingOf = usePlayerRatings();
+  const rating = (p: Player) => ratingOf(p.id, scope === "all" ? "all" : season);
   const isAward = awardMetrics.has(metric);
   const awardCount = (p: Player) => {
     const c = counts.get(p.id);
     return c ? c[metric === "awards" ? "total" : (metric as keyof typeof c)] : 0;
   };
-  const value = (p: Player) => metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : (metric === "marketValue" || metric === "releaseClause" ? marketValueAmount(p.marketValue) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? -1);
-  const displayValue = (p: Player) => metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : metric === "releaseClause" ? releaseClause(p.marketValue) ?? "—" : metric === "penaltyConversion" || metric === "penaltySaveRate" || metric === "savePercentage" ? percent(p[metric]) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
+  const value = (p: Player) => metric === "rating" ? rating(p) ?? -1 : metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : (metric === "marketValue" || metric === "releaseClause" ? marketValueAmount(p.marketValue) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? -1);
+  const displayValue = (p: Player) => metric === "rating" ? rating(p) ?? "—" : metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : metric === "releaseClause" ? releaseClause(p.marketValue) ?? "—" : metric === "penaltyConversion" || metric === "penaltySaveRate" || metric === "savePercentage" ? percent(p[metric]) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
 
   const rows = [...players]
     .filter((p) => club === "all" || (p.inSquad && p.teamSlug === club))
@@ -246,6 +251,9 @@ function StatsPage() {
             </tbody>
           </table>
         </div>
+        {metric === "rating" && (
+          <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Ratings are out of 100 and come from each player's web. A player needs {WEB_GAMES} games to get one.</p>
+        )}
         {(isAward || scope === "all") && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
             {isAward ? "Awards count every finished season from Season 2 onward, whichever button is selected." : "All seasons starts from Season 2, because Season 1's stats are incomplete."}

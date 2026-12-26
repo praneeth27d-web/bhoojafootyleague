@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSeason } from "@/components/season-context";
 import { calculatePlayerStatistics } from "@/lib/player-statistics";
 import { rosterForSeason, type SeasonRoster } from "@/lib/transfer-deals";
-import { SQUAD_RULES_FROM_SEASON, squadMembership } from "@/lib/squad-membership";
+import { SQUAD_RULES_FROM_SEASON, squadMembership, registeredIn } from "@/lib/squad-membership";
 import { useClubs } from "@/lib/club-data";
 import { PENALTY_EVENT_LABELS,
   computeStandings,
@@ -284,8 +284,8 @@ export function useLeague(scope: "season" | "all" = "season") {
 
     // Timelag: a season with roster rows lists only the players registered in it, so removing a player from one season leaves others intact.
     const seasonRows = (raw.rosters ?? []).filter((r) => r.season === seasonNumber);
-    const inSeason = new Set(seasonRows.map((r) => r.player_id));
-    const players: Player[] = raw.players.filter((p) => (effectiveScope === "all" || ((p.introduced_season ?? 1) <= seasonNumber && (seasonRows.length === 0 || inSeason.has(p.id))))).map((p) => ({
+    const inSeason = registeredIn(raw.rosters ?? [], seasonNumber);
+    const players: Player[] = raw.players.filter((p) => effectiveScope === "all" || inSeason(p)).map((p) => ({
       id: p.id,
       slug: p.slug,
       name: p.name,

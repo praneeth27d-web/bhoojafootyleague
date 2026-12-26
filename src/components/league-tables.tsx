@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { teamResult, teamResultStyles } from "@/lib/team-form";
 import { TableForm } from "@/components/table-form";
 import { useSeason } from "@/components/season-context";
+import { WEBS_FROM_SEASON } from "@/lib/player-web";
+import { usePlayerRatings } from "@/lib/use-player-ratings";
 import { qualification } from "@/lib/clubs";
 
 export function StandingsTable({ highlight, compact = true }: { highlight?: string; compact?: boolean }) {
@@ -224,6 +226,8 @@ export function PlayerRows({
   showTeam?: boolean;
   showRelease?: boolean;
 }) {
+  const ratingOf = usePlayerRatings();
+  const showRating = Number(useSeason().season) >= WEBS_FROM_SEASON;
   const sorted = [...players].sort(
     (a, b) =>
       Number(b.captain) - Number(a.captain) ||
@@ -244,7 +248,7 @@ export function PlayerRows({
               </th>
             )}
             {showRelease && <th scope="col" className="px-3 py-2 text-right font-semibold" title="Release clause (market value + 10%)">Release</th>}
-            {["G", "A", "G/A", "POTM"].map((h) => (
+            {["G", "A", "G/A", "POTM", ...(showRating ? ["Rating"] : [])].map((h) => (
               <th key={h} scope="col" className="px-3 py-2 text-right font-semibold">
                 {h}
               </th>
@@ -321,6 +325,7 @@ export function PlayerRows({
               <td className="num px-3 py-3 text-right">{p.assists}</td>
               <td className="num px-3 py-3 text-right font-bold">{p.goals + p.assists}</td>
               <td className="num px-3 py-3 text-right">{p.potm}</td>
+              {showRating && <td className="num px-3 py-3 text-right font-bold">{ratingOf(p.id) ?? "—"}</td>}
             </tr>
           ))}
         </tbody>
