@@ -17,7 +17,7 @@ test("a web needs three games, and every outfield position has the same corners"
   assert.deepEqual(keys("CB"), keys("ST"));
   assert.deepEqual(keys("LB"), keys("ST"));
   assert.deepEqual(keys("RB"), keys("ST"));
-  assert.deepEqual(keys("GK"), ["assists", "saves", "penaltySaves", "givenAway", "discipline", "defence"]);
+  assert.deepEqual(keys("GK"), ["saves", "savePercentage", "discipline", "potm", "ga", "defence"]);
 });
 
 test("three games in goal add a second web, each counting only its own games", () => {
@@ -33,7 +33,7 @@ test("saves count as keeping goal, even for a player who didn't start there", ()
   const matches = times(3, () => game([line("a", 2, { saves: 4 })]));
   const webs = playerWebs("a", [p("a")], matches);
   assert.deepEqual(webs.map((w) => w.role), ["outfield", "keeper"]);
-  assert.match(webs[1]!.corners!.find((c) => c.key === "saves")!.detail, /^4\.0 saves/);
+  assert.match(webs[1]!.corners!.find((c) => c.key === "saves")!.detail, /^12 saves/);
 });
 
 test("the penalties corner averages earned, conversion and given away", () => {
@@ -59,17 +59,12 @@ test("warnings and bans pull discipline down", () => {
   assert.match(banned[0]!.corners!.find((c) => c.key === "discipline")!.detail, /^2\.3 card points/);
 });
 
-test("giving away fewer penalties scores higher, and a keeper's penalty saves are a real percentage", () => {
+test("giving away fewer penalties scores higher", () => {
   const conceded = { playerId: "b", eventType: "conceded" };
   const penalty = { ...goal("z", true), recordedAt: null };
   const matches = times(3, () => game([line("a", 1), line("b", 2), line("k", 0), line("z", 1, { side: "away" })], { penaltyEvents: [conceded, { playerId: "k", eventType: "saved" }], goals: [penalty] }));
   const players = [p("a", "CB"), p("b", "CB"), p("k", "GK"), p("z", "ST")];
   assert.ok(score(playerWebs("a", players, matches), "penalties")! > score(playerWebs("b", players, matches), "penalties")!);
-  assert.equal(score(playerWebs("k", players, matches), "penaltySaves"), 50);
-  assert.equal(score(playerWebs("k", players, matches), "givenAway"), 100);
-  const old = matches.map((m) => ({ ...m, season: 2 }));
-  assert.equal(score(playerWebs("k", players, old), "givenAway"), null);
-  assert.equal(playerWebs("k", players, old)[0]!.corners!.find((c) => c.key === "penaltySaves")!.missing, "Not recorded");
 });
 
 test("comparing picks the web that matches the others", () => {
@@ -81,4 +76,14 @@ test("comparing picks the web that matches the others", () => {
   assert.deepEqual(websToCompare([[out, gk], [out, gk]], []).map((w) => w!.role), ["outfield", "outfield"]);
   assert.deepEqual(websToCompare([[out, gk], [gk]], ["outfield"]).map((w) => w!.role), ["outfield", "keeper"]);
   assert.deepEqual(websToCompare([[], [gk]], []), [null, gk]);
+});
+
+test("keepers get total saves and the real save percentage", () => {
+  const make = (saves: number | null, season = 3) => times(3, () => game([line("k", 0, { saves }), line("o", 0, { side: "away", saves: saves === null ? null : 2 }), line("a", 1)], { season }));
+  const players = [p("k", "GK"), p("o", "GK"), p("a")];
+  const corner = (matches: Match[], key: string) => playerWebs("k", players, matches)[0]!.corners!.find((c) => c.key === key)!;
+  // 6 saves a game and 2 conceded: 18 of 24.
+  assert.deepEqual([corner(make(6), "savePercentage").score, corner(make(6), "savePercentage").detail], [75, "18 saved, 6 conceded"]);
+  assert.deepEqual([corner(make(6), "saves").score, corner(make(6), "saves").detail], [100, "18 saves, 1st of 2 keepers"]);
+  for (const old of [make(null), make(0, 2)]) assert.deepEqual([corner(old, "saves").score, corner(old, "savePercentage").missing], [null, "Not recorded"]);
 });

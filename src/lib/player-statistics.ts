@@ -1,8 +1,9 @@
+import { keeperGame, savePercentage, SAVES_FROM_SEASON } from "./save-rate";
 import { PENALTY_DETAILS_FROM_SEASON, penaltyRecord } from "./penalty-saves";
 
-export type StatMatch = { id: string; status: string; potm_player_id: string | null; season?: number };
+export type StatMatch = { id: string; status: string; potm_player_id: string | null; season?: number; home_goals?: number | null; away_goals?: number | null };
 export type StatGoal = { match_id: string; scorer_id: string; assist_id: string | null; is_penalty: boolean; is_own_goal: boolean; created_at?: string };
-export type StatLineup = { match_id: string; player_id: string; played: boolean; is_replacement: boolean; side?: "home" | "away"; role?: string; position_index?: number };
+export type StatLineup = { match_id: string; player_id: string; played: boolean; is_replacement: boolean; side?: "home" | "away"; role?: string; position_index?: number; saves?: number | null };
 export type StatSub = { match_id: string; player_out_id: string; player_in_id: string; side: string; created_at?: string };
 export type StatCard = { match_id: string; player_id: string; card_type: string };
 export type StatPenalty = { match_id: string; player_id: string; event_type: string };
@@ -43,7 +44,25 @@ export function calculatePlayerStatistics(playerId: string, data: { matches: Sta
     saved += record.saved;
     letIn += record.letIn;
   }
+  const inGoal = data.matches.flatMap((match) => {
+    if (!eligible(match.id)) return [];
+    const lineup = data.lineups.filter((l) => l.match_id === match.id);
+    const game = keeperGame(playerId, {
+      season: match.season ?? SAVES_FROM_SEASON,
+      lineup: lineup.map((l) => ({ playerId: l.player_id, side: l.side ?? "home", starter: l.role === "starter", place: l.position_index ?? -1, saves: l.saves ?? null })),
+      swaps: (data.subs ?? []).filter((s) => s.match_id === match.id).map((s) => ({ side: s.side === "away" ? "away" : "home", outId: s.player_out_id, inId: s.player_in_id, at: s.created_at ?? null })),
+      score: { home: match.home_goals ?? 0, away: match.away_goals ?? 0 },
+      goals: data.goals.filter((g) => g.match_id === match.id).flatMap((g) => {
+        const side = lineup.find((l) => l.player_id === g.scorer_id)?.side;
+        return side ? [{ against: (side === "home") === g.is_own_goal ? "home" as const : "away" as const, at: g.created_at ?? null }] : [];
+      }),
+    });
+    return game ? [game] : [];
+  });
+  const saves = inGoal.reduce((total, g) => total + g.saves, 0);
   return {
+    saves: inGoal.length ? saves : null,
+    savePercentage: inGoal.length ? savePercentage(saves, inGoal.reduce((total, g) => total + g.conceded, 0)) : null,
     appearances: new Set(data.lineups.filter((l) => l.player_id === playerId && l.played && eligible(l.match_id)).map((l) => l.match_id)).size,
     goals: scored.length,
     ownGoals: data.goals.filter((g) => g.scorer_id === playerId && g.is_own_goal && eligible(g.match_id)).length,

@@ -42,6 +42,8 @@ export type Player = {
   redCards: number;
   /** Goalkeeper saves; missing until the referee can record them. */
   saves?: number | null;
+  /** Saves out of saves plus goals conceded, or null for someone who never kept goal with saves recorded. */
+  savePercentage: number | null;
 };
 
 export type MatchGoal = {

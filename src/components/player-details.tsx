@@ -92,6 +92,11 @@ export function PlayerDetails({ player }: { player: Player }) {
         { label: "Penalties Missed", value: player.penaltiesMissed },
         { label: "Penalties Earned", value: player.penaltiesEarned },
         { label: "Penalty Conversion", value: percent(player.penaltyConversion) },
+        // Outfield players never have saves, so only keepers and players who have kept goal see these.
+        ...(player.saves == null && player.position !== "GK" ? [] : [
+          { label: "Saves", value: player.saves ?? "—" },
+          { label: "Save %", value: percent(player.savePercentage) },
+        ]),
         ...(player.penaltiesGivenAway === null ? [] : [
           { label: "Penalty Saves", value: player.penaltySaves ?? 0 },
           { label: "Penalty Save %", value: percent(player.penaltySaveRate) },
