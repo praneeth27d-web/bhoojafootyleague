@@ -5,7 +5,7 @@ import { LiveBadge, useNow } from "@/components/live-match";
 import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import type { Match } from "@/lib/league";
-import { liveChances, type LiveSituation } from "@/lib/live-chances";
+import { cardCounts, liveChances, pendingPenalty, type LiveSituation } from "@/lib/live-chances";
 import { liveScore, liveSeconds } from "@/lib/live-match";
 import { powerRankings } from "@/lib/power-rankings";
 import { tieState } from "@/lib/season-outcomes";
@@ -35,11 +35,11 @@ export function WinChance({ match, teamName }: { match: Match; teamName: (slug: 
   const canDraw = !match.round || tie.leg === 1 || tie.waitingForFirstLeg;
   const before: LiveSituation = { ratings, score: NIL, lead, period: "first", seconds: 0, added: { first: 0, second: 0 }, canDraw, shootout: [] };
   const start = liveChances(before);
-  const sentOff = (side: "home" | "away") => new Set(match.cards.filter((c) => c.side === side && c.cardType !== "yellow").map((c) => c.playerId)).size;
+  const penalty = live ? pendingPenalty(match, now) : null;
   const { home, draw, away } = live ? liveChances({
     ...before, score: liveScore(match), period: match.livePeriod, seconds: liveSeconds(match.livePeriod, match.periodStartedAt, now),
     added: { first: match.extraTimeFirst ?? 0, second: match.extraTimeSecond ?? 0 }, shootout: match.shootout ?? [],
-    sentOff: { home: sentOff("home"), away: sentOff("away") },
+    ...cardCounts(match.cards), penalty,
   }) : start;
 
   const club = (slug: string, chance: number, leads: boolean, right: boolean) => (
@@ -63,9 +63,10 @@ export function WinChance({ match, teamName }: { match: Match; teamName: (slug: 
           {canDraw && <span className={cn(segment, "bg-border")} style={{ flexGrow: draw }} />}
           <span className={cn(segment, "rounded-r-full", away > home ? "bg-primary" : "bg-muted-foreground")} style={{ flexGrow: away }} />
         </div>
+        {penalty && <p role="status" className="mt-3 text-sm font-bold text-primary">Penalty to {teamName(penalty === "home" ? match.homeSlug : match.awaySlug)}</p>}
         <p className="mt-3 text-xs text-muted-foreground">
           {live
-            ? <>Changes with every goal, red card and minute. Before kick-off: <span className="num">{teamName(match.homeSlug)} {start.home}%{canDraw && `, draw ${start.draw}%`}, {teamName(match.awaySlug)} {start.away}%</span>.</>
+            ? <>Changes with every goal, penalty, card and minute. Before kick-off: <span className="num">{teamName(match.homeSlug)} {start.home}%{canDraw && `, draw ${start.draw}%`}, {teamName(match.awaySlug)} {start.away}%</span>.</>
             : <>Based on today's <Link to="/power-rankings" className="font-semibold text-primary hover:underline">Power Rankings</Link>{tie.total && " and the first leg"}, so it changes with every match and transfer.</>}
         </p>
       </div>

@@ -15,6 +15,10 @@ const LEAST_LEFT = 60;
 const PENALTY_SCORED = 0.7;
 /** Goals a club would lose by over a full match with one player fewer. A red card means playing on short. */
 const SHORT_HANDED = 5;
+/** A penalty moves the chances this far towards what they would be if it were scored. Set by the league admin. */
+const PENALTY_AWARDED = 0.8;
+/** If the referee never records how a penalty ended, stop counting it after this long. */
+const PENALTY_WAIT_MS = 3 * 60 * 1000;
 
 /** Chance that a bell curve with this middle and variance ends up above a value. */
 function above(value: number, middle: number, variance: number) {
@@ -91,13 +95,55 @@ export type LiveSituation = {
   shootout: Kicks;
   /** Players each club has lost to red cards. */
   sentOff?: { home: number; away: number };
+  /** Players on a yellow card who are still on the pitch. */
+  booked?: { home: number; away: number };
+  /** The club with a penalty that hasn't been taken yet. */
+  penalty?: "home" | "away" | null;
 };
+
+/** The club waiting to take a penalty: earned, with no goal or miss recorded since. */
+export function pendingPenalty(match: Pick<Match, "penaltyEvents" | "goals">, now: number): "home" | "away" | null {
+  const when = (item: { recordedAt?: string | null }) => (item.recordedAt ? Date.parse(item.recordedAt) : 0);
+  const earned = match.penaltyEvents.filter((e) => e.eventType === "earned").sort((a, b) => when(b) - when(a))[0];
+  if (!earned || !when(earned) || now - when(earned) > PENALTY_WAIT_MS) return null;
+  const settled = [...match.goals, ...match.penaltyEvents.filter((e) => e.eventType === "missed")].some((item) => when(item) > when(earned));
+  return settled ? null : earned.side;
+}
+
+/** Players sent off and players on a yellow, per club. A second yellow counts as sent off only. */
+export function cardCounts(cards: Match["cards"]) {
+  const count = (side: "home" | "away") => {
+    const own = cards.filter((c) => c.side === side);
+    const off = new Set(own.filter((c) => c.cardType !== "yellow").map((c) => c.playerId));
+    return { off: off.size, booked: new Set(own.filter((c) => !off.has(c.playerId)).map((c) => c.playerId)).size };
+  };
+  const [home, away] = [count("home"), count("away")];
+  return { sentOff: { home: home.off, away: away.off }, booked: { home: home.booked, away: away.booked } };
+}
+
+/** Each yellow card takes 1 to 2 points from a club and gives them to the other: 2 at kick-off, down to 1 at the end. */
+function afterBookings(chances: MatchChances, booked: { home: number; away: number }, left: number): MatchChances {
+  const points = Math.round((booked.away - booked.home) * (1 + Math.min(1, left)));
+  const home = Math.max(1, Math.min(99 - chances.draw, chances.home + points));
+  return { home, draw: chances.draw, away: 100 - chances.draw - home };
+}
+
+/** Each club's chance at this moment, with a penalty about to be taken counted as most of a goal. */
+export function liveChances(now: LiveSituation): MatchChances {
+  const base = openPlayChances(now);
+  if (!now.penalty || now.period === "penalties") return base;
+  const scored = openPlayChances({ ...now, score: { ...now.score, [now.penalty]: now.score[now.penalty] + 1 } });
+  const towards = (key: keyof MatchChances) => Math.round(base[key] + PENALTY_AWARDED * (scored[key] - base[key]));
+  const draw = towards("draw");
+  const home = Math.max(1, Math.min(99 - draw, towards("home")));
+  return { home, draw, away: 100 - draw - home };
+}
 
 /**
  * Each club's chance at this moment, from the ratings, score and time left. Goals count twice over: for the
  * lead itself, and as a sign of who is better on the day, which matters more the longer it has been going on.
  */
-export function liveChances(now: LiveSituation): MatchChances {
+function openPlayChances(now: LiveSituation): MatchChances {
   const goals = now.score.home - now.score.away;
   if (now.seconds === 0 && goals === 0 && now.lead === 0 && now.period === "first") return matchChances(now.ratings.home, now.ratings.away, now.canDraw);
   if (now.period === "penalties") {
@@ -114,9 +160,10 @@ export function liveChances(now: LiveSituation): MatchChances {
   const curve = split(goals + now.lead + pace * left, left * left / certainty + LUCK * left);
   const { home, away } = curve;
   const draw = curve.draw * (DRAW_AT_KICK_OFF + (1 - DRAW_AT_KICK_OFF) * Math.min(1, played));
-  if (now.canDraw) return percentages(home, draw, away, true);
+  const booked = now.booked ?? { home: 0, away: 0 };
+  if (now.canDraw) return afterBookings(percentages(home, draw, away, true), booked, left);
   const level = curve.draw;
   // Level after normal time: the better club keeps some of its edge in extra time, and penalties are close to even.
   const edge = now.period.startsWith("et") ? 0.5 : 0.5 + (share - 0.5) * 0.6;
-  return percentages(home + level * edge, 0, away + level * (1 - edge), false);
+  return afterBookings(percentages(home + level * edge, 0, away + level * (1 - edge), false), booked, left);
 }
