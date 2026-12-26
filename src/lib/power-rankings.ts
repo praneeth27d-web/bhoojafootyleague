@@ -10,10 +10,8 @@ export type RankingData = {
   players: RankedPlayer[];
   /** The season's transfers, newest first. */
   transfers: RankingTransfer[];
-  /** Matches from every season. */
+  /** Matches from every season. Only this season's count. */
   matches: Match[];
-  /** Each club's average value last season, in rupees, to judge how hard last season's matches were. */
-  lastSeasonValues: Map<string, number>;
 };
 
 export const FACTORS = ["value", "superValue", "form", "players"] as const;
@@ -33,7 +31,7 @@ export type ClubRating = {
   rank: number;
   /** From 1 to 99, where 60 is the league average. */
   rating: number;
-  /** Each part on the same scale. Null when there is nothing to judge yet. */
+  /** Each part on the same scale. Null when there is nothing to judge yet; the rating then counts that part as average. */
   scores: Record<Factor, number | null>;
   squad: RankedPlayer[];
 };
@@ -103,7 +101,7 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
   };
   const clubOf = squadsOn(day, data.players, data.transfers);
   const played = data.matches
-    .filter((m) => finished(m) && (m.season === season - 1 || (m.season === season && matchDay(m) <= day)))
+    .filter((m) => finished(m) && m.season === season && matchDay(m) <= day)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   const usual = { conceded: mean(played.flatMap((m) => [m.homeGoals!, m.awayGoals!])), points: 0.8 };
 
@@ -112,27 +110,30 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
     const lastFive = played.filter((m) => m.homeSlug === slug || m.awaySlug === slug).slice(0, FORM_MATCHES);
     const form = lastFive.map((m) => {
       const home = m.homeSlug === slug;
-      const values = m.season === season ? averagesOn(matchDay(m)) : data.lastSeasonValues;
-      const value = (club: string) => (m.season === season ? values.get(club) ?? 0 : (values.get(club) ?? 0) / CRORE);
+      const values = averagesOn(matchDay(m));
+      const value = (club: string) => values.get(club) ?? 0;
       const shootout = (m.shootout ?? []).reduce((sum, kick) => sum + (kick.scored ? ((kick.side === "home") === home ? 1 : -1) : 0), 0);
       return resultValue((m.homeGoals! - m.awayGoals!) * (home ? 1 : -1), winChance(value(slug), value(home ? m.awaySlug : m.homeSlug)), shootout);
     });
+    const squadHasPlayed = squad.some((p) => played.some((m) => m.lineups.some((l) => l.playerId === p.id && l.played && !l.isReplacement)));
     const best = squad.map((p) => playerForm(p.id, p.position, played, usual)).sort((a, b) => b - a).slice(0, 5);
     return {
       slug, squad,
       factors: {
         value: averageValue(squad) / CRORE,
         superValue: superAverageValue(squad) / CRORE,
-        form: form.length ? mean(form) : null,
-        players: best.length ? mean(best) : null,
-      } satisfies Record<Factor, number | null>,
+        // Matches not played yet count as par, so early wins add up and a smaller win never undoes a bigger one.
+        form: form.reduce((sum, v) => sum + v, 0) / FORM_MATCHES,
+        players: best.length ? mean(best) : usual.points,
+      } satisfies Record<Factor, number>,
+      judged: { value: true, superValue: true, form: form.length > 0, players: squadHasPlayed } satisfies Record<Factor, boolean>,
     };
   });
 
   /** How many spreads each club is above or below the league average in a part. */
   const scaled = new Map<Factor, (value: number) => number>();
   for (const factor of FACTORS) {
-    const values = raw.map((c) => c.factors[factor]).filter((v): v is number => v !== null);
+    const values = raw.map((c) => c.factors[factor]);
     const middle = mean(values);
     const spread = Math.max(MIN_SPREAD[factor], Math.sqrt(mean(values.map((v) => (v - middle) ** 2))));
     scaled.set(factor, (value) => (value - middle) / spread);
@@ -141,17 +142,13 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
 
   const rated = raw.map((club) => {
     let total = 0;
-    let weight = 0;
     const scores = {} as Record<Factor, number | null>;
     for (const factor of FACTORS) {
-      const value = club.factors[factor];
-      const scale = scaled.get(factor)!;
-      scores[factor] = value === null ? null : Math.round(show(scale(value)));
-      if (value === null) continue;
-      total += WEIGHTS[factor] * scale(value);
-      weight += WEIGHTS[factor];
+      const spreads = scaled.get(factor)!(club.factors[factor]);
+      scores[factor] = club.judged[factor] ? Math.round(show(spreads)) : null;
+      total += (WEIGHTS[factor] / 100) * spreads;
     }
-    return { slug: club.slug, strength: weight ? total / weight : 0, scores, squad: club.squad };
+    return { slug: club.slug, strength: total, scores, squad: club.squad };
   });
   return rated
     .sort((a, b) => b.strength - a.strength || a.slug.localeCompare(b.slug))

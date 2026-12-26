@@ -7,7 +7,7 @@ const player = (id: string, teamSlug: string, cr: number): RankedPlayer => ({ id
 const squad = (club: string, cr: number, size = 6) => Array.from({ length: size }, (_, i) => player(`${club}${i}`, club, cr));
 const transfer = (playerId: string, fromSlug: string, toSlug: string, date: string, swapPlayerId: string | null = null): RankingTransfer => ({ id: playerId + date, playerId, fromSlug, toSlug, date, dealType: "cash", swapPlayerId });
 const match = (home: string, away: string, h: number, a: number, date: string, season = 3): Match => ({ id: home + away + date, season, round: null, status: "completed", date: `${date}T06:30:00Z`, homeSlug: home, awaySlug: away, homeGoals: h, awayGoals: a, goals: [], cards: [], penaltyEvents: [], lineups: [], shootout: [], potmId: null }) as unknown as Match;
-const data = (extra: Partial<RankingData> = {}): RankingData => ({ season: 3, clubs: ["a", "b", "c"], players: [...squad("a", 50), ...squad("b", 40), ...squad("c", 30)], transfers: [], matches: [], lastSeasonValues: new Map(), ...extra });
+const data = (extra: Partial<RankingData> = {}): RankingData => ({ season: 3, clubs: ["a", "b", "c"], players: [...squad("a", 50), ...squad("b", 40), ...squad("c", 30)], transfers: [], matches: [], ...extra });
 const order = (d: RankingData) => powerRankings(d).clubs.map((c) => c.slug);
 
 test("with nothing played, the highest average value leads", () => {
@@ -84,4 +84,17 @@ test("the graph has the season start and one point per match or transfer day, en
   const history = ratingHistory(d);
   assert.deepEqual(history.map((h) => h.day), ["", "2026-12-20", "2027-01-02"]);
   assert.deepEqual(history.at(-1)!.clubs.map((c) => c.rating), powerRankings(d).clubs.map((c) => c.rating));
+});
+
+test("last season's matches never count", () => {
+  const old = [match("c", "a", 12, 0, "2026-12-06", 2), match("c", "b", 9, 0, "2026-11-29", 2)];
+  assert.deepEqual(powerRankings(data({ matches: old })), powerRankings(data()));
+});
+
+test("a small win after a big one doesn't lower the winner's form", () => {
+  const equal = [...squad("a", 40), ...squad("b", 40), ...squad("c", 40)];
+  const form = (matches: Match[]) => rateClubs(data({ players: equal, matches }), "2027-02-01").find((c) => c.slug === "a")!;
+  const big = match("a", "b", 12, 0, "2027-01-02");
+  assert.ok(form([big]).rating > form([]).rating);
+  assert.ok(form([big, match("a", "c", 2, 1, "2027-01-03")]).rating >= form([big]).rating);
 });

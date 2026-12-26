@@ -38,7 +38,7 @@ test("reads typed goals", () => {
 
 const rated = (id: string, home: string, away: string, extra: object = {}) => match(id, home, away, { season: 3, cards: [], penaltyEvents: [], shootout: [], potmId: null, ...extra });
 const ranking = (matches: Match[]): RankingData => ({
-  season: 3, clubs: ["a", "b", "c"], transfers: [], matches, lastSeasonValues: new Map(),
+  season: 3, clubs: ["a", "b", "c"], transfers: [], matches,
   players: ["a", "b", "c"].flatMap((club) => Array.from({ length: 5 }, (_, i) => ({ id: club + i, name: club + i, slug: club + i, teamSlug: club, inSquad: true, marketValue: "₹40cr", position: "CM" }))),
 });
 
