@@ -18,6 +18,8 @@ export function calculatePlayerStatistics(playerId: string, data: { matches: Sta
   const eligible = (matchId: string) => completed.has(matchId) && !replacements.has(matchId);
   const goals = data.goals.filter((g) => eligible(g.match_id) && !g.is_own_goal);
   const scored = goals.filter((g) => g.scorer_id === playerId);
+  const perMatch = new Map<string, number>();
+  for (const g of scored) perMatch.set(g.match_id, (perMatch.get(g.match_id) ?? 0) + 1);
   const cards = data.cards.filter((c) => c.player_id === playerId && eligible(c.match_id));
   const penalties = data.penaltyEvents.filter((e) => e.player_id === playerId && eligible(e.match_id));
   const penaltyGoals = scored.filter((g) => g.is_penalty).length;
@@ -65,6 +67,8 @@ export function calculatePlayerStatistics(playerId: string, data: { matches: Sta
     savePercentage: inGoal.length ? savePercentage(saves, inGoal.reduce((total, g) => total + g.conceded, 0)) : null,
     appearances: new Set(data.lineups.filter((l) => l.player_id === playerId && l.played && eligible(l.match_id)).map((l) => l.match_id)).size,
     goals: scored.length,
+    /** Matches with three goals or more. Six in one match is still one. */
+    hatTricks: [...perMatch.values()].filter((n) => n >= 3).length,
     ownGoals: data.goals.filter((g) => g.scorer_id === playerId && g.is_own_goal && eligible(g.match_id)).length,
     assists: goals.filter((g) => g.assist_id === playerId).length,
     potm: data.matches.filter((m) => m.potm_player_id === playerId && eligible(m.id)).length,

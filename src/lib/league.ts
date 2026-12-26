@@ -27,6 +27,7 @@ export type Player = {
   matchesBanned: number;
   appearances: number;
   goals: number;
+  hatTricks: number;
   ownGoals: number;
   assists: number;
   potm: number;

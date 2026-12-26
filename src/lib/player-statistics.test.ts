@@ -32,3 +32,15 @@ describe("Own Goals", () => {
     assert.equal(compareStatisticValues(1, 1, "lower"), 0);
   });
 });
+
+test("counts a match with three or more goals as one hat-trick, without own goals or replacement games", () => {
+  const goal = (match_id: string, is_own_goal = false) => ({ match_id, scorer_id: "p", assist_id: null, is_penalty: false, is_own_goal });
+  const many = (n: number, id: string) => Array.from({ length: n }, () => goal(id));
+  const match = (id: string) => ({ id, status: "completed", potm_player_id: null });
+  const stats = calculatePlayerStatistics("p", {
+    matches: ["a", "b", "c", "d"].map(match), cards: [], penaltyEvents: [],
+    goals: [...many(3, "a"), ...many(6, "b"), ...many(2, "c"), goal("c", true), ...many(4, "d")],
+    lineups: [{ match_id: "d", player_id: "p", played: true, is_replacement: true }],
+  });
+  assert.equal(stats.hatTricks, 2);
+});

@@ -76,6 +76,7 @@ const baseGroups: { title: string; info?: { label: string; render: (p: Player) =
       { label: "Goals", value: (p) => p.goals, better: "higher" },
       { label: "Assists", value: (p) => p.assists, better: "higher" },
       { label: "Total G/A", value: (p) => p.goals + p.assists, better: "higher" },
+      { label: "Hat-tricks", value: (p) => p.hatTricks, better: "higher" },
     ],
   },
   {

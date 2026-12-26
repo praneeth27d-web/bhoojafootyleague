@@ -14,7 +14,7 @@ import { totwAppearances } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
 import { usePlayerRatings } from "@/lib/use-player-ratings";
 
-const metrics = ["goals", "assists", "ga", "potm", "rating", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "saves", "savePercentage", "penaltySaves", "penaltySaveRate", "penaltiesGivenAway", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
+const metrics = ["goals", "assists", "ga", "hatTricks", "potm", "rating", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "saves", "savePercentage", "penaltySaves", "penaltySaveRate", "penaltiesGivenAway", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
 const awardMetrics = new Set<string>(["awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"]);
 type Metric = (typeof metrics)[number];
 type Search = { metric: Metric; club: string; scope: "season" | "all" };
@@ -24,6 +24,7 @@ const metricLabel: Record<Metric, string> = {
   ownGoals: "Own Goals",
   assists: "Assists",
   ga: "Total G/A",
+  hatTricks: "Hat-tricks",
   potm: "Total POTM",
   rating: "Rating",
   appearances: "Appearances",
@@ -251,6 +252,9 @@ function StatsPage() {
             </tbody>
           </table>
         </div>
+        {metric === "hatTricks" && (
+          <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Matches where a player scored three goals or more.</p>
+        )}
         {metric === "rating" && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Ratings are out of 100 and come from each player's web. A player needs {WEB_GAMES} games to get one.</p>
         )}

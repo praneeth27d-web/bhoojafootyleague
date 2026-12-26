@@ -93,6 +93,7 @@ export function PlayerDetails({ player }: { player: Player }) {
         { label: "Goals", value: player.goals },
         { label: "Assists", value: player.assists },
         { label: "Total G/A", value: player.goals + player.assists },
+        { label: "Hat-tricks", value: player.hatTricks },
       ],
     },
     {
