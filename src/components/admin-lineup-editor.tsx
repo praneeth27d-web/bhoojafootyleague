@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import { PENALTY_EVENT_LABELS, teamName, type Match, type MatchLineup, type MatchPenaltyEvent, type Player } from "@/lib/league";
 import { FORMATIONS, placeStarters, planSlotChange, positionNames, type LineupWrite } from "@/lib/lineup-slots";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
@@ -34,11 +34,11 @@ function TeamLineup({ match, side, players, refresh }: { match: Match; side: Sid
 
   async function write(rows: LineupWrite[], removeIds: string[] = []) {
     if (rows.length > 0) {
-      const { error } = await supabase.from("match_lineups").upsert(rows.map((row) => ({ ...row, match_id: match.id, side })), { onConflict: "match_id,player_id,side" });
+      const { error } = await adminDb.from("match_lineups").upsert(rows.map((row) => ({ ...row, match_id: match.id, side })), { onConflict: "match_id,player_id,side" });
       if (error) throw new Error(error.message);
     }
     if (removeIds.length > 0) {
-      const { error } = await supabase.from("match_lineups").delete().in("id", removeIds);
+      const { error } = await adminDb.from("match_lineups").delete().in("id", removeIds);
       if (error) throw new Error(error.message);
     }
   }
@@ -50,11 +50,11 @@ function TeamLineup({ match, side, players, refresh }: { match: Match; side: Sid
   }, "Lineup published.");
   const addSubstitute = (playerId: string) => run(() => write([{ player_id: playerId, role: "substitute", position_index: Math.max(-1, ...substitutes.map((s) => s.positionIndex)) + 1, played: true, is_replacement: isGuest(playerId) }]), "Substitute added.");
   const setFormation = (next: string) => run(async () => {
-    const { error } = await supabase.from("matches").update(side === "home" ? { home_formation: next } : { away_formation: next }).eq("id", match.id);
+    const { error } = await adminDb.from("matches").update(side === "home" ? { home_formation: next } : { away_formation: next }).eq("id", match.id);
     if (error) throw new Error(error.message);
   }, "Formation published.");
   const flag = (entry: MatchLineup, patch: { played?: boolean; is_replacement?: boolean }) => run(async () => {
-    const { error } = await supabase.from("match_lineups").update(patch).eq("id", entry.id);
+    const { error } = await adminDb.from("match_lineups").update(patch).eq("id", entry.id);
     if (error) throw new Error(error.message);
   }, "Lineup published.");
 
@@ -116,15 +116,15 @@ export function AdminLineupEditor({ match, players, refresh }: { match: Match; p
     setSaving(true); setMessage(null);
     const row = { match_id: match.id, player_id: eventPlayer, minute: minute ? Number(minute) : null };
     const result = eventKind !== "yellow" && eventKind !== "red" && eventKind !== "second_yellow_red"
-      ? await supabase.from("match_penalty_events").insert({ ...row, event_type: eventKind })
-      : await supabase.from("match_cards").insert({ ...row, card_type: eventKind });
+      ? await adminDb.from("match_penalty_events").insert({ ...row, event_type: eventKind })
+      : await adminDb.from("match_cards").insert({ ...row, card_type: eventKind });
     setSaving(false);
     if (result.error) setMessage(result.error.message); else { setEventPlayer(""); setMinute(""); await refresh(); setMessage("Match event published."); }
   }
 
   async function removeEvent(table: "match_cards" | "match_penalty_events", id: string) {
-    if (!window.confirm("Remove this match event? This cannot be undone.")) return;
-    const { error } = await supabase.from(table).delete().eq("id", id);
+    if (!window.confirm("Remove this match event?")) return;
+    const { error } = await adminDb.from(table).delete().eq("id", id);
     if (error) setMessage(error.message); else await refresh();
   }
 

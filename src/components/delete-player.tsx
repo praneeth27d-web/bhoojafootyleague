@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { adminDb } from "@/lib/admin-db";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmsName, describePlayerRecords, type PlayerRecords } from "@/lib/player-delete";
 
@@ -49,7 +50,7 @@ export function DeletePlayer({ player, onDeleted }: { player: { id: string; name
     if (busy || !records || records.usedInSwaps > 0 || !confirmsName(typed, player.name)) return;
     setBusy(true); setError(null);
     try {
-      const { data, error: err } = await supabase.from("players").delete().eq("id", player.id).select("id");
+      const { data, error: err } = await adminDb.from("players").delete().eq("id", player.id).select("id");
       if (err) throw new Error(err.message);
       if (!data || data.length === 0) throw new Error("Nothing was deleted. Check that you are signed in as the league admin.");
       await onDeleted(player.name);
@@ -73,7 +74,7 @@ export function DeletePlayer({ player, onDeleted }: { player: { id: string; name
             <p className="text-sm">{player.name} was exchanged in {records.usedInSwaps === 1 ? "a swap deal" : `${records.usedInSwaps} swap deals`} for another player, so they can't be deleted while that transfer record exists. Use "Remove from season" instead.</p>
           ) : (
             <>
-              <p className="text-sm">This removes them from every season and cannot be undone.</p>
+              <p className="text-sm">This removes them from every season. You can only undo it until you close or refresh this page.</p>
               {changes.length > 0 ? (
                 <ul className="list-disc space-y-1 pl-5 text-sm">{changes.map((line) => <li key={line}>{line}</li>)}</ul>
               ) : (

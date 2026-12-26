@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminDb } from "@/lib/admin-db";
 import { supabase } from "@/integrations/supabase/client";
 import { describeSeasonContents, seasonAfterDelete } from "@/lib/season-delete";
 import { useSeasons } from "@/lib/seasons";
@@ -62,10 +63,10 @@ export function DeleteSeason({
         return;
       }
       if (
-        !window.confirm(`Season ${season} is empty. Delete it permanently? This cannot be undone.`)
+        !window.confirm(`Season ${season} is empty. Delete it?`)
       )
         return;
-      const { data, error } = await supabase
+      const { data, error } = await adminDb
         .from("seasons")
         .delete()
         .eq("number", season)

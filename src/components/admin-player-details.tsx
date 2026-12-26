@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import type { Player } from "@/lib/league";
 import { useLeagueRaw } from "@/lib/league-data";
 import { offencesIn, offencesToStore } from "@/lib/season-discipline";
@@ -49,7 +49,7 @@ export function AdminPlayerDetails({ player, season, refresh }: { player: Player
       return;
     }
     try {
-      const { data, error } = await supabase.from("players").update({
+      const { data, error } = await adminDb.from("players").update({
         name: name.trim(),
         position: position.trim() || null,
         // A past season keeps its own value; only the newest one is stored on the profile.
@@ -63,7 +63,7 @@ export function AdminPlayerDetails({ player, season, refresh }: { player: Player
       if (error) throw error;
       if (!data) throw new Error("Player details were not saved.");
       if (store.past) {
-        const { data: row, error: valueError } = await supabase.from("season_rosters").update({ market_value: marketValue.trim() || null }).eq("season", season).eq("player_id", player.id).select("id");
+        const { data: row, error: valueError } = await adminDb.from("season_rosters").update({ market_value: marketValue.trim() || null }).eq("season", season).eq("player_id", player.id).select("id");
         if (valueError) throw new Error(valueError.message);
         if (!row || row.length === 0) throw new Error(`The Season ${season} market value was not saved. Check that you are signed in as the league admin, then try again.`);
       }

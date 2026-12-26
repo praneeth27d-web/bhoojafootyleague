@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Card } from "@/components/app-shell";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import { picksForSeason, useAwardPicks, type PickedAward } from "@/lib/award-picks";
 import type { Player } from "@/lib/league";
 
@@ -15,8 +15,8 @@ export function AwardPicksAdmin({ season, players }: { season: number; players: 
 
   async function setPick(award: PickedAward, rank: number, playerId: string) {
     setMessage(null);
-    const del = await supabase.from("season_award_picks").delete().eq("season", season).eq("award", award).eq("rank", rank);
-    const ins = playerId ? await supabase.from("season_award_picks").insert({ season, award, rank, player_id: playerId }) : { error: null };
+    const del = await adminDb.from("season_award_picks").delete().eq("season", season).eq("award", award).eq("rank", rank);
+    const ins = playerId ? await adminDb.from("season_award_picks").insert({ season, award, rank, player_id: playerId }) : { error: null };
     const error = del.error ?? ins.error;
     await refetch();
     setMessage(error ? error.message : "Saved.");

@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { adminDb } from "@/lib/admin-db";
 import { FORMATIONS, positionNames } from "@/lib/lineup-slots";
 import { teamName, type Player } from "@/lib/league";
 import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { SEASON_TEAM, teamPicks, totwLabel, totwStats, totwWindows } from "@/lib/team-of-week";
-import { totwTable, useTeamOfWeek } from "@/lib/use-team-of-week";
+import { useTeamOfWeek } from "@/lib/use-team-of-week";
 
 const selectClass = "mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-primary";
 const labelClass = "block text-xs font-semibold text-muted-foreground";
@@ -52,16 +54,16 @@ export function TeamOfWeekAdmin({ season, players }: { season: number; players: 
 
   const save = () => run(async () => {
     const rows = five.map((player_id, slot) => ({ season, matchday: day, slot, player_id, formation }));
-    const { data, error } = await totwTable().upsert(rows, { onConflict: "season,matchday,slot" }).select("slot");
+    const { data, error } = await (adminDb as unknown as SupabaseClient).from("team_of_week_picks").upsert(rows, { onConflict: "season,matchday,slot" }).select("slot");
     if (error) throw new Error(error.message);
     if (!data || data.length !== 5) throw new Error("The team was not saved. Check that you are signed in as the league admin.");
     return `${totwLabel(day)} published.`;
   });
 
   const remove = () => {
-    if (!window.confirm(`Remove the saved team for ${totwLabel(day)}? This cannot be undone.`)) return;
+    if (!window.confirm(`Remove the saved team for ${totwLabel(day)}?`)) return;
     void run(async () => {
-      const { error } = await totwTable().delete().eq("season", season).eq("matchday", day);
+      const { error } = await (adminDb as unknown as SupabaseClient).from("team_of_week_picks").delete().eq("season", season).eq("matchday", day);
       if (error) throw new Error(error.message);
       return `${totwLabel(day)} removed.`;
     });

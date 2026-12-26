@@ -4,7 +4,7 @@ import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { TransferFeeEditor } from "@/components/transfer-fee-editor";
 import { TransferRows } from "@/components/transfer-rows";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
 import { canEditFee, validateTransferDeal, validateLoan, type DealType } from "@/lib/transfer-deals";
@@ -47,10 +47,10 @@ export function TransfersAdmin({ league, refresh, activeSeason }: { league: Retu
     if (validation) return;
     setSaving(true);
     try {
-      const { error: err } = dealType === "loan" ? await supabase.rpc("record_loan", {
+      const { error: err } = dealType === "loan" ? await adminDb.rpc("record_loan", {
         p_season: activeSeason, p_player_id: playerId, p_to_slug: to, p_fee_cr: Number(feeValue),
         ...(loanUntil ? { p_loan_until: loanUntil } : {}), p_happened_on: date, p_note: note,
-      }) : await supabase.rpc("record_transfer_deal", {
+      }) : await adminDb.rpc("record_transfer_deal", {
         p_season: activeSeason, p_player_id: playerId, p_to_slug: to, p_deal_type: dealType,
         p_fee_cr: Number(feeValue), p_fee_payer_slug: feePayerSlug,
         ...(dealType === "swap" ? { p_swap_player_id: swapPlayerId } : {}),
@@ -71,7 +71,7 @@ export function TransfersAdmin({ league, refresh, activeSeason }: { league: Retu
     if (!window.confirm(`End ${loanPlayer.name}'s loan and return them to ${teamName(loanPlayer.loanFromSlug)} in Season ${activeSeason}?`)) return;
     setSaving(true); setError(null); setSuccess("");
     try {
-      const { error: err } = await supabase.rpc("end_loan", { p_season: activeSeason, p_player_id: id });
+      const { error: err } = await adminDb.rpc("end_loan", { p_season: activeSeason, p_player_id: id });
       if (err) throw err;
       await refresh();
       setSuccess(`${loanPlayer.name}'s loan ended for Season ${activeSeason}.`);
@@ -81,8 +81,8 @@ export function TransfersAdmin({ league, refresh, activeSeason }: { league: Retu
   }
 
   async function removeTransfer(id: string) {
-    if (!window.confirm("Delete this transfer record? This does not reverse the squad changes. This cannot be undone.")) return;
-    const { error: err } = await supabase.from("transfers").delete().eq("id", id);
+    if (!window.confirm("Delete this transfer record? This does not reverse the squad changes.")) return;
+    const { error: err } = await adminDb.from("transfers").delete().eq("id", id);
     if (err) setError(err.message); else await refresh();
   }
 

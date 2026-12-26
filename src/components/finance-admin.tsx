@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import { useClubs } from "@/lib/club-data";
 import { buildLedger, formatCr } from "@/lib/finance";
 import { financeQueryKey, useFinance } from "@/lib/finance-data";
@@ -26,7 +26,7 @@ export function FinanceAdmin({ activeSeason }: { activeSeason: number }) {
     if (!date) return setMsg("Choose a date.");
     if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) return setMsg("Enter an amount above 0 (up to two decimals).");
     setBusy(true);
-    const { error } = await supabase.from("club_fund_grants").insert({ club_slug: target, amount_cr: Number(amount), season: activeSeason, granted_on: date });
+    const { error } = await adminDb.from("club_fund_grants").insert({ club_slug: target, amount_cr: Number(amount), season: activeSeason, granted_on: date });
     setBusy(false);
     if (error) return setMsg(error.message);
     setAmount("");
@@ -37,7 +37,7 @@ export function FinanceAdmin({ activeSeason }: { activeSeason: number }) {
   async function remove(id: string) {
     if (busy) return;
     if (!confirm("Remove this League Distribution?")) return;
-    const { error } = await supabase.from("club_fund_grants").delete().eq("id", id);
+    const { error } = await adminDb.from("club_fund_grants").delete().eq("id", id);
     if (error) return setMsg(error.message);
     await qc.invalidateQueries({ queryKey: financeQueryKey });
   }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Save } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import { hierarchyOrder, moveItem } from "@/lib/hierarchy";
 import type { Player, Team } from "@/lib/league";
 
@@ -26,7 +26,7 @@ export function HierarchyAdmin({ teams, squad, season, canSave, refresh }: { tea
     try {
       for (const [index, player] of list.entries()) {
         // squad_order is newer than the generated database types.
-        const { data, error } = await supabase.from("season_rosters").update({ squad_order: index + 1 } as never).eq("season", season).eq("player_id", player.id).select("id");
+        const { data, error } = await adminDb.from("season_rosters").update({ squad_order: index + 1 } as never).eq("season", season).eq("player_id", player.id).select("id");
         if (error) throw new Error(error.message);
         if (!data || data.length === 0) throw new Error(`${player.name}'s place was not saved. Check that you are signed in as the league admin, then save again.`);
       }

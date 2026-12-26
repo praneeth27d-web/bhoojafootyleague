@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 
 type Result = { error: { message: string } | null };
@@ -19,12 +19,12 @@ export type MatchStore = {
 
 export function databaseStore(matchId: string): MatchStore {
   return {
-    update: async (patch) => await supabase.from("matches").update(patch).eq("id", matchId),
-    addGoal: async (goal) => await supabase.from("match_goals").insert({ match_id: matchId, ...goal }),
-    removeGoal: async (id) => await supabase.from("match_goals").delete().eq("id", id),
-    markPlayed: async (playerIds) => await supabase.from("match_lineups").update({ played: true }).eq("match_id", matchId).in("player_id", playerIds),
-    addCard: async (card) => await supabase.from("match_cards").insert({ match_id: matchId, ...card }),
-    addPenaltyEvent: async (event) => await supabase.from("match_penalty_events").insert({ match_id: matchId, ...event }),
-    removeEvent: async (table, id) => await supabase.from(table).delete().eq("id", id),
+    update: async (patch) => await adminDb.from("matches").update(patch).eq("id", matchId),
+    addGoal: async (goal) => await adminDb.from("match_goals").insert({ match_id: matchId, ...goal }),
+    removeGoal: async (id) => await adminDb.from("match_goals").delete().eq("id", id),
+    markPlayed: async (playerIds) => await adminDb.from("match_lineups").update({ played: true }).eq("match_id", matchId).in("player_id", playerIds),
+    addCard: async (card) => await adminDb.from("match_cards").insert({ match_id: matchId, ...card }),
+    addPenaltyEvent: async (event) => await adminDb.from("match_penalty_events").insert({ match_id: matchId, ...event }),
+    removeEvent: async (table, id) => await adminDb.from(table).delete().eq("id", id),
   };
 }

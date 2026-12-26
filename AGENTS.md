@@ -96,3 +96,5 @@
 - The phone menu (Sheet in app-shell.tsx) must keep `h-dvh overflow-y-auto`: the list is taller than small screens, and without it the last pages and League admin can't be reached.
 
 - Top bar (app-shell.tsx): the menu button, logo and search sit at the top on every screen size. On wide screens the button opens and closes the side menu, remembered per device in `src/lib/side-menu.ts`; on small screens it opens the Sheet. The bar is `h-16`, and the side menu starts below it at `top-16`.
+
+- Undo and redo (League Admin): every save must go through `adminDb` (`src/lib/admin-db.ts`), never `supabase` directly, or it can't be undone. `src/lib/admin-history.ts` records rows before and after, groups saves within 300 ms as one action, and refuses to undo a row that changed again since. A new table with links to players or matches must be added to `CHILDREN` and `ORDER` there. New clubs can't be undone: the database has no delete rule for them. The list is kept in memory only.

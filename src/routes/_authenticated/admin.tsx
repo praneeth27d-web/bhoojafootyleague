@@ -3,10 +3,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppShell, Card } from "@/components/app-shell";
+import { UndoBar } from "@/components/undo-bar";
 import { AdminPlayerDetails } from "@/components/admin-player-details";
 import { AdminLineupEditor } from "@/components/admin-lineup-editor";
 import { AdminLiveMatch } from "@/components/admin-live-match";
 import { PracticeMatch } from "@/components/practice-match";
+import { adminDb, adminHistory, useAdminHistory } from "@/lib/admin-db";
 import { supabase } from "@/integrations/supabase/client";
 import { useSeason } from "@/components/season-context";
 import { useClubs } from "@/lib/club-data";
@@ -79,6 +81,11 @@ function AdminPage() {
   const [creating, setCreating] = useState(false);
 
   const activeSeason = Number(viewingSeason) || latest;
+  const { version } = useAdminHistory();
+  // Undoing "Start a new season" can remove the season being edited.
+  useEffect(() => {
+    if (version > 0 && !seasons.some((s) => s.number === activeSeason)) setViewingSeason(String(latest));
+  }, [version, seasons, activeSeason, latest]);
 
   const refresh = async () => {
     await Promise.all([
@@ -91,7 +98,7 @@ function AdminPage() {
     setSeasonError(null);
     setCreating(true);
     const next = latest + 1;
-    const { error: err } = await supabase.from("seasons").insert({ number: next });
+    const { error: err } = await adminDb.from("seasons").insert({ number: next });
     setCreating(false);
     if (err) {
       setSeasonError(err.message);
@@ -116,6 +123,7 @@ function AdminPage() {
     if (everywhere && !window.confirm("Sign out of the admin account on every device?")) return;
     await queryClient.cancelQueries();
     queryClient.clear();
+    adminHistory.clear();
     await supabase.auth.signOut({ scope: everywhere ? "global" : "local" });
     void navigate({ to: "/table", replace: true });
   }
@@ -197,6 +205,8 @@ function AdminPage() {
         </Card>
       )}
 
+      {tab !== "practice" && <UndoBar />}
+
       <div className="space-y-5">
         {tab === "matches" && (
           <MatchesAdmin league={league} refresh={refresh} activeSeason={activeSeason} />
@@ -236,6 +246,8 @@ function MatchesAdmin({
   const [kickoff, setKickoff] = useState("");
   const [venue, setVenue] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  // Forms start again from the saved values after an undo or redo.
+  const { version } = useAdminHistory();
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -254,7 +266,7 @@ function MatchesAdmin({
       return;
     }
     setSaving(true);
-    const { error: err } = await supabase.from("matches").insert({
+    const { error: err } = await adminDb.from("matches").insert({
       season,
       round: round.trim() || null,
       matchday: round.trim() ? 1 : matchday,
@@ -276,8 +288,8 @@ function MatchesAdmin({
   }
 
   async function removeMatch(id: string) {
-    if (!window.confirm("Delete this fixture? All of its goals, lineups, cards and penalty events are removed with it. This cannot be undone.")) return;
-    const { error: err } = await supabase.from("matches").delete().eq("id", id);
+    if (!window.confirm("Delete this fixture? All of its goals, lineups, cards and penalty events are removed with it.")) return;
+    const { error: err } = await adminDb.from("matches").delete().eq("id", id);
     if (err) setError(err.message);
     else await refresh();
   }
@@ -387,7 +399,7 @@ function MatchesAdmin({
                         </button>
                       </div>
                     </div>
-                    {openId === m.id && <MatchEditor match={m} league={league} refresh={refresh} />}
+                    {openId === m.id && <MatchEditor key={version} match={m} league={league} refresh={refresh} />}
                   </li>
                 ))}
               </ul>
@@ -443,7 +455,7 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
       return;
     }
     setSaving("fixture");
-    const { error: err } = await supabase
+    const { error: err } = await adminDb
       .from("matches")
       .update({
         season,
@@ -469,7 +481,7 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
     setError(null);
     setSuccess(null);
     setSaving("result");
-    const { error: err } = await supabase
+    const { error: err } = await adminDb
       .from("matches")
       .update({
         status,
@@ -495,7 +507,7 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
       return;
     }
     setSaving("goal");
-    const { error: err } = await supabase.from("match_goals").insert({
+    const { error: err } = await adminDb.from("match_goals").insert({
       match_id: match.id,
       scorer_id: scorer,
       assist_id: assist || null,
@@ -517,8 +529,8 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
   }
 
   async function removeGoal(id: string) {
-    if (!window.confirm("Delete this goal record? This cannot be undone.")) return;
-    const { error: err } = await supabase.from("match_goals").delete().eq("id", id);
+    if (!window.confirm("Delete this goal record?")) return;
+    const { error: err } = await adminDb.from("match_goals").delete().eq("id", id);
     if (err) setError(err.message);
     else await refresh();
   }
@@ -729,18 +741,19 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
   const [captain, setCaptain] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
+  const { version } = useAdminHistory();
   const seasonNumber = Number(clubSeason);
   const { rosters } = useLeagueRaw();
 
   async function playerDeleted(deletedName: string) {
     await refresh();
-    setNotice(`${deletedName} was deleted permanently.`);
+    setNotice(`${deletedName} was deleted.`);
   }
 
   async function addPlayer(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const { error: err } = await supabase
+    const { error: err } = await adminDb
       .from("players")
       .insert({ name: name.trim(), slug: slugify(name), team_slug: team, captain, introduced_season: Math.max(1, Number(clubSeason) || 1) });
     if (err) setError(err.message);
@@ -756,8 +769,8 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
     setError(null);
     const past = marketValueStore(rosters ?? [], id, seasonNumber).past;
     const { data, error: err } = past
-      ? await supabase.from("season_rosters").update(role).eq("player_id", id).eq("season", seasonNumber).select("id")
-      : await supabase.from("players").update(role).eq("id", id).select("id");
+      ? await adminDb.from("season_rosters").update(role).eq("player_id", id).eq("season", seasonNumber).select("id")
+      : await adminDb.from("players").update(role).eq("id", id).select("id");
     if (err) setError(err.message);
     else if (!data || data.length === 0) setError("The captain was not saved. Check that you are signed in as the league admin, then try again.");
     else refresh();
@@ -769,7 +782,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
   async function removePlayer(id: string) {
     const seasonNo = Number(clubSeason);
     if (!window.confirm(`Remove this player from Season ${seasonNo}? They stay in the league and other seasons keep their record.`)) return;
-    const { error: err } = await supabase.from("season_rosters").delete().eq("player_id", id).eq("season", seasonNo);
+    const { error: err } = await adminDb.from("season_rosters").delete().eq("player_id", id).eq("season", seasonNo);
     if (err) { setError(err.message); return; }
     await refresh();
   }
@@ -873,7 +886,7 @@ function SquadsAdmin({ league, refresh }: AdminProps) {
                   </button>
                   <DeletePlayer player={p} onDeleted={playerDeleted} />
                 </span>
-                <AdminPlayerDetails key={`${p.id}-${seasonNumber}`} player={p} season={seasonNumber} refresh={refresh} />
+                <AdminPlayerDetails key={`${p.id}-${seasonNumber}-${version}`} player={p} season={seasonNumber} refresh={refresh} />
                 </div>
                 )}
               </li>

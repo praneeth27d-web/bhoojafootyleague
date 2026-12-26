@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDb } from "@/lib/admin-db";
 import { useClubs } from "@/lib/club-data";
 import { financeQueryKey, useFinance } from "@/lib/finance-data";
 import type { Transfer } from "@/lib/league";
@@ -29,7 +29,7 @@ export function TransferFeeEditor({ transfer, refresh, onClose, onSaved }: { tra
     if ("error" in change) { setError(change.error); return; }
     setSaving(true); setError(null);
     try {
-      const { data, error: err } = await supabase.from("transfers").update(change).eq("id", transfer.id).select("id");
+      const { data, error: err } = await adminDb.from("transfers").update(change).eq("id", transfer.id).select("id");
       if (err) throw new Error(err.message);
       if (!data || data.length === 0) throw new Error("The fee was not saved. Check that you are signed in as the league admin, then try again.");
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: financeQueryKey })]);
