@@ -10,11 +10,11 @@ const goal = (scorerId: string, isPenalty = false) => ({ scorerId, assistId: nul
 const times = (n: number, make: () => Match) => Array.from({ length: n }, make);
 const score = (webs: ReturnType<typeof playerWebs>, key: string, index = 0) => webs[index]!.corners!.find((c) => c.key === key)!.score;
 
-test("a web needs three games, and only the listed position's corners", () => {
+test("a web needs three games, and every outfield position has the same corners", () => {
   assert.equal(playerWebs("a", [p("a")], times(2, () => game([line("a", 1)])))[0]!.corners, null);
   const keys = (position: string) => playerWebs("a", [p("a", position)], times(3, () => game([line("a", position === "GK" ? 0 : 1)])))[0]!.corners!.map((c) => c.key);
-  assert.deepEqual(keys("ST"), ["ga", "earned", "conversion", "potm", "discipline", "defence"]);
-  assert.deepEqual(keys("CB"), ["ga", "potm", "givenAway", "discipline", "defence"]);
+  assert.deepEqual(keys("ST"), ["goals", "assists", "ga", "discipline", "penalties", "potm"]);
+  assert.deepEqual(keys("CB"), keys("ST"));
   assert.deepEqual(keys("LB"), keys("ST"));
   assert.deepEqual(keys("RB"), keys("ST"));
   assert.deepEqual(keys("GK"), ["assists", "saves", "penaltySaves", "givenAway", "discipline", "defence"]);
@@ -36,11 +36,19 @@ test("saves count as keeping goal, even for a player who didn't start there", ()
   assert.match(webs[1]!.corners!.find((c) => c.key === "saves")!.detail, /^4\.0 saves/);
 });
 
-test("no penalties taken leaves the corner out of the average", () => {
-  const web = playerWebs("a", [p("a")], times(3, () => game([line("a", 1)])))[0]!;
-  const scores = web.corners!.filter((c) => c.key !== "conversion").map((c) => c.score!);
-  assert.equal(web.corners!.find((c) => c.key === "conversion")!.score, null);
-  assert.equal(web.average, Math.round(scores.reduce((a, b) => a + b, 0) / scores.length));
+test("the penalties corner averages earned, conversion and given away", () => {
+  const event = (playerId: string, eventType: string) => ({ playerId, eventType });
+  const make = (penaltyEvents: object[], goals: object[] = [], season = 3) => times(3, () => game([line("a", 1), line("b", 2)], { season, penaltyEvents, goals }));
+  const web = (matches: Match[]) => playerWebs("a", [p("a"), p("b")], matches)[0]!.corners!.find((c) => c.key === "penalties")!;
+  // Earned the most (100), scored half (50), gave none away (100).
+  const all = web(make([event("a", "earned"), event("a", "missed")], [goal("a", true)]));
+  assert.deepEqual([all.score, all.detail], [83, "Earned 3, scored 3 of 6, gave away 0"]);
+  // Never took one: only earned (100) and given away (0) count.
+  const never = web(make([event("a", "earned"), event("a", "conceded")]));
+  assert.deepEqual([never.score, never.detail], [50, "Earned 3, none taken, gave away 3"]);
+  // Season 2 never recorded who gave one away.
+  const old = web(make([event("a", "earned")], [], 2));
+  assert.deepEqual([old.score, old.detail], [100, "Earned 3, none taken"]);
 });
 
 test("warnings and bans pull discipline down", () => {
@@ -56,12 +64,11 @@ test("giving away fewer penalties scores higher, and a keeper's penalty saves ar
   const penalty = { ...goal("z", true), recordedAt: null };
   const matches = times(3, () => game([line("a", 1), line("b", 2), line("k", 0), line("z", 1, { side: "away" })], { penaltyEvents: [conceded, { playerId: "k", eventType: "saved" }], goals: [penalty] }));
   const players = [p("a", "CB"), p("b", "CB"), p("k", "GK"), p("z", "ST")];
-  assert.equal(score(playerWebs("a", players, matches), "givenAway"), 100);
-  assert.equal(score(playerWebs("b", players, matches), "givenAway"), 0);
+  assert.ok(score(playerWebs("a", players, matches), "penalties")! > score(playerWebs("b", players, matches), "penalties")!);
   assert.equal(score(playerWebs("k", players, matches), "penaltySaves"), 50);
   assert.equal(score(playerWebs("k", players, matches), "givenAway"), 100);
   const old = matches.map((m) => ({ ...m, season: 2 }));
-  assert.equal(score(playerWebs("a", players, old), "givenAway"), null);
+  assert.equal(score(playerWebs("k", players, old), "givenAway"), null);
   assert.equal(playerWebs("k", players, old)[0]!.corners!.find((c) => c.key === "penaltySaves")!.missing, "Not recorded");
 });
 

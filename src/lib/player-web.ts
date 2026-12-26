@@ -7,7 +7,7 @@ export const WEB_GAMES = 3;
 /** Warnings and bans are the season's own, as useLeague gives them. */
 type WebPlayer = Pick<Player, "id" | "position" | "warnings" | "matchesBanned">;
 
-export type CornerKey = "ga" | "earned" | "conversion" | "potm" | "discipline" | "defence" | "assists" | "saves" | "penaltySaves" | "givenAway";
+export type CornerKey = "goals" | "ga" | "penalties" | "earned" | "conversion" | "potm" | "discipline" | "defence" | "assists" | "saves" | "penaltySaves" | "givenAway";
 export type Corner = {
   key: CornerKey;
   label: string;
@@ -26,12 +26,12 @@ export type PlayerWeb = {
   average: number | null;
 };
 
-const LABELS: Record<CornerKey, string> = { ga: "G/A", earned: "Pens earned", conversion: "Pen conversion", potm: "POTM", discipline: "Discipline", defence: "Defence", assists: "Assists", saves: "Saves", penaltySaves: "Pen save %", givenAway: "Pens given away" };
-const ATTACK: CornerKey[] = ["ga", "earned", "conversion", "potm", "discipline", "defence"];
-const DEFEND: CornerKey[] = ["ga", "potm", "givenAway", "discipline", "defence"];
+const LABELS: Record<CornerKey, string> = { goals: "Goals", penalties: "Penalties", ga: "G/A", earned: "Pens earned", conversion: "Pen conversion", potm: "POTM", discipline: "Discipline", defence: "Defence", assists: "Assists", saves: "Saves", penaltySaves: "Pen save %", givenAway: "Pens given away" };
+/** Chosen by the league admin: every outfield position has the same corners, centre backs included. */
+const OUTFIELD: CornerKey[] = ["goals", "assists", "ga", "discipline", "penalties", "potm"];
+/** The Penalties corner is the average of these three. */
+const PENALTY_PARTS: CornerKey[] = ["earned", "conversion", "givenAway"];
 const KEEP: CornerKey[] = ["assists", "saves", "penaltySaves", "givenAway", "discipline", "defence"];
-/** Full backs get the attacker and midfielder corners. Chosen by the league admin. */
-const isDefender = (position: string | null) => /^CB$/i.test(position ?? "");
 const isKeeper = (position: string | null) => /^GK$/i.test(position ?? "");
 
 type Entry = Match["lineups"][number];
@@ -67,7 +67,7 @@ const penaltyMatch = (match: Match) => {
   };
 };
 
-type Stats = Record<Exclude<CornerKey, "conversion" | "penaltySaves">, number | null> & { taken: number; scored: number; penaltiesSaved: number; penaltiesFaced: number; detailed: boolean };
+type Stats = Record<Exclude<CornerKey, "conversion" | "penaltySaves" | "penalties">, number | null> & { won: number; gaveAway: number; taken: number; scored: number; penaltiesSaved: number; penaltiesFaced: number; detailed: boolean };
 
 function statsIn(player: WebPlayer, games: Game[], discipline: number): Stats {
   const sum = (count: (game: Game) => number) => games.reduce((total, game) => total + count(game), 0);
@@ -81,7 +81,10 @@ function statsIn(player: WebPlayer, games: Game[], discipline: number): Stats {
   const penaltiesSaved = faced.reduce((total, f) => total + f.saved, 0);
   const each = (total: number) => total / Math.max(1, games.length);
   return {
+    goals: each(goals),
     ga: each(goals + assists),
+    won: events("earned"),
+    gaveAway: events("conceded"),
     assists: each(assists),
     earned: each(events("earned")),
     potm: each(sum(({ match }) => (match.potmId === player.id ? 1 : 0))),
@@ -105,6 +108,12 @@ const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
   const corner = { key, label: LABELS[key], missing: "" };
+  if (key === "penalties") {
+    // A part with nothing to judge, such as a player who has never taken one, is left out.
+    const scores = PENALTY_PARTS.map((part) => cornerFor(part, own, others).score).filter((s): s is number => s !== null);
+    const parts = [`Earned ${own.won}`, own.taken ? `scored ${own.scored} of ${own.taken}` : "none taken", ...(own.detailed ? [`gave away ${own.gaveAway}`] : [])];
+    return { ...corner, score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), detail: parts.join(", ") };
+  }
   if (key === "conversion") {
     return own.taken
       ? { ...corner, score: Math.round((100 * own.scored) / own.taken), detail: `Scored ${own.scored} of ${own.taken} ${own.taken === 1 ? "penalty" : "penalties"}` }
@@ -124,13 +133,13 @@ function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
   // Never having done something is a 0, and a clean record is 100, however many others are level.
   const score = value === 0 && CLEAN[key] ? 100 : value === 0 && !fewer ? 0 : rivals.length ? Math.round((100 * (beaten + level / 2)) / rivals.length) : 50;
   const amount = value.toFixed(value !== 0 && value < 1 ? 2 : 1);
-  const what = { ga: "G/A", earned: "penalties earned", potm: "POTMs", assists: "assists", saves: "saves", defence: "goals conceded", discipline: "card points", givenAway: "penalties given away" }[key];
+  const what = { goals: "goals", ga: "G/A", earned: "penalties earned", potm: "POTMs", assists: "assists", saves: "saves", defence: "goals conceded", discipline: "card points", givenAway: "penalties given away" }[key];
   const place = `${ordinal(rivals.length - beaten - level + 1)} of ${rivals.length + 1}`;
   return { ...corner, score, detail: (value === 0 && CLEAN[key]) || `${amount} ${what} per game, ${place}` };
 }
 
 /**
- * A player's web for the season: one for the position they are listed in, and a second when they have also played the
+ * A player's web for the season: one for how they are listed, keeper or outfield, and a second when they have also played the
  * other side of the game, in goal or outfield, at least three times. Each web only counts games in that role.
  * Scores compare with every player on three games or more; saves compare with keepers only.
  */
@@ -150,7 +159,7 @@ export function playerWebs(playerId: string, players: WebPlayer[], matches: Matc
     const games = all.filter((g) => g.inGoal === (role === "keeper"));
     if (games.length < WEB_GAMES) return { role, games: games.length, corners: null, average: null };
     const own = statsIn(player, games, discipline);
-    const corners = (role === "keeper" ? KEEP : isDefender(player.position) ? DEFEND : ATTACK).map((key) => cornerFor(key, own, rivals));
+    const corners = (role === "keeper" ? KEEP : OUTFIELD).map((key) => cornerFor(key, own, rivals));
     const scores = corners.flatMap((c) => (c.score === null ? [] : [c.score]));
     return { role, games: games.length, corners, average: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null };
   };
