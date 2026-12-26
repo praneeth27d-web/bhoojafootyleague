@@ -1,6 +1,6 @@
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
-import { MatchRows } from "@/components/league-tables";
+import { CompetitionMatches } from "@/components/competition-matches";
 import { useLeague } from "@/lib/league-data";
 import { filterFixtures } from "@/lib/match-fixtures";
 import { getTeam } from "@/lib/league";
@@ -21,7 +21,7 @@ function TeamFixtures() {
   const fixtures = filterFixtures([...matches, ...knockouts], { team: teamSlug, status: "upcoming" });
   return (
     <Card title="Upcoming fixtures">
-      <MatchRows matches={fixtures} />
+      <CompetitionMatches matches={fixtures} />
     </Card>
   );
 }

@@ -26,4 +26,17 @@ describe("public knockout fixtures", () => {
   it("does not treat knockout rounds as league matchdays", () => {
     assert.deepEqual(filterFixtures([league, semi, final], { matchday: 1 }).map((m) => m.id), ["league"]);
   });
+
+  it("shows only league or only playoff matches", () => {
+    const ids = (competition?: "league" | "playoffs") => filterFixtures([final, league, semi], { competition }).map((m) => m.id);
+    assert.deepEqual(ids("league"), ["league"]);
+    assert.deepEqual(ids("playoffs"), ["semi", "final"]);
+    assert.deepEqual(ids(), ["league", "semi", "final"]);
+  });
+
+  it("combines the competition with club and status", () => {
+    const playedSemi = { ...semi, status: "completed" as const };
+    const other = { ...playedSemi, id: "other", homeSlug: "juventus" , awaySlug: "barcelona" };
+    assert.deepEqual(filterFixtures([league, playedSemi, other, final], { competition: "playoffs", team: "chelsea", status: "completed" }).map((m) => m.id), ["semi"]);
+  });
 });

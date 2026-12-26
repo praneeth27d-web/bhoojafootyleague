@@ -3,12 +3,13 @@ import { AppShell, Card } from "@/components/app-shell";
 import { MatchRows } from "@/components/league-tables";
 import { teams } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
-import { filterFixtures } from "@/lib/match-fixtures";
+import { filterFixtures, type Competition } from "@/lib/match-fixtures";
 
 type Search = {
   team?: string | undefined;
   status?: "all" | "completed" | "upcoming" | undefined;
   matchday?: number | undefined;
+  competition?: Competition | undefined;
 };
 
 export const Route = createFileRoute("/fixtures-results")({
@@ -19,13 +20,17 @@ export const Route = createFileRoute("/fixtures-results")({
         ? search["status"]
         : "all",
     matchday: search["matchday"] ? Number(search["matchday"]) : undefined,
+    competition:
+      search["competition"] === "league" || search["competition"] === "playoffs"
+        ? search["competition"]
+        : undefined,
   }),
   head: () => ({
     meta: [
       { title: "Fixtures & Results — Bhooja Football League" },
       {
         name: "description",
-        content: "Every BFL fixture and result with filters by team, status and matchday.",
+        content: "Every BFL fixture and result with filters by team, competition, status and matchday.",
       },
       { property: "og:title", content: "BFL Fixtures & Results" },
       {
@@ -43,11 +48,11 @@ const selectClass =
   "appearance-none rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus:border-primary focus-visible:outline-none [&>option]:bg-surface [&>option]:text-foreground";
 
 function FixturesResults() {
-  const { team, status, matchday } = Route.useSearch();
+  const { team, status, matchday, competition } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { matches, knockouts, matchdays } = useLeague();
 
-  const filtered = filterFixtures([...matches, ...knockouts], { team, status, matchday });
+  const filtered = filterFixtures([...matches, ...knockouts], { team, status, matchday, competition });
 
   const update = (patch: Partial<Search>) =>
     navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
@@ -72,6 +77,22 @@ function FixturesResults() {
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+            Competition
+            <select
+              className={selectClass}
+              value={competition ?? ""}
+              onChange={(e) => {
+                const next = (e.target.value || undefined) as Competition | undefined;
+                // Playoff matches have no matchday, so the two filters can't be used together.
+                update(next === "playoffs" ? { competition: next, matchday: undefined } : { competition: next });
+              }}
+            >
+              <option value="">All matches</option>
+              <option value="league">League</option>
+              <option value="playoffs">Playoffs</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
             Status
             <select
               className={selectClass}
@@ -88,9 +109,10 @@ function FixturesResults() {
             <select
               className={selectClass}
               value={matchday ?? ""}
-              onChange={(e) =>
-                update({ matchday: e.target.value ? Number(e.target.value) : undefined })
-              }
+              onChange={(e) => {
+                const next = e.target.value ? Number(e.target.value) : undefined;
+                update(next && competition === "playoffs" ? { matchday: next, competition: undefined } : { matchday: next });
+              }}
             >
               <option value="">All matchdays</option>
               {matchdays.map((md) => (

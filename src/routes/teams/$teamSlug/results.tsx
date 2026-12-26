@@ -1,6 +1,6 @@
 import { createFileRoute, useParams } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
-import { MatchRows } from "@/components/league-tables";
+import { CompetitionMatches } from "@/components/competition-matches";
 import { useLeague } from "@/lib/league-data";
 import { completedTeamMatches } from "@/lib/team-form";
 import { getTeam } from "@/lib/league";
@@ -21,7 +21,7 @@ function TeamResults() {
   const results = completedTeamMatches([...teamMatches(teamSlug), ...knockouts], teamSlug);
   return (
     <Card title="Results">
-      <MatchRows matches={results} resultTeamSlug={teamSlug} />
+      <CompetitionMatches matches={results} resultTeamSlug={teamSlug} />
     </Card>
   );
 }

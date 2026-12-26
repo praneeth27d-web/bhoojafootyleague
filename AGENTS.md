@@ -80,3 +80,5 @@
 - Match facts (`src/lib/match-facts.ts`): at most four short lines in a preview, built only from recorded results and transfers.
 
 - Debut tags in lineups come from `src/lib/debuts.ts` (Season 3+, new to the club, never replacements). Match pages move between the matches of a matchday with `MatchSwiper`; keep `replace` so Back leaves the match page.
+
+- Competition filter: `competitionOf` in `src/lib/match-fixtures.ts` decides league or playoffs. Fixtures & Results has it as a dropdown; club Fixtures and Results tabs use `CompetitionMatches`, whose buttons appear only when the list has both kinds.
