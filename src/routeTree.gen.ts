@@ -23,9 +23,9 @@ import { Route as TeamOfTheWeekRouteImport } from './routes/team-of-the-week'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as CompareClubsRouteImport } from './routes/compare-clubs'
 import { Route as RecordsRouteImport } from './routes/records'
-import { Route as AwardRaceRouteImport } from './routes/award-race'
 import { Route as PowerRankingsRouteImport } from './routes/power-rankings'
 import { Route as TransfersRouteImport } from './routes/transfers'
+import { Route as WhatIfRouteImport } from './routes/what-if'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as MatchesMatchIdRouteImport } from './routes/matches/$matchId'
 import { Route as PlayersPlayerSlugRouteImport } from './routes/players/$playerSlug'
@@ -104,11 +104,6 @@ const CompareClubsRoute = CompareClubsRouteImport.update({
   path: '/compare-clubs',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AwardRaceRoute = AwardRaceRouteImport.update({
-  id: '/award-race',
-  path: '/award-race',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PowerRankingsRoute = PowerRankingsRouteImport.update({
   id: '/power-rankings',
   path: '/power-rankings',
@@ -122,6 +117,11 @@ const RecordsRoute = RecordsRouteImport.update({
 const TransfersRoute = TransfersRouteImport.update({
   id: '/transfers',
   path: '/transfers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhatIfRoute = WhatIfRouteImport.update({
+  id: '/what-if',
+  path: '/what-if',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -203,10 +203,10 @@ export interface FileRoutesByFullPath {
   '/team-of-the-week': typeof TeamOfTheWeekRoute
   '/maintenance': typeof MaintenanceRoute
   '/compare-clubs': typeof CompareClubsRoute
-  '/award-race': typeof AwardRaceRoute
   '/power-rankings': typeof PowerRankingsRoute
   '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
+  '/what-if': typeof WhatIfRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/matches/$matchId': typeof MatchesMatchIdRoute
   '/players/$playerSlug': typeof PlayersPlayerSlugRoute
@@ -234,10 +234,10 @@ export interface FileRoutesByTo {
   '/team-of-the-week': typeof TeamOfTheWeekRoute
   '/maintenance': typeof MaintenanceRoute
   '/compare-clubs': typeof CompareClubsRoute
-  '/award-race': typeof AwardRaceRoute
   '/power-rankings': typeof PowerRankingsRoute
   '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
+  '/what-if': typeof WhatIfRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/matches/$matchId': typeof MatchesMatchIdRoute
   '/players/$playerSlug': typeof PlayersPlayerSlugRoute
@@ -267,10 +267,10 @@ export interface FileRoutesById {
   '/team-of-the-week': typeof TeamOfTheWeekRoute
   '/maintenance': typeof MaintenanceRoute
   '/compare-clubs': typeof CompareClubsRoute
-  '/award-race': typeof AwardRaceRoute
   '/power-rankings': typeof PowerRankingsRoute
   '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
+  '/what-if': typeof WhatIfRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/matches/$matchId': typeof MatchesMatchIdRoute
   '/players/$playerSlug': typeof PlayersPlayerSlugRoute
@@ -300,10 +300,10 @@ export interface FileRouteTypes {
     | '/team-of-the-week'
     | '/maintenance'
     | '/compare-clubs'
-    | '/award-race'
     | '/power-rankings'
     | '/records'
     | '/transfers'
+    | '/what-if'
     | '/admin'
     | '/matches/$matchId'
     | '/players/$playerSlug'
@@ -331,10 +331,10 @@ export interface FileRouteTypes {
     | '/team-of-the-week'
     | '/maintenance'
     | '/compare-clubs'
-    | '/award-race'
     | '/power-rankings'
     | '/records'
     | '/transfers'
+    | '/what-if'
     | '/admin'
     | '/matches/$matchId'
     | '/players/$playerSlug'
@@ -363,10 +363,10 @@ export interface FileRouteTypes {
     | '/team-of-the-week'
     | '/maintenance'
     | '/compare-clubs'
-    | '/award-race'
     | '/power-rankings'
     | '/records'
     | '/transfers'
+    | '/what-if'
     | '/_authenticated/admin'
     | '/matches/$matchId'
     | '/players/$playerSlug'
@@ -396,10 +396,10 @@ export interface RootRouteChildren {
   TeamOfTheWeekRoute: typeof TeamOfTheWeekRoute
   MaintenanceRoute: typeof MaintenanceRoute
   CompareClubsRoute: typeof CompareClubsRoute
-  AwardRaceRoute: typeof AwardRaceRoute
   PowerRankingsRoute: typeof PowerRankingsRoute
   RecordsRoute: typeof RecordsRoute
   TransfersRoute: typeof TransfersRoute
+  WhatIfRoute: typeof WhatIfRoute
   MatchesMatchIdRoute: typeof MatchesMatchIdRoute
   PlayersPlayerSlugRoute: typeof PlayersPlayerSlugRoute
   TeamsTeamSlugRoute: typeof TeamsTeamSlugRouteWithChildren
@@ -499,13 +499,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompareClubsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/award-race': {
-      id: '/award-race'
-      path: '/award-race'
-      fullPath: '/award-race'
-      preLoaderRoute: typeof AwardRaceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/power-rankings': {
       id: '/power-rankings'
       path: '/power-rankings'
@@ -525,6 +518,13 @@ declare module '@tanstack/react-router' {
       path: '/transfers'
       fullPath: '/transfers'
       preLoaderRoute: typeof TransfersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/what-if': {
+      id: '/what-if'
+      path: '/what-if'
+      fullPath: '/what-if'
+      preLoaderRoute: typeof WhatIfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -672,10 +672,10 @@ const rootRouteChildren: RootRouteChildren = {
   TeamOfTheWeekRoute: TeamOfTheWeekRoute,
   MaintenanceRoute: MaintenanceRoute,
   CompareClubsRoute: CompareClubsRoute,
-  AwardRaceRoute: AwardRaceRoute,
   PowerRankingsRoute: PowerRankingsRoute,
   RecordsRoute: RecordsRoute,
   TransfersRoute: TransfersRoute,
+  WhatIfRoute: WhatIfRoute,
   MatchesMatchIdRoute: MatchesMatchIdRoute,
   PlayersPlayerSlugRoute: PlayersPlayerSlugRoute,
   TeamsTeamSlugRoute: TeamsTeamSlugRouteWithChildren,
