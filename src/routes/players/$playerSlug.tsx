@@ -13,6 +13,7 @@ import { formatKickoff } from "@/lib/league";
 import { AppShell, Card } from "@/components/app-shell";
 import { PlayerCareer } from "@/components/player-career";
 import { PlayerWeb } from "@/components/player-web";
+import { WEBS_FROM_SEASON } from "@/lib/player-web";
 import { PlayerDetails } from "@/components/player-details";
 import { PlayerContact } from "@/components/player-contact";
 import { teamName } from "@/lib/league";
@@ -93,7 +94,7 @@ function PlayerProfile() {
         ) : (
           <>
             <PlayerAwards wins={wins.filter((w) => w.playerId === player.id)} />
-            {season >= NEW_PAGES_FROM_SEASON && <PlayerWeb key={`${player.id}-${season}`} playerId={player.id} />}
+            {season >= WEBS_FROM_SEASON && <PlayerWeb key={`${player.id}-${season}`} playerId={player.id} />}
             <Card title="Player details">
               <div className="px-4 py-4">
                 <PlayerDetails key={player.slug} player={player} />

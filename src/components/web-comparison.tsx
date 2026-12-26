@@ -5,8 +5,7 @@ import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import type { Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
-import { playerWebs, WEB_GAMES, webShape, websToCompare, type Corner, type PlayerWeb } from "@/lib/player-web";
-import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
+import { playerWebs, WEB_GAMES, WEBS_FROM_SEASON, webShape, websToCompare, type Corner, type PlayerWeb } from "@/lib/player-web";
 import { cn } from "@/lib/utils";
 
 const ROLE = { keeper: "In goal", outfield: "Outfield" } as const;
@@ -17,7 +16,7 @@ export function WebComparison({ players }: { players: Player[] }) {
   const [main, setMain] = useState(players[0]?.id);
   const [roles, setRoles] = useState<Record<string, PlayerWeb["role"]>>({});
   const all = useMemo(() => players.map((p) => playerWebs(p.id, everyone, [...matches, ...knockouts])), [players, everyone, matches, knockouts]);
-  if (season < NEW_PAGES_FROM_SEASON) return null;
+  if (season < WEBS_FROM_SEASON) return null;
 
   const webs = websToCompare(all, players.map((p) => roles[p.id]));
   const entries = players.map((player, i) => ({ player, web: webs[i] ?? null, both: (all[i]?.filter((w) => w.corners).length ?? 0) > 1 }));

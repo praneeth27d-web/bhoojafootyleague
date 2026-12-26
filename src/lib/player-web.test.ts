@@ -110,3 +110,10 @@ test("a keeper's corners all count the same, without the ones not recorded", () 
   assert.equal(scores.length, 4);
   assert.equal(web.rating, Math.round(scores.reduce((x, y) => x + y, 0) / 4));
 });
+
+test("goals are scored by how many per game, not by rank", () => {
+  const matches = times(4, () => game([line("a", 1), line("b", 2), line("c", 3)], { goals: [...times(5, () => goal("b") as never), goal("a")] }));
+  const players = [p("a"), p("b"), p("c")];
+  const goals = (id: string) => score(playerWebs(id, players, matches), "goals");
+  assert.deepEqual([goals("b"), goals("a"), goals("c")], [100, 20, 0]);
+});

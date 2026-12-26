@@ -2,6 +2,9 @@ import type { Match, Player } from "./league";
 import { PENALTY_DETAILS_FROM_SEASON } from "./penalty-saves";
 import { keeperGame, savePercentage } from "./save-rate";
 
+/** Webs start here: Season 2 has no saves or penalties given away. Chosen by the league admin. */
+export const WEBS_FROM_SEASON = 3;
+
 /** Games needed before a web means anything. More than 2 in goal also gives an outfield player a keeper web. */
 export const WEB_GAMES = 3;
 
@@ -109,14 +112,17 @@ const CLEAN: Partial<Record<CornerKey, string>> = { discipline: "No cards, warni
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
-function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
+/** Scored by the number itself in an outfield web: the best in the league per game is 100 and everyone else gets their share of it. */
+const BY_SIZE: CornerKey[] = ["goals", "assists", "ga", "potm"];
+
+function cornerFor(key: CornerKey, own: Stats, others: Stats[], role: PlayerWeb["role"]): Corner {
   const corner = { key, label: LABELS[key], missing: "" };
   if (key === "penalties") {
     // The league admin's rule: 33 points each. No penalties earned is 0, never having taken one is 21, and none given away is all 33.
     // Season 2 didn't record who gave them away, so everyone gets those 33 there.
-    const earned = cornerFor("earned", own, others).score ?? 0;
+    const earned = cornerFor("earned", own, others, role).score ?? 0;
     const conversion = own.taken ? (100 * own.scored) / own.taken : NEVER_TOOK_ONE;
-    const givenAway = cornerFor("givenAway", own, others).score ?? 100;
+    const givenAway = cornerFor("givenAway", own, others, role).score ?? 100;
     const parts = [`Earned ${own.won}`, own.taken ? `scored ${own.scored} of ${own.taken}` : "none taken", ...(own.detailed ? [`gave away ${own.gaveAway}`] : [])];
     return { ...corner, score: Math.round((earned + conversion + givenAway) / 3), detail: parts.join(", ") };
   }
@@ -142,7 +148,7 @@ function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
   const beaten = rivals.filter((v) => !same(v, value) && (fewer ? v > value : v < value)).length;
   const level = rivals.filter((v) => same(v, value)).length;
   // Never having done something is a 0, and a clean record is 100, however many others are level.
-  const score = value === 0 && CLEAN[key] ? 100 : value === 0 && !fewer ? 0 : rivals.length ? Math.round((100 * (beaten + level / 2)) / rivals.length) : 50;
+  const score = value === 0 && CLEAN[key] ? 100 : value === 0 && !fewer ? 0 : role === "outfield" && BY_SIZE.includes(key) ? Math.round((100 * value) / Math.max(value, ...rivals)) : rivals.length ? Math.round((100 * (beaten + level / 2)) / rivals.length) : 50;
   const amount = value.toFixed(value !== 0 && value < 1 ? 2 : 1);
   const what = { goals: "goals", ga: "G/A", earned: "penalties earned", potm: "POTMs", assists: "assists", saves: "saves", savePercentage: "saved", defence: "goals conceded", discipline: "card points", givenAway: "penalties given away" }[key];
   const place = `${ordinal(rivals.length - beaten - level + 1)} of ${rivals.length + 1}`;
@@ -186,7 +192,7 @@ export function playerWebs(playerId: string, players: WebPlayer[], matches: Matc
     const games = all.filter((g) => g.inGoal === (role === "keeper"));
     if (games.length < WEB_GAMES) return { role, games: games.length, corners: null, rating: null };
     const own = statsIn(player, games, discipline);
-    const corners = (role === "keeper" ? KEEP : OUTFIELD).map((key) => cornerFor(key, own, rivals));
+    const corners = (role === "keeper" ? KEEP : OUTFIELD).map((key) => cornerFor(key, own, rivals, role));
     return { role, games: games.length, corners, rating: ratingOf(corners, role) };
   };
   const listed: PlayerWeb["role"] = isKeeper(player.position) ? "keeper" : "outfield";
