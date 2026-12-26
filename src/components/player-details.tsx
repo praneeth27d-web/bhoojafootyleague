@@ -6,7 +6,8 @@ import { useSeason } from "@/components/season-context";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { totwAppearances } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
-import { WEBS_FROM_SEASON } from "@/lib/player-web";
+import { useLeague } from "@/lib/league-data";
+import { keeperRecord, WEB_GAMES, WEBS_FROM_SEASON } from "@/lib/player-web";
 import { usePlayerRatings } from "@/lib/use-player-ratings";
 import { ClubLink } from "@/components/profile-links";
 import { TeamBadge } from "@/components/team-badge";
@@ -41,6 +42,9 @@ export function PlayerDetails({ player }: { player: Player }) {
   const season = Number(useSeason().season);
   const { picks: totwPicks } = useTeamOfWeek();
   const ratingOf = usePlayerRatings();
+  const { matches, knockouts } = useLeague();
+  const inGoal = keeperRecord(player.id, [...matches, ...knockouts]);
+  const keeps = player.position === "GK" || inGoal.games >= WEB_GAMES;
   const rating = season >= WEBS_FROM_SEASON ? [{ label: "Rating", value: ratingOf(player.id) ?? "—" }] : [];
   const teamValue = player.loanFromSlug ? (
     <span className="inline-flex flex-col items-end gap-1">
@@ -98,11 +102,6 @@ export function PlayerDetails({ player }: { player: Player }) {
         { label: "Penalties Missed", value: player.penaltiesMissed },
         { label: "Penalties Earned", value: player.penaltiesEarned },
         { label: "Penalty Conversion", value: percent(player.penaltyConversion) },
-        // Outfield players never have saves, so only keepers and players who have kept goal see these.
-        ...(player.saves == null && player.position !== "GK" ? [] : [
-          { label: "Saves", value: player.saves ?? "—" },
-          { label: "Save %", value: percent(player.savePercentage) },
-        ]),
         ...(player.penaltiesGivenAway === null ? [] : [
           { label: "Penalty Saves", value: player.penaltySaves ?? 0 },
           { label: "Penalty Save %", value: percent(player.penaltySaveRate) },
@@ -110,6 +109,18 @@ export function PlayerDetails({ player }: { player: Player }) {
         ]),
       ],
     },
+    // Clean sheets and goals conceded are for keepers, and outfield players with enough games in goal for a keeper web.
+    ...(!keeps && player.saves == null ? [] : [{
+      title: "Goalkeeping",
+      rows: [
+        ...(!keeps ? [] : [
+          { label: "Clean Sheets", value: inGoal.games ? inGoal.cleanSheets : "—" },
+          { label: "Goals Conceded", value: inGoal.games ? inGoal.conceded : "—" },
+        ]),
+        { label: "Saves", value: player.saves ?? "—" },
+        { label: "Save %", value: percent(player.savePercentage) },
+      ],
+    }]),
     {
       title: "Discipline",
       rows: [

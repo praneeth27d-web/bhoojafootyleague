@@ -10,7 +10,7 @@ import { axisTicks, careerValues, playerCareer, type CareerValue } from "@/lib/p
 import { usePlayerRatings } from "@/lib/use-player-ratings";
 import { cn } from "@/lib/utils";
 
-const columns = "grid grid-cols-[minmax(0,1fr)_2.25rem_2.25rem_3.25rem_3.25rem] items-center gap-2 px-4";
+const columns = "grid grid-cols-[minmax(0,1fr)_1.75rem_1.75rem_2.75rem_2.5rem_2.5rem] items-center gap-1.5 sm:gap-3 px-4";
 
 /**
  * One bar per season, all measured from zero so their heights can be compared fairly. The bars share the full width,
@@ -58,7 +58,7 @@ function ValueChart({ values, name }: { values: CareerValue[]; name: string }) {
   );
 }
 
-/** Season-by-season goals, assists, total G/A (saves for goalkeepers) and web rating. */
+/** Season-by-season goals, assists, total G/A (saves for goalkeepers), POTMs and web rating. */
 export function PlayerCareer({ player }: { player: Player }) {
   const raw = useLeagueRaw();
   const ratingOf = usePlayerRatings();
@@ -78,6 +78,7 @@ export function PlayerCareer({ player }: { player: Player }) {
             <img src={assistBootDark} alt="" className="hidden size-5 object-contain dark:block" />
           </span>
           <span role="columnheader" title={keeper ? "Saves" : "Total goals and assists"} className="text-center text-xs font-bold text-muted-foreground">{last}</span>
+          <span role="columnheader" title="Player of the match awards" className="text-center text-xs font-bold text-muted-foreground">POTM</span>
           <span role="columnheader" className="text-center text-xs font-bold text-muted-foreground">Rating</span>
         </div>
         {career.map((s) => (
@@ -86,6 +87,7 @@ export function PlayerCareer({ player }: { player: Player }) {
             <span role="cell" className="num text-center text-sm font-semibold">{s.goals}</span>
             <span role="cell" className="num text-center text-sm font-semibold">{s.assists}</span>
             <span role="cell" className="flex justify-center"><span className="num min-w-11 rounded-md bg-pos-top px-2 py-1 text-center text-sm font-bold text-event-ink">{keeper ? (s.saves ?? "–") : s.total}</span></span>
+            <span role="cell" className="num text-center text-sm font-semibold">{s.potm}</span>
             <span role="cell" className="num text-center text-sm font-semibold">{ratingOf(player.id, s.season) ?? "–"}</span>
           </div>
         ))}

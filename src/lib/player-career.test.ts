@@ -9,15 +9,15 @@ const lineup = (match_id: string, player_id: string, is_replacement = false) => 
 
 describe("player career", () => {
   const data = {
-    matches: [match("a", 1), match("b", 2), match("c", 3)],
+    matches: [match("a", 1), { ...match("b", 2), potm_player_id: "p" }, match("c", 3)],
     goals: [goal("a", "p"), goal("b", "p"), goal("b", "p"), goal("b", "q", "p"), goal("c", "q", "p")],
     lineups: [lineup("b", "p"), lineup("b", "guest", true), lineup("b", "left")],
     cards: [], penaltyEvents: [], rosters: [row(1, "p"), row(2, "p"), row(3, "p")],
   };
   it("lists each season newest first with goals, assists and the total, without Season 1", () => {
     assert.deepEqual(playerCareer("p", data), [
-      { season: 3, goals: 0, assists: 1, total: 1, saves: null },
-      { season: 2, goals: 2, assists: 1, total: 3, saves: null },
+      { season: 3, goals: 0, assists: 1, total: 1, potm: 0, saves: null },
+      { season: 2, goals: 2, assists: 1, total: 3, potm: 1, saves: null },
     ]);
   });
   it("includes a season the player played in without a squad record, but not replacement games", () => {

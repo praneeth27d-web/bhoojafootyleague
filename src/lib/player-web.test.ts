@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { playerRatings, playerWebs, websToCompare, type PlayerWeb } from "./player-web";
+import { keeperRecord, playerRatings, playerWebs, websToCompare, type PlayerWeb } from "./player-web";
 
 const p = (id: string, position = "CM", warnings = 0, matchesBanned = 0) => ({ id, slug: id, position, warnings, matchesBanned });
 const line = (playerId: string, positionIndex: number, extra: object = {}) => ({ playerId, side: "home", role: "starter", positionIndex, played: true, isReplacement: false, ...extra });
@@ -130,4 +130,13 @@ test("ratings are the listed web's, or the other one when only that has enough g
   const ratings = playerRatings(players, matches);
   for (const id of ["a", "b", "k"]) assert.equal(ratings.get(id), playerWebs(id, players, matches).find((w) => w.rating !== null)!.rating);
   assert.equal(ratings.has("c"), false);
+});
+
+test("the keeper record only counts games in goal, and works in Season 2", () => {
+  const matches = [
+    game([line("k", 0)], { season: 2, awayGoals: 0 }), game([line("k", 0)], { season: 2, awayGoals: 4 }),
+    game([line("k", 2), line("b", 0)], { awayGoals: 9 }), game([line("k", 0, { isReplacement: true })], { awayGoals: 6 }),
+  ];
+  assert.deepEqual(keeperRecord("k", matches), { games: 2, conceded: 4, cleanSheets: 1 });
+  assert.deepEqual(keeperRecord("nobody", matches), { games: 0, conceded: 0, cleanSheets: 0 });
 });

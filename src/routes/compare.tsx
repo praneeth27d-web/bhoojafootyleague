@@ -8,6 +8,9 @@ import { useLeague } from "@/lib/league-data";
 import { marketValueAmount } from "@/lib/market-value";
 import { compareStatisticValues } from "@/lib/player-statistics";
 import { WEBS_FROM_SEASON } from "@/lib/player-web";
+import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { totwAppearances } from "@/lib/team-of-week";
+import { useTeamOfWeek } from "@/lib/use-team-of-week";
 import { usePlayerRatings } from "@/lib/use-player-ratings";
 
 export const Route = createFileRoute("/compare")({
@@ -39,6 +42,8 @@ type StatDef = {
   display?: (p: Player) => ReactNode;
   better: "higher" | "lower";
 };
+
+const percent = (value: number | null) => (value === null ? "—" : `${Number(value.toFixed(1))}%`);
 
 const baseGroups: { title: string; info?: { label: string; render: (p: Player) => ReactNode }[]; stats?: StatDef[] }[] = [
   {
@@ -79,10 +84,11 @@ const baseGroups: { title: string; info?: { label: string; render: (p: Player) =
       { label: "Penalty Goals", value: (p) => p.penaltyGoals, better: "higher" },
       { label: "Penalties Earned", value: (p) => p.penaltiesEarned, better: "higher" },
       { label: "Penalties Missed", value: (p) => p.penaltiesMissed, better: "lower" },
+      { label: "Penalty Conversion", value: (p) => p.penaltyConversion, display: (p) => percent(p.penaltyConversion), better: "higher" },
       { label: "Saves", value: (p) => p.saves ?? null, better: "higher" },
-      { label: "Save %", value: (p) => p.savePercentage, better: "higher" },
+      { label: "Save %", value: (p) => p.savePercentage, display: (p) => percent(p.savePercentage), better: "higher" },
       { label: "Penalty Saves", value: (p) => p.penaltySaves, better: "higher" },
-      { label: "Penalty Save %", value: (p) => p.penaltySaveRate, better: "higher" },
+      { label: "Penalty Save %", value: (p) => p.penaltySaveRate, display: (p) => percent(p.penaltySaveRate), better: "higher" },
       { label: "Penalties Given Away", value: (p) => p.penaltiesGivenAway, better: "lower" },
     ],
   },
@@ -101,9 +107,13 @@ const baseGroups: { title: string; info?: { label: string; render: (p: Player) =
 function ComparePage() {
   const { players, season } = useLeague();
   const ratingOf = usePlayerRatings();
-  const statGroups = baseGroups.map((group) => group.title === "Performance" && season >= WEBS_FROM_SEASON
-    ? { ...group, stats: [...(group.stats ?? []), { label: "Rating", value: (p: Player) => ratingOf(p.id), better: "higher" as const }] }
-    : group);
+  const { picks: totwPicks } = useTeamOfWeek();
+  const extra: StatDef[] = [
+    ...(season >= WEBS_FROM_SEASON ? [{ label: "Rating", value: (p: Player) => ratingOf(p.id), better: "higher" as const }] : []),
+    // How many times each player has made the team.
+    ...(season >= SQUAD_RULES_FROM_SEASON ? [{ label: "Team of the Week", value: (p: Player) => totwAppearances(totwPicks, p.id, season), better: "higher" as const }] : []),
+  ];
+  const statGroups = baseGroups.map((group) => (group.title === "Performance" ? { ...group, stats: [...(group.stats ?? []), ...extra] } : group));
   const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name));
   const [count, setCount] = useState(2);
   const [picked, setPicked] = useState<(Player | null)[]>([null, null]);

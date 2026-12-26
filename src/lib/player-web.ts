@@ -1,6 +1,6 @@
 import type { Match, Player } from "./league";
 import { PENALTY_DETAILS_FROM_SEASON } from "./penalty-saves";
-import { keeperGame, savePercentage } from "./save-rate";
+import { concededInGoal, keeperGame, savePercentage } from "./save-rate";
 
 /** Webs start here, chosen by the league admin so people can see how they work. Season 2 has no saves or penalties given away. */
 export const WEBS_FROM_SEASON = 2;
@@ -72,6 +72,19 @@ const keeperMatch = (match: Match) => ({
     return side ? [{ against: (side === "home") === Boolean(g.isOwnGoal) ? "home" as const : "away" as const, at: g.recordedAt ?? null }] : [];
   }),
 });
+
+/** Games in goal, goals let in during them, and matches in goal where the club conceded nothing. Shown on profiles only, never in a web. */
+export function keeperRecord(playerId: string, matches: Match[]): { games: number; conceded: number; cleanSheets: number } {
+  const record = { games: 0, conceded: 0, cleanSheets: 0 };
+  for (const { match, entry } of gamesOf(playerId, matches)) {
+    const conceded = concededInGoal(playerId, keeperMatch(match));
+    if (conceded === null) continue;
+    record.games += 1;
+    record.conceded += conceded;
+    if (((entry.side === "home" ? match.awayGoals : match.homeGoals) ?? 0) === 0) record.cleanSheets += 1;
+  }
+  return record;
+}
 
 type Stats = Record<Exclude<CornerKey, "conversion" | "penalties">, number | null> & { won: number; gaveAway: number; taken: number; scored: number; saved: number; conceded: number; detailed: boolean };
 

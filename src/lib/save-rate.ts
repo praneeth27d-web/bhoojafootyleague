@@ -16,17 +16,23 @@ export type KeeperMatch = {
 
 /** What a player did in goal in one match, or null if they never kept or nobody's saves were recorded. */
 export function keeperGame(playerId: string, match: KeeperMatch): { saves: number; conceded: number } | null {
+  if (match.season < SAVES_FROM_SEASON || !match.lineup.some((l) => l.saves !== null)) return null;
+  const conceded = concededInGoal(playerId, match);
+  return conceded === null ? null : { saves: match.lineup.find((l) => l.playerId === playerId)?.saves ?? 0, conceded };
+}
+
+/** Goals a player let in while in goal, or null if they never kept goal in the match. Works for every season. */
+export function concededInGoal(playerId: string, match: KeeperMatch): number | null {
   const own = match.lineup.find((l) => l.playerId === playerId);
-  if (!own || match.season < SAVES_FROM_SEASON || !match.lineup.some((l) => l.saves !== null)) return null;
+  if (!own) return null;
   const starter = match.lineup.find((l) => l.side === own.side && l.starter && l.place === 0)?.playerId ?? null;
   const swaps = match.swaps.filter((s) => s.side === own.side);
   // Everyone who was in goal because they started there or came on for the keeper.
   const keepers = new Set([starter, ...swaps.map((s) => keeperAt(starter, swaps, s.at))]);
-  const saves = own.saves ?? 0;
-  if (!keepers.has(playerId) && saves === 0) return null;
+  if (!keepers.has(playerId) && !own.saves) return null;
   // Goals let in while a different keeper was on the pitch are not theirs.
   const others = keepers.has(playerId) ? match.goals.filter((g) => g.against === own.side && keeperAt(starter, swaps, g.at) !== playerId).length : 0;
-  return { saves, conceded: Math.max(0, match.score[own.side === "home" ? "away" : "home"] - others) };
+  return Math.max(0, match.score[own.side === "home" ? "away" : "home"] - others);
 }
 
 /** Saves ÷ (saves + goals conceded) × 100, or null when no shot on target was faced. */
