@@ -23,6 +23,7 @@ import { Route as TeamOfTheWeekRouteImport } from './routes/team-of-the-week'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as CompareClubsRouteImport } from './routes/compare-clubs'
 import { Route as RecordsRouteImport } from './routes/records'
+import { Route as AwardRaceRouteImport } from './routes/award-race'
 import { Route as PowerRankingsRouteImport } from './routes/power-rankings'
 import { Route as TransfersRouteImport } from './routes/transfers'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -101,6 +102,11 @@ const MaintenanceRoute = MaintenanceRouteImport.update({
 const CompareClubsRoute = CompareClubsRouteImport.update({
   id: '/compare-clubs',
   path: '/compare-clubs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AwardRaceRoute = AwardRaceRouteImport.update({
+  id: '/award-race',
+  path: '/award-race',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PowerRankingsRoute = PowerRankingsRouteImport.update({
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/team-of-the-week': typeof TeamOfTheWeekRoute
   '/maintenance': typeof MaintenanceRoute
   '/compare-clubs': typeof CompareClubsRoute
+  '/award-race': typeof AwardRaceRoute
   '/power-rankings': typeof PowerRankingsRoute
   '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/team-of-the-week': typeof TeamOfTheWeekRoute
   '/maintenance': typeof MaintenanceRoute
   '/compare-clubs': typeof CompareClubsRoute
+  '/award-race': typeof AwardRaceRoute
   '/power-rankings': typeof PowerRankingsRoute
   '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
@@ -259,6 +267,7 @@ export interface FileRoutesById {
   '/team-of-the-week': typeof TeamOfTheWeekRoute
   '/maintenance': typeof MaintenanceRoute
   '/compare-clubs': typeof CompareClubsRoute
+  '/award-race': typeof AwardRaceRoute
   '/power-rankings': typeof PowerRankingsRoute
   '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
@@ -291,6 +300,7 @@ export interface FileRouteTypes {
     | '/team-of-the-week'
     | '/maintenance'
     | '/compare-clubs'
+    | '/award-race'
     | '/power-rankings'
     | '/records'
     | '/transfers'
@@ -321,6 +331,7 @@ export interface FileRouteTypes {
     | '/team-of-the-week'
     | '/maintenance'
     | '/compare-clubs'
+    | '/award-race'
     | '/power-rankings'
     | '/records'
     | '/transfers'
@@ -352,6 +363,7 @@ export interface FileRouteTypes {
     | '/team-of-the-week'
     | '/maintenance'
     | '/compare-clubs'
+    | '/award-race'
     | '/power-rankings'
     | '/records'
     | '/transfers'
@@ -384,6 +396,7 @@ export interface RootRouteChildren {
   TeamOfTheWeekRoute: typeof TeamOfTheWeekRoute
   MaintenanceRoute: typeof MaintenanceRoute
   CompareClubsRoute: typeof CompareClubsRoute
+  AwardRaceRoute: typeof AwardRaceRoute
   PowerRankingsRoute: typeof PowerRankingsRoute
   RecordsRoute: typeof RecordsRoute
   TransfersRoute: typeof TransfersRoute
@@ -484,6 +497,13 @@ declare module '@tanstack/react-router' {
       path: '/compare-clubs'
       fullPath: '/compare-clubs'
       preLoaderRoute: typeof CompareClubsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/award-race': {
+      id: '/award-race'
+      path: '/award-race'
+      fullPath: '/award-race'
+      preLoaderRoute: typeof AwardRaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/power-rankings': {
@@ -652,6 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
   TeamOfTheWeekRoute: TeamOfTheWeekRoute,
   MaintenanceRoute: MaintenanceRoute,
   CompareClubsRoute: CompareClubsRoute,
+  AwardRaceRoute: AwardRaceRoute,
   PowerRankingsRoute: PowerRankingsRoute,
   RecordsRoute: RecordsRoute,
   TransfersRoute: TransfersRoute,

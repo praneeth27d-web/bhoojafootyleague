@@ -5,14 +5,10 @@ import { LiveBadge, useNow } from "@/components/live-match";
 import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import type { Match } from "@/lib/league";
-import { cardCounts, liveChances, pendingPenalty, type LiveSituation } from "@/lib/live-chances";
-import { liveScore, liveSeconds } from "@/lib/live-match";
+import { chancesNow } from "@/lib/live-chances";
 import { powerRankings } from "@/lib/power-rankings";
-import { tieState } from "@/lib/season-outcomes";
 import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
-
-const NIL = { home: 0, away: 0 };
 
 /** Each club's chance of winning, from the Power Rankings before the match and from the score and clock once it is live. */
 export function WinChance({ match, teamName }: { match: Match; teamName: (slug: string) => string }) {
@@ -29,18 +25,8 @@ export function WinChance({ match, teamName }: { match: Match; teamName: (slug: 
   }, [data, match.season, match.homeSlug, match.awaySlug]);
   if (!ratings) return null;
 
-  // A second leg is about the tie, a first leg can end level, and any other playoff is settled on the day.
-  const tie = tieState(match, NIL, data.matches);
-  const lead = tie.total ? tie.total.home - tie.total.away : 0;
-  const canDraw = !match.round || tie.leg === 1 || tie.waitingForFirstLeg;
-  const before: LiveSituation = { ratings, score: NIL, lead, period: "first", seconds: 0, added: { first: 0, second: 0 }, canDraw, shootout: [] };
-  const start = liveChances(before);
-  const penalty = live ? pendingPenalty(match, now) : null;
-  const { home, draw, away } = live ? liveChances({
-    ...before, score: liveScore(match), period: match.livePeriod, seconds: liveSeconds(match.livePeriod, match.periodStartedAt, now),
-    added: { first: match.extraTimeFirst ?? 0, second: match.extraTimeSecond ?? 0 }, shootout: match.shootout ?? [],
-    ...cardCounts(match.cards), penalty,
-  }) : start;
+  const { start, current, penalty, canDraw, secondLeg } = chancesNow(match, ratings, data.matches, now);
+  const { home, draw, away } = current;
 
   const club = (slug: string, chance: number, leads: boolean, right: boolean) => (
     <div className={cn("min-w-0 flex-1", right && "text-right")}>
@@ -51,7 +37,7 @@ export function WinChance({ match, teamName }: { match: Match; teamName: (slug: 
   const segment = "h-full transition-[flex-grow] duration-700 motion-reduce:transition-none";
 
   return (
-    <Card title={tie.total ? "Chances of going through" : live ? "Live win chances" : "Win chances"} action={live ? <LiveBadge /> : undefined}>
+    <Card title={secondLeg ? "Chances of going through" : live ? "Live win chances" : "Win chances"} action={live ? <LiveBadge /> : undefined}>
       <div className="px-4 py-4">
         <div className="flex items-end justify-between gap-3">
           {club(match.homeSlug, home, home > away, false)}
@@ -67,7 +53,7 @@ export function WinChance({ match, teamName }: { match: Match; teamName: (slug: 
         <p className="mt-3 text-xs text-muted-foreground">
           {live
             ? <>Changes with every goal, penalty, card and minute. Before kick-off: <span className="num">{teamName(match.homeSlug)} {start.home}%{canDraw && `, draw ${start.draw}%`}, {teamName(match.awaySlug)} {start.away}%</span>.</>
-            : <>Based on today's <Link to="/power-rankings" className="font-semibold text-primary hover:underline">Power Rankings</Link>{tie.total && " and the first leg"}, so it changes with every match and transfer.</>}
+            : <>Based on today's <Link to="/power-rankings" className="font-semibold text-primary hover:underline">Power Rankings</Link>{secondLeg && " and the first leg"}, so it changes with every match and transfer.</>}
         </p>
       </div>
     </Card>

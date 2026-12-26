@@ -1,6 +1,7 @@
 import type { Match } from "./league";
-import { ET_HALF_MINUTES, HALF_MINUTES, shootoutState } from "./live-match";
+import { ET_HALF_MINUTES, HALF_MINUTES, liveScore, liveSeconds, shootoutState } from "./live-match";
 import { matchChances, winShare, type MatchChances } from "./power-rankings";
+import { tieState } from "./season-outcomes";
 
 const MATCH = HALF_MINUTES * 2 * 60;
 const FULL_EXTRA_TIME = MATCH + ET_HALF_MINUTES * 2 * 60;
@@ -166,4 +167,21 @@ function openPlayChances(now: LiveSituation): MatchChances {
   // Level after normal time: the better club keeps some of its edge in extra time, and penalties are close to even.
   const edge = now.period.startsWith("et") ? 0.5 : 0.5 + (share - 0.5) * 0.6;
   return afterBookings(percentages(home + level * edge, 0, away + level * (1 - edge), false), booked, left);
+}
+
+/** A match's chances right now, and at kick-off. A second leg is about the tie, a first leg can end level, and any other playoff is settled on the day. */
+export function chancesNow(match: Match, ratings: { home: number; away: number }, all: Match[], now: number) {
+  const tie = tieState(match, { home: 0, away: 0 }, all);
+  const lead = tie.total ? tie.total.home - tie.total.away : 0;
+  const canDraw = !match.round || tie.leg === 1 || tie.waitingForFirstLeg;
+  const before: LiveSituation = { ratings, score: { home: 0, away: 0 }, lead, period: "first", seconds: 0, added: { first: 0, second: 0 }, canDraw, shootout: [] };
+  const start = liveChances(before);
+  const live = match.status === "live";
+  const penalty = live ? pendingPenalty(match, now) : null;
+  const current = live ? liveChances({
+    ...before, score: liveScore(match), period: match.livePeriod, seconds: liveSeconds(match.livePeriod, match.periodStartedAt, now),
+    added: { first: match.extraTimeFirst ?? 0, second: match.extraTimeSecond ?? 0 }, shootout: match.shootout ?? [],
+    ...cardCounts(match.cards), penalty,
+  }) : start;
+  return { start, current, penalty, canDraw, secondLeg: tie.total !== null };
 }

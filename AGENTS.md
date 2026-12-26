@@ -82,3 +82,6 @@
 - Debut tags in lineups come from `src/lib/debuts.ts` (Season 3+, new to the club, never replacements). Match pages move between the matches of a matchday with `MatchSwiper`; keep `replace` so Back leaves the match page.
 
 - Competition filter: `competitionOf` in `src/lib/match-fixtures.ts` decides league or playoffs. Fixtures & Results has it as a dropdown; club Fixtures and Results tabs use `CompetitionMatches`, whose buttons appear only when the list has both kinds.
+
+- Playoff chances (Home, Season 3+): `src/lib/playoff-chances.ts` plays out the matches still to come 10,000 times with the same chances as match previews and live matches (`chancesNow`), and real BFL scorelines. The random numbers are seeded, so every phone shows the same result. Certain means mathematically settled; anything else stays between 1% and 99%. Semi-finals count as two legs until they are scheduled.
+- Awards Race (`src/routes/award-race.tsx`, `src/lib/award-race.ts`) adds up goals, assists and POTMs matchday by matchday and must always match Player Stats. Golden Glove and Golden Wall are not in it, because the league admin picks them.

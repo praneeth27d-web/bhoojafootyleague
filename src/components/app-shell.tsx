@@ -15,6 +15,7 @@ import {
   Medal,
   Swords,
   TrendingUp,
+  Flag,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import bflLogo from "@/assets/bfl-logo.png";
@@ -45,6 +46,7 @@ const nav: NavItem[] = [
   { to: "/compare-clubs", label: "Club Comparison", icon: Swords },
   { to: "/power-rankings", label: "Power Rankings", icon: TrendingUp },
   { to: "/awards", label: "Awards", icon: Award },
+  { to: "/award-race", label: "Awards Race", icon: Flag },
   { to: "/records", label: "Records", icon: Medal },
   { to: "/team-of-the-week", label: "Team of the Week", icon: Users },
   { to: "/transfers", label: "Transfers", icon: ArrowLeftRight },
