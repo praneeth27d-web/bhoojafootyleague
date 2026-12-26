@@ -38,7 +38,7 @@ test("reads typed goals", () => {
 
 const rated = (id: string, home: string, away: string, extra: object = {}) => match(id, home, away, { season: 3, cards: [], penaltyEvents: [], shootout: [], potmId: null, ...extra });
 const ranking = (matches: Match[]): RankingData => ({
-  season: 3, clubs: ["a", "b", "c"], transfers: [], matches,
+  season: 3, clubs: ["a", "b", "c"], transfers: [], matches, lastSeasonValues: new Map(),
   players: ["a", "b", "c"].flatMap((club) => Array.from({ length: 5 }, (_, i) => ({ id: club + i, name: club + i, slug: club + i, teamSlug: club, inSquad: true, marketValue: "₹40cr", position: "CM" }))),
 });
 
@@ -58,4 +58,10 @@ test("typed scores never count for playoffs or other seasons in the Power Rankin
   const d = ranking([rated("f", "a", "b", { round: "Final" }), rated("o", "a", "b", { season: 2 })]);
   const typed = { home: 9, away: 0 };
   assert.ok(whatIfRankings(d, { f: typed, o: typed }).every((c) => c.ratingChange === 0));
+});
+
+test("a typed win never lowers the winner's rating, even when a bigger win drops out of the last five", () => {
+  const wins = [0, 1, 2, 3, 4].map((i) => rated(`w${i}`, "a", i % 2 ? "b" : "c", { season: 2, status: "completed", homeGoals: 14 - i, awayGoals: 0, date: `2026-12-0${i + 1}T00:00:00Z` }));
+  const d = ranking([...wins, rated("n", "a", "b")]);
+  for (const goals of [1, 3, 9]) assert.ok(whatIfRankings(d, { n: { home: goals, away: 0 } }).find((c) => c.slug === "a")!.ratingChange >= 0);
 });

@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { matchChances, powerRankings, rateClubs, ratingHistory, resultValue, seasonMoves, squadsOn, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
+import { matchChances, powerRankings, rateClubs, ratingHistory, resultValue, seasonMoves, squadsOn, teamForm, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
 
 const player = (id: string, teamSlug: string, cr: number): RankedPlayer => ({ id, name: id, slug: id, teamSlug, inSquad: true, marketValue: `₹${cr}cr`, position: "CM" });
 const squad = (club: string, cr: number, size = 6) => Array.from({ length: size }, (_, i) => player(`${club}${i}`, club, cr));
 const transfer = (playerId: string, fromSlug: string, toSlug: string, date: string, swapPlayerId: string | null = null): RankingTransfer => ({ id: playerId + date, playerId, fromSlug, toSlug, date, dealType: "cash", swapPlayerId });
 const match = (home: string, away: string, h: number, a: number, date: string, season = 3): Match => ({ id: home + away + date, season, round: null, status: "completed", date: `${date}T06:30:00Z`, homeSlug: home, awaySlug: away, homeGoals: h, awayGoals: a, goals: [], cards: [], penaltyEvents: [], lineups: [], shootout: [], potmId: null }) as unknown as Match;
-const data = (extra: Partial<RankingData> = {}): RankingData => ({ season: 3, clubs: ["a", "b", "c"], players: [...squad("a", 50), ...squad("b", 40), ...squad("c", 30)], transfers: [], matches: [], ...extra });
+const data = (extra: Partial<RankingData> = {}): RankingData => ({ season: 3, clubs: ["a", "b", "c"], players: [...squad("a", 50), ...squad("b", 40), ...squad("c", 30)], transfers: [], matches: [], lastSeasonValues: new Map(), ...extra });
 const order = (d: RankingData) => powerRankings(d).clubs.map((c) => c.slug);
 
 test("with nothing played, the highest average value leads", () => {
@@ -86,9 +86,17 @@ test("the graph has the season start and one point per match or transfer day, en
   assert.deepEqual(history.at(-1)!.clubs.map((c) => c.rating), powerRankings(d).clubs.map((c) => c.rating));
 });
 
-test("last season's matches never count", () => {
-  const old = [match("c", "a", 12, 0, "2026-12-06", 2), match("c", "b", 9, 0, "2026-11-29", 2)];
-  assert.deepEqual(powerRankings(data({ matches: old })), powerRankings(data()));
+test("the last five matches roll over from last season, but no further back", () => {
+  const won = (season: number) => rateClubs(data({ matches: [match("c", "a", 12, 0, "2026-12-06", season)] }), "").find((c) => c.slug === "c")!;
+  assert.ok(won(2).scores.form! > 60);
+  assert.equal(won(1).scores.form, null);
+});
+
+test("a win never lowers form and a defeat never raises it when a bigger result drops out", () => {
+  const five = [0.9, 0.6, 0.4, 0.8, 0.7];
+  assert.ok(teamForm([...five, 0.4]) >= teamForm(five));
+  assert.ok(teamForm(five.map((v) => -v).concat(-0.1)) <= teamForm(five.map((v) => -v)));
+  assert.ok(teamForm([...five, -0.5]) < teamForm(five));
 });
 
 test("a small win after a big one doesn't lower the winner's form", () => {

@@ -86,7 +86,7 @@ function PowerRankingsPage() {
               <li><strong className="text-foreground">Form (20%):</strong> the club's last five matches. Beating a more valuable team earns more, losing to a weaker one costs more, and bigger margins count for up to double.</li>
               <li><strong className="text-foreground">Player form (20%):</strong> the best five players over their own last five matches: goals, assists, player of the match, saves, penalties, own goals and cards, plus goals conceded for defenders and goalkeepers. It follows a player to a new club.</li>
             </ul>
-            <p>Only this season's matches count. Form and player form start at the league average and move as matches are played.</p>
+            <p>Last five matches can include last season. A win never lowers a club's form, and a defeat never raises it. A club with no matches yet counts as average for form.</p>
           </div>
         </Card>
       </div>

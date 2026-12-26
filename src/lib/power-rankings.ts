@@ -10,8 +10,10 @@ export type RankingData = {
   players: RankedPlayer[];
   /** The season's transfers, newest first. */
   transfers: RankingTransfer[];
-  /** Matches from every season. Only this season's count. */
+  /** Matches from every season. This season's and last season's count. */
   matches: Match[];
+  /** Each club's average value last season, in rupees, to judge how hard last season's matches were. */
+  lastSeasonValues: Map<string, number>;
 };
 
 export const FACTORS = ["value", "superValue", "form", "players"] as const;
@@ -20,7 +22,9 @@ export const FACTOR_LABELS: Record<Factor, string> = { value: "Average value", s
 /** How much each part counts, out of 100. Chosen by the league admin. */
 const WEIGHTS: Record<Factor, number> = { value: 50, superValue: 10, form: 20, players: 20 };
 /** Smallest spread between clubs worth stretching, so tiny differences don't decide a part. */
-const MIN_SPREAD: Record<Factor, number> = { value: 2, superValue: 2, form: 0.15, players: 0.25 };
+const MIN_SPREAD: Record<Exclude<Factor, "form">, number> = { value: 2, superValue: 2, players: 0.25 };
+/** Form has its own fixed scale, so one club's result never moves the form of a club that didn't play. Close to the spread between clubs in Season 2. */
+const FORM_SPREAD = 0.35;
 /** An average club gets 60, and each spread above or below is worth 20 points. */
 const AVERAGE_RATING = 60;
 const POINTS_PER_SPREAD = 20;
@@ -92,6 +96,17 @@ export function resultValue(margin: number, chance: number, shootout = 0): numbe
 
 const CRORE = 10_000_000;
 
+/**
+ * Average of a club's last five result values, given oldest first. Missing matches count as par.
+ * A win never lowers it and a defeat never raises it, even when a bigger result drops out of the last five.
+ */
+export function teamForm(results: number[]): number {
+  return results.reduce((form, value, i) => {
+    const lastFive = results.slice(Math.max(0, i + 1 - FORM_MATCHES), i + 1).reduce((sum, v) => sum + v, 0) / FORM_MATCHES;
+    return value > 0 ? Math.max(form, lastFive) : value < 0 ? Math.min(form, lastFive) : lastFive;
+  }, 0);
+}
+
 /** Every club's rating at the end of a day. An empty day means before the season's first transfer or match. */
 export function rateClubs(data: RankingData, day: string): ClubRating[] {
   const { season, clubs } = data;
@@ -101,17 +116,16 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
   };
   const clubOf = squadsOn(day, data.players, data.transfers);
   const played = data.matches
-    .filter((m) => finished(m) && m.season === season && matchDay(m) <= day)
+    .filter((m) => finished(m) && (m.season === season - 1 || (m.season === season && matchDay(m) <= day)))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   const usual = { conceded: mean(played.flatMap((m) => [m.homeGoals!, m.awayGoals!])), points: 0.8 };
 
   const raw = clubs.map((slug) => {
     const squad = data.players.filter((p) => clubOf.get(p.id) === slug).sort((a, b) => crores(b) - crores(a) || a.name.localeCompare(b.name));
-    const lastFive = played.filter((m) => m.homeSlug === slug || m.awaySlug === slug).slice(0, FORM_MATCHES);
-    const form = lastFive.map((m) => {
+    const results = played.filter((m) => m.homeSlug === slug || m.awaySlug === slug).reverse().map((m) => {
       const home = m.homeSlug === slug;
-      const values = averagesOn(matchDay(m));
-      const value = (club: string) => values.get(club) ?? 0;
+      const values = m.season === season ? averagesOn(matchDay(m)) : data.lastSeasonValues;
+      const value = (club: string) => (m.season === season ? values.get(club) ?? 0 : (values.get(club) ?? 0) / CRORE);
       const shootout = (m.shootout ?? []).reduce((sum, kick) => sum + (kick.scored ? ((kick.side === "home") === home ? 1 : -1) : 0), 0);
       return resultValue((m.homeGoals! - m.awayGoals!) * (home ? 1 : -1), winChance(value(slug), value(home ? m.awaySlug : m.homeSlug)), shootout);
     });
@@ -122,17 +136,20 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
       factors: {
         value: averageValue(squad) / CRORE,
         superValue: superAverageValue(squad) / CRORE,
-        // Matches not played yet count as par, so early wins add up and a smaller win never undoes a bigger one.
-        form: form.reduce((sum, v) => sum + v, 0) / FORM_MATCHES,
+        form: teamForm(results),
         players: best.length ? mean(best) : usual.points,
       } satisfies Record<Factor, number>,
-      judged: { value: true, superValue: true, form: form.length > 0, players: squadHasPlayed } satisfies Record<Factor, boolean>,
+      judged: { value: true, superValue: true, form: results.length > 0, players: squadHasPlayed } satisfies Record<Factor, boolean>,
     };
   });
 
   /** How many spreads each club is above or below the league average in a part. */
   const scaled = new Map<Factor, (value: number) => number>();
   for (const factor of FACTORS) {
+    if (factor === "form") {
+      scaled.set(factor, (value) => value / FORM_SPREAD);
+      continue;
+    }
     const values = raw.map((c) => c.factors[factor]);
     const middle = mean(values);
     const spread = Math.max(MIN_SPREAD[factor], Math.sqrt(mean(values.map((v) => (v - middle) ** 2))));
