@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { playerWebs } from "./player-web";
+import { playerWebs, websToCompare, type PlayerWeb } from "./player-web";
 
 const p = (id: string, position = "CM", warnings = 0, matchesBanned = 0) => ({ id, slug: id, position, warnings, matchesBanned });
 const line = (playerId: string, positionIndex: number, extra: object = {}) => ({ playerId, side: "home", role: "starter", positionIndex, played: true, isReplacement: false, ...extra });
@@ -63,4 +63,15 @@ test("giving away fewer penalties scores higher, and a keeper's penalty saves ar
   const old = matches.map((m) => ({ ...m, season: 2 }));
   assert.equal(score(playerWebs("a", players, old), "givenAway"), null);
   assert.equal(playerWebs("k", players, old)[0]!.corners!.find((c) => c.key === "penaltySaves")!.missing, "Not recorded");
+});
+
+test("comparing picks the web that matches the others", () => {
+  const web = (role: "keeper" | "outfield", keys: string[]) => ({ role, games: 3, average: 50, corners: keys.map((key) => ({ key })) }) as unknown as PlayerWeb;
+  const out = web("outfield", ["ga", "defence"]);
+  const gk = web("keeper", ["saves", "defence"]);
+  assert.deepEqual(websToCompare([[out, gk], [gk]], []).map((w) => w!.role), ["keeper", "keeper"]);
+  assert.deepEqual(websToCompare([[out, gk], [out]], []).map((w) => w!.role), ["outfield", "outfield"]);
+  assert.deepEqual(websToCompare([[out, gk], [out, gk]], []).map((w) => w!.role), ["outfield", "outfield"]);
+  assert.deepEqual(websToCompare([[out, gk], [gk]], ["outfield"]).map((w) => w!.role), ["outfield", "keeper"]);
+  assert.deepEqual(websToCompare([[], [gk]], []), [null, gk]);
 });

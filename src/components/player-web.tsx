@@ -9,7 +9,10 @@ const CY = 108;
 const R = 68;
 const RINGS = [25, 50, 75, 100];
 
-function WebChart({ corners }: { corners: Corner[] }) {
+type Named = { name: string; corners: Corner[] };
+
+/** `against` draws more players with the same corners behind the main one. The numbers are always the main player's. */
+export function WebChart({ corners, name, against = [] }: { corners: Corner[]; name?: string; against?: Named[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const count = corners.length;
   const at = (index: number, score: number): [number, number] => {
@@ -17,6 +20,7 @@ function WebChart({ corners }: { corners: Corner[] }) {
     return [CX + (R * score * Math.cos(angle)) / 100, CY + (R * score * Math.sin(angle)) / 100];
   };
   const points = (list: [number, number][]) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const shape = (list: Corner[]) => points(list.flatMap((c, i) => (c.score === null ? [] : [at(i, c.score)])));
   const chosen = corners.find((c) => c.key === picked);
 
   return (
@@ -24,7 +28,9 @@ function WebChart({ corners }: { corners: Corner[] }) {
       <svg viewBox="0 0 320 218" role="group" aria-label="Player web" className="mx-auto block w-full max-w-sm">
         {RINGS.map((ring) => <polygon key={ring} points={points(corners.map((_, i) => at(i, ring)))} className="fill-none stroke-border" strokeWidth="1" />)}
         {corners.map((c, i) => { const [x, y] = at(i, 100); return <line key={c.key} x1={CX} y1={CY} x2={x} y2={y} className="stroke-border" strokeWidth="1" strokeDasharray={c.score === null ? "3 3" : undefined} />; })}
-        <polygon points={points(corners.flatMap((c, i) => (c.score === null ? [] : [at(i, c.score)])))} className="fill-primary/20 stroke-primary" strokeWidth="2" strokeLinejoin="round" />
+        {against.length > 1 && against.map((other) => <polygon key={other.name} points={shape(other.corners)} className="fill-none stroke-muted-foreground/70" strokeWidth="1.5" strokeLinejoin="round" />)}
+        <polygon points={shape(corners)} className="fill-primary/20 stroke-primary" strokeWidth="2" strokeLinejoin="round" />
+        {against.length === 1 && <polygon points={shape(against[0]!.corners)} className="fill-foreground/5 stroke-foreground" strokeWidth="2" strokeDasharray="5 3" strokeLinejoin="round" />}
         {corners.map((c, i) => {
           const [x, y] = at(i, 100);
           const middle = i === 0 || i === count / 2;
@@ -49,7 +55,14 @@ function WebChart({ corners }: { corners: Corner[] }) {
           );
         })}
       </svg>
-      <p className="min-h-5 text-center text-xs text-muted-foreground" aria-live="polite">{chosen ? <><strong className="text-foreground">{chosen.label}:</strong> {chosen.detail}</> : "Tap a corner to see the real stat"}</p>
+      <div className="min-h-5 text-center text-xs text-muted-foreground" aria-live="polite">
+        {!chosen ? `Tap a corner to see the real ${against.length ? "stats" : "stat"}`
+          : against.length === 0 ? <><strong className="text-foreground">{chosen.label}:</strong> {chosen.detail}</>
+          : <>
+            <p className="font-bold text-foreground">{chosen.label}</p>
+            {[{ name: name ?? "", corners }, ...against].map((p) => <p key={p.name}><strong className="text-foreground">{p.name}:</strong> {p.corners.find((c) => c.key === picked)?.detail}</p>)}
+          </>}
+      </div>
     </div>
   );
 }

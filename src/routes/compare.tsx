@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
+import { WebComparison } from "@/components/web-comparison";
 import { TeamCrest } from "@/components/team-badge";
 import { teamName, type Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -177,8 +178,10 @@ function ComparePage() {
         </div>
       </Card>
 
+      {ready && <WebComparison key={chosen.map((p) => p.id).join()} players={chosen} />}
+
       {ready && chosen.length >= 2 && (
-        <Card title="Comparison">
+        <Card title="Comparison" className="mt-5">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[420px] text-sm">
               <thead>

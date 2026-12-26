@@ -158,3 +158,19 @@ export function playerWebs(playerId: string, players: WebPlayer[], matches: Matc
   const other = web(listed === "keeper" ? "outfield" : "keeper");
   return other.corners ? [web(listed), other] : [web(listed)];
 }
+
+/** Webs only fit on top of each other when their corners match. */
+export const webShape = (web: PlayerWeb) => web.corners?.map((c) => c.key).join() ?? "";
+
+/**
+ * The web to show for each player being compared. Someone with two webs starts on the one that matches the most
+ * others, so an outfield player who also keeps goal is compared in goal against a keeper. `chosen` overrides that.
+ */
+export function websToCompare(all: PlayerWeb[][], chosen: (PlayerWeb["role"] | undefined)[]): (PlayerWeb | null)[] {
+  return all.map((webs, i) => {
+    const own = webs.find((w) => w.role === chosen[i] && w.corners);
+    if (own) return own;
+    const matches = (web: PlayerWeb) => (web.corners ? all.filter((other, j) => j !== i && other.some((w) => webShape(w) === webShape(web))).length : -1);
+    return [...webs].sort((a, b) => matches(b) - matches(a))[0] ?? null;
+  });
+}
