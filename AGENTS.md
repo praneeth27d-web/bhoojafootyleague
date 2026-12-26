@@ -94,3 +94,5 @@
 - Web comparison (`src/components/web-comparison.tsx`, Player Comparison): only webs with the same corners are drawn on top of each other (`webShape`), one chart per set of corners. The highlighted player is green, the others white (one) or grey (more). Players with two webs start on the one that matches the others (`websToCompare`).
 
 - The phone menu (Sheet in app-shell.tsx) must keep `h-dvh overflow-y-auto`: the list is taller than small screens, and without it the last pages and League admin can't be reached.
+
+- Top bar (app-shell.tsx): the menu button, logo and search sit at the top on every screen size. On wide screens the button opens and closes the side menu, remembered per device in `src/lib/side-menu.ts`; on small screens it opens the Sheet. The bar is `h-16`, and the side menu starts below it at `top-16`.

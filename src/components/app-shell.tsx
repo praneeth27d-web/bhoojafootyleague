@@ -27,6 +27,7 @@ import { useSeason } from "@/components/season-context";
 import { LeagueLoading } from "@/components/league-loading";
 import { useLeagueReady } from "@/lib/league-data";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
+import { setSideMenu, useSideMenu } from "@/lib/side-menu";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -107,6 +108,8 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+const menuButton = "shrink-0 rounded-md border border-border p-2 text-foreground transition-colors hover:bg-accent";
+
 export function AppShell({
   title,
   subtitle,
@@ -124,30 +127,25 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const menuOpen = useSideMenu();
   const leagueReady = useLeagueReady();
   const ready = !needsLeague || leagueReady;
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto overscroll-contain border-r border-border bg-sidebar px-4 py-6 lg:flex">
-        <Brand />
-        <SiteSearch className="mt-6 w-full" />
-        <div className="my-6 min-h-48 flex-1 overflow-y-auto overscroll-contain">
-          <NavList />
-        </div>
-        <div className="space-y-2">
-          <SeasonSwitcher className="w-full" />
-          <ThemeToggle className="w-full justify-center" />
-          <AdminLink />
-        </div>
-      </aside>
-
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-surface px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-surface px-4">
+        <button
+          type="button"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="side-menu"
+          onClick={() => setSideMenu(!menuOpen)}
+          className={cn(menuButton, "hidden lg:block")}
+        >
+          <Menu className="size-4" aria-hidden="true" />
+        </button>
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger
-            aria-label="Open navigation"
-            className="rounded-md border border-border p-2 text-foreground"
-          >
+          <SheetTrigger aria-label="Open navigation" className={cn(menuButton, "lg:hidden")}>
             <Menu className="size-4" aria-hidden="true" />
           </SheetTrigger>
           <SheetContent side="left" className="h-dvh w-64 overflow-y-auto overscroll-contain bg-sidebar px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-6">
@@ -163,10 +161,27 @@ export function AppShell({
           </SheetContent>
         </Sheet>
         <Brand />
-        <SiteSearch className="ml-auto flex-1" />
+        <SiteSearch className="min-w-0 flex-1 xl:max-w-4xl" />
       </header>
 
-      <div className="lg:pl-60">
+      <aside
+        id="side-menu"
+        className={cn(
+          "fixed bottom-0 left-0 top-16 z-10 hidden w-60 flex-col overflow-y-auto overscroll-contain border-r border-border bg-sidebar px-4 py-6 transition-[transform,visibility] duration-200 motion-reduce:transition-none lg:flex",
+          !menuOpen && "invisible -translate-x-full",
+        )}
+      >
+        <div className="mb-6 min-h-48 flex-1 overflow-y-auto overscroll-contain">
+          <NavList />
+        </div>
+        <div className="space-y-2">
+          <SeasonSwitcher className="w-full" />
+          <ThemeToggle className="w-full justify-center" />
+          <AdminLink />
+        </div>
+      </aside>
+
+      <div className={cn("transition-[padding] duration-200 motion-reduce:transition-none", menuOpen && "lg:pl-60")}>
         <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 lg:py-10">
           {back && <BackButton />}
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
