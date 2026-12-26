@@ -161,9 +161,9 @@ export type Transfer = {
 export const teams: Team[] = [
   { slug: "ac-milan", name: "Manchester City", short: "MCI" },
   { slug: "real-madrid", name: "Real Madrid", short: "RMA" },
-  { slug: "juventus", name: "Juventus", short: "JUV" },
-  { slug: "chelsea", name: "Chelsea", short: "CHE" },
-  { slug: "arsenal", name: "Arsenal", short: "ARS" },
+  { slug: "juventus", name: "AC Milan", short: "JUV" },
+  { slug: "chelsea", name: "Bayern", short: "CHE" },
+  { slug: "arsenal", name: "PSG", short: "ARS" },
 ];
 
 export const slugify = (name: string) =>
@@ -175,7 +175,7 @@ export const slugify = (name: string) =>
     .replace(/^-|-$/g, "");
 
 // Clubs that joined from Season 3 onwards; kept out of `teams` so earlier seasons stay unchanged.
-export const laterTeams: Team[] = [{ slug: "barcelona", name: "Barcelona", short: "BAR" }];
+export const laterTeams: Team[] = [{ slug: "barcelona", name: "Manchester United", short: "BAR" }];
 const builtIn = [...teams, ...laterTeams];
 let known: Team[] = builtIn;
 /** Called with the clubs from the database each time they load, so new and renamed clubs show everywhere. */

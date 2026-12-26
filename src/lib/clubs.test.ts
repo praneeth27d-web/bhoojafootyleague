@@ -36,7 +36,7 @@ test("standings include only the supplied season-eligible clubs, including clubs
 });
 test("Barcelona resolves as a club and is eligible only from Season 3", () => {
   const barcelona = getTeam("barcelona");
-  assert.equal(barcelona?.name, "Barcelona");
+  assert.equal(barcelona?.name, "Manchester United");
   assert.ok(barcelona);
   const clubs: Club[] = [oldClub, { ...barcelona, firstSeason: 3, crestPath: null }];
   assert.equal(clubsForSeason(clubs, 2).some((club) => club.slug === "barcelona"), false);

@@ -1,22 +1,24 @@
 import realMadrid from "@/assets/real-madrid.png.asset.json";
-import juventus from "@/assets/juventus.png.asset.json";
-import chelsea from "@/assets/chelsea.png.asset.json";
-import arsenal from "@/assets/arsenal.png.asset.json";
+import acMilan from "@/assets/ac-milan-crest.png";
+import bayern from "@/assets/bayern.png";
+import psg from "@/assets/psg.png";
+import manUnited from "@/assets/manchester-united.png";
 import manCity from "@/assets/man-city.png.asset.json";
-import barcelona from "@/assets/barcelona.png.asset.json";
 import { useBadgeTap, useProfileTap } from "@/components/profile-links";
 import { useSeason } from "@/components/season-context";
 import { season1Name } from "@/lib/season1";
 import { useClubs } from "@/lib/club-data";
 import { cn } from "@/lib/utils";
 
+// Clubs keep the slug they started with when they are renamed, so old matches and links still work. Careful: "ac-milan" is
+// Manchester City, and AC Milan is "juventus".
 const crests: Record<string, string> = {
   "ac-milan": manCity.url,
   "real-madrid": realMadrid.url,
-  juventus: juventus.url,
-  chelsea: chelsea.url,
-  arsenal: arsenal.url,
-  barcelona: barcelona.url,
+  juventus: acMilan,
+  chelsea: bayern,
+  arsenal: psg,
+  barcelona: manUnited,
 };
 
 const season1Crests: Record<string, string> = {
@@ -52,7 +54,6 @@ export function TeamCrest({ slug, className, link = true }: { slug: string; clas
         "size-6 shrink-0 object-contain",
         // Invisible padding makes the badge easier to tap. None below it: that would make table rows taller.
         tappable && "-mx-1.5 -mt-1.5 box-content cursor-pointer px-1.5 pt-1.5 transition-opacity hover:opacity-75",
-        slug === "juventus" && !uploaded && "dark:invert",
         className,
       )}
     />
