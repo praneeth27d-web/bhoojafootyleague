@@ -92,3 +92,5 @@
 - Penalty details (Season 3+, `PENALTY_DETAILS_FROM_SEASON` in `src/lib/penalty-saves.ts`): `match_penalty_events.event_type` also takes "saved" (the keeper) and "conceded" (who gave it away); its check constraint must allow all four. They never play a live pop-up. Penalty Save % is saves out of saves plus penalties scored past that keeper; one that missed the goal counts as neither. In the player web, keepers get Pen save %, and keepers and centre backs (nobody else) get Pens given away, where fewer is better.
 
 - Web comparison (`src/components/web-comparison.tsx`, Player Comparison): only webs with the same corners are drawn on top of each other (`webShape`), one chart per set of corners. The highlighted player is green, the others white (one) or grey (more). Players with two webs start on the one that matches the others (`websToCompare`).
+
+- The phone menu (Sheet in app-shell.tsx) must keep `h-dvh overflow-y-auto`: the list is taller than small screens, and without it the last pages and League admin can't be reached.

@@ -129,10 +129,10 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-sidebar px-4 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-y-auto overscroll-contain border-r border-border bg-sidebar px-4 py-6 lg:flex">
         <Brand />
         <SiteSearch className="mt-6 w-full" />
-        <div className="mt-6 flex-1 overflow-y-auto">
+        <div className="my-6 min-h-48 flex-1 overflow-y-auto overscroll-contain">
           <NavList />
         </div>
         <div className="space-y-2">
@@ -150,7 +150,7 @@ export function AppShell({
           >
             <Menu className="size-4" aria-hidden="true" />
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 bg-sidebar px-4 py-6">
+          <SheetContent side="left" className="h-dvh w-64 overflow-y-auto overscroll-contain bg-sidebar px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-6">
             <Brand onNavigate={() => setOpen(false)} />
             <div className="mt-8">
               <NavList onNavigate={() => setOpen(false)} />
