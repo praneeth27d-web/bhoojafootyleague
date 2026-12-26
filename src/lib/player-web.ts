@@ -30,8 +30,8 @@ export type PlayerWeb = {
 const LABELS: Record<CornerKey, string> = { goals: "Goals", penalties: "Penalties", ga: "G/A", earned: "Pens earned", conversion: "Pen conversion", potm: "POTM", discipline: "Discipline", defence: "Defence", assists: "Assists", saves: "Total saves", savePercentage: "Save %", givenAway: "Pens given away" };
 /** Chosen by the league admin: every outfield position has the same corners, centre backs included. */
 const OUTFIELD: CornerKey[] = ["goals", "assists", "ga", "discipline", "penalties", "potm"];
-/** The Penalties corner is the average of these three. */
-const PENALTY_PARTS: CornerKey[] = ["earned", "conversion", "givenAway"];
+/** What a player who has never taken a penalty gets for conversion: 21 points out of 33. */
+const NEVER_TOOK_ONE = (100 * 21) / 33;
 const KEEP: CornerKey[] = ["saves", "savePercentage", "discipline", "potm", "ga", "defence"];
 const isKeeper = (position: string | null) => /^GK$/i.test(position ?? "");
 
@@ -111,12 +111,13 @@ const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
   const corner = { key, label: LABELS[key], missing: "" };
   if (key === "penalties") {
-    // Never being involved in a penalty is neither good nor bad, so it doesn't count.
-    if (own.won + own.taken + own.gaveAway === 0) return { ...corner, score: null, missing: "None", detail: own.detailed ? "No penalties earned, taken or given away" : "No penalties earned or taken" };
-    // A part with nothing to judge, such as a player who has never taken one, is left out.
-    const scores = PENALTY_PARTS.map((part) => cornerFor(part, own, others).score).filter((s): s is number => s !== null);
+    // The league admin's rule: 33 points each. No penalties earned is 0, never having taken one is 21, and none given away is all 33.
+    // Season 2 didn't record who gave them away, so everyone gets those 33 there.
+    const earned = cornerFor("earned", own, others).score ?? 0;
+    const conversion = own.taken ? (100 * own.scored) / own.taken : NEVER_TOOK_ONE;
+    const givenAway = cornerFor("givenAway", own, others).score ?? 100;
     const parts = [`Earned ${own.won}`, own.taken ? `scored ${own.scored} of ${own.taken}` : "none taken", ...(own.detailed ? [`gave away ${own.gaveAway}`] : [])];
-    return { ...corner, score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), detail: parts.join(", ") };
+    return { ...corner, score: Math.round((earned + conversion + givenAway) / 3), detail: parts.join(", ") };
   }
   if (key === "givenAway" && own.givenAway !== null) {
     // By the real number, not by rank, so giving away 1 is nowhere near as bad as giving away 12. One a game or more is 0.

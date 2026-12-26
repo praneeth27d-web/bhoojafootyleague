@@ -43,12 +43,12 @@ test("the penalties corner averages earned, conversion and given away", () => {
   // Earned the most (100), scored half (50), gave none away (100).
   const all = web(make([event("a", "earned"), event("a", "missed")], [goal("a", true)]));
   assert.deepEqual([all.score, all.detail], [83, "Earned 3, scored 3 of 6, gave away 0"]);
-  // Never took one: only earned (100) and given away (0) count.
+  // Never took one is 21 of 33, and giving away one a game is 0.
   const never = web(make([event("a", "earned"), event("a", "conceded")]));
-  assert.deepEqual([never.score, never.detail], [50, "Earned 3, none taken, gave away 3"]);
-  // Season 2 never recorded who gave one away.
+  assert.deepEqual([never.score, never.detail], [55, "Earned 3, none taken, gave away 3"]);
+  // Season 2 never recorded who gave one away, so everyone gets all 33 for it.
   const old = web(make([event("a", "earned")], [], 2));
-  assert.deepEqual([old.score, old.detail], [100, "Earned 3, none taken"]);
+  assert.deepEqual([old.score, old.detail], [88, "Earned 3, none taken"]);
 });
 
 test("warnings and bans pull discipline down", () => {
@@ -59,13 +59,13 @@ test("warnings and bans pull discipline down", () => {
   assert.match(banned[0]!.corners!.find((c) => c.key === "discipline")!.detail, /^2\.3 card points/);
 });
 
-test("giving away one a game scores 0, and no involvement scores nothing", () => {
+test("no involvement in penalties scores 0 + 21 + 33 of 99", () => {
   const conceded = { playerId: "b", eventType: "conceded" };
   const penalty = { ...goal("z", true), recordedAt: null };
   const matches = times(3, () => game([line("a", 1), line("b", 2), line("k", 0), line("z", 1, { side: "away" })], { penaltyEvents: [conceded, { playerId: "k", eventType: "saved" }], goals: [penalty] }));
   const players = [p("a", "CB"), p("b", "CB"), p("k", "GK"), p("z", "ST")];
-  assert.equal(score(playerWebs("a", players, matches), "penalties"), null);
-  assert.equal(score(playerWebs("b", players, matches), "penalties"), 0);
+  assert.equal(score(playerWebs("a", players, matches), "penalties"), 55);
+  assert.equal(score(playerWebs("b", players, matches), "penalties"), 21);
 });
 
 test("comparing picks the web that matches the others", () => {
@@ -89,14 +89,9 @@ test("keepers get total saves and the real save percentage", () => {
   for (const old of [make(null), make(0, 2)]) assert.deepEqual([corner(old, "saves").score, corner(old, "savePercentage").missing], [null, "Not recorded"]);
 });
 
-test("never being involved in a penalty leaves the corner out, and one given away costs little", () => {
+test("giving away one penalty costs little, and one a game costs all 33", () => {
   const conceded = (n: number) => Array.from({ length: n }, () => ({ playerId: "b", eventType: "conceded" }));
   const make = (first: number) => [game([line("a", 1), line("b", 2)], { penaltyEvents: conceded(first) }), ...times(9, () => game([line("a", 1), line("b", 2)]))];
-  const web = (id: string, given: number) => playerWebs(id, [p("a"), p("b")], make(given))[0]!;
-  const corner = (id: string, given: number) => web(id, given).corners!.find((c) => c.key === "penalties")!;
-  assert.deepEqual([corner("a", 1).score, corner("a", 1).missing], [null, "None"]);
-  const counted = web("a", 1).corners!.filter((c) => c.key !== "penalties").map((c) => c.score!);
-  assert.equal(web("a", 1).average, Math.round(counted.reduce((x, y) => x + y, 0) / counted.length));
-  // Earned 0 averaged with given away: 1 in 10 games is 90, and 12 in 10 is 0.
-  assert.deepEqual([corner("b", 1).score, corner("b", 12).score], [45, 0]);
+  const corner = (given: number) => score(playerWebs("b", [p("a"), p("b")], make(given)), "penalties");
+  assert.deepEqual([corner(0), corner(1), corner(12)], [55, 51, 21]);
 });
