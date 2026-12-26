@@ -174,7 +174,7 @@ function cornerFor(key: CornerKey, own: Stats, others: Stats[], keepers = false)
 }
 
 /** How much each corner counts, set by the league admin. */
-const WEIGHTS: Record<PlayerWeb["role"], Partial<Record<CornerKey, number>>> = {
+export const WEIGHTS: Record<PlayerWeb["role"], Partial<Record<CornerKey, number>>> = {
   outfield: { goals: 20, assists: 20, ga: 20, penalties: 15, potm: 15, discipline: 10 },
   keeper: { savePercentage: 35, saves: 20, defence: 15, potm: 15, discipline: 10, ga: 5 },
 };

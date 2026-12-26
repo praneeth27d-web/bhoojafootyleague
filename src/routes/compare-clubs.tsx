@@ -220,7 +220,7 @@ function CompareClubs() {
                 {row("Total G/A", home.key.stats.goals + home.key.stats.assists, away.key.stats.goals + away.key.stats.assists)}
                 {row("G/A in last 5", home.key.recent.goals + home.key.recent.assists, away.key.recent.goals + away.key.recent.assists)}
                 {row("Player of the match", home.key.stats.potm, away.key.stats.potm)}
-                {row("Rating", ratingOf(home.key.player.id, "all"), ratingOf(away.key.player.id, "all"))}
+                {row("Web rating", ratingOf(home.key.player.id, "all"), ratingOf(away.key.player.id, "all"))}
                 {row("Matches", home.key.stats.appearances, away.key.stats.appearances)}
                 {row("Awards", home.key.awards, away.key.awards)}
               </div>

@@ -248,7 +248,7 @@ export function PlayerRows({
               </th>
             )}
             {showRelease && <th scope="col" className="px-3 py-2 text-right font-semibold" title="Release clause (market value + 10%)">Release</th>}
-            {["G", "A", "G/A", "POTM", ...(showRating ? ["Rating"] : [])].map((h) => (
+            {["G", "A", "G/A", "POTM", ...(showRating ? ["Web rating"] : [])].map((h) => (
               <th key={h} scope="col" className="px-3 py-2 text-right font-semibold">
                 {h}
               </th>

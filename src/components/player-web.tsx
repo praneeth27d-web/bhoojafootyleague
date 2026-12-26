@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Card } from "@/components/app-shell";
+import { WebRatingGuide } from "@/components/web-rating-guide";
 import { useLeague } from "@/lib/league-data";
 import { playerWebs, WEB_GAMES, type Corner, type PlayerWeb as Web } from "@/lib/player-web";
 import { cn } from "@/lib/utils";
@@ -75,7 +76,7 @@ function WebBlock({ web, named }: { web: Web; named: boolean }) {
     <section aria-label={ROLE[web.role]} className="min-w-0 px-4 py-4">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>{named && <h3 className="text-sm font-bold">{ROLE[web.role]}</h3>}<p className="text-xs text-muted-foreground">{games}</p></div>
-        {web.rating !== null && <div className="text-right"><span className="num block text-2xl font-black leading-none text-primary">{web.rating}</span><span className="text-xs text-muted-foreground">Rating</span></div>}
+        {web.rating !== null && <div className="text-right"><span className="num block text-2xl font-black leading-none text-primary">{web.rating}</span><span className="text-xs text-muted-foreground">Web rating</span></div>}
       </div>
       {web.corners ? <WebChart corners={web.corners} /> : <p className="py-6 text-center text-sm text-muted-foreground">Needs {WEB_GAMES} games{named || web.role === "keeper" ? (web.role === "keeper" ? " in goal" : " outfield") : ""}.</p>}
     </section>
@@ -92,6 +93,7 @@ export function PlayerWeb({ playerId }: { playerId: string }) {
       <div className={cn("divide-y divide-border", webs.length > 1 && "sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0")}>
         {webs.map((web) => <WebBlock key={web.role} web={web} named={webs.length > 1} />)}
       </div>
+      <WebRatingGuide roles={webs.map((web) => web.role)} />
     </Card>
   );
 }

@@ -3,13 +3,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { TeamBadge } from "@/components/team-badge";
+import { WebRatingGuide } from "@/components/web-rating-guide";
 import { useClubs } from "@/lib/club-data";
 import { teamName, type Player } from "@/lib/league";
 import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { marketValueAmount, releaseClause } from "@/lib/market-value";
 import { calculatePlayerStatistics, compareStatisticValues } from "@/lib/player-statistics";
 import { useAwardHistory } from "@/lib/use-award-history";
-import { WEB_GAMES } from "@/lib/player-web";
 import { totwAppearances } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
 import { usePlayerRatings } from "@/lib/use-player-ratings";
@@ -26,7 +26,7 @@ const metricLabel: Record<Metric, string> = {
   ga: "Total G/A",
   hatTricks: "Hat-tricks",
   potm: "Total POTM",
-  rating: "Rating",
+  rating: "Web Rating",
   appearances: "Appearances",
   totw: "Team of the Week",
   marketValue: "Market Value",
@@ -255,9 +255,7 @@ function StatsPage() {
         {metric === "hatTricks" && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Matches where a player scored three goals or more.</p>
         )}
-        {metric === "rating" && (
-          <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Ratings are out of 100 and come from each player's web. A player needs {WEB_GAMES} games to get one.</p>
-        )}
+        {metric === "rating" && <WebRatingGuide />}
         {(isAward || scope === "all") && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
             {isAward ? "Awards count every finished season from Season 2 onward, whichever button is selected." : "All seasons starts from Season 2, because Season 1's stats are incomplete."}

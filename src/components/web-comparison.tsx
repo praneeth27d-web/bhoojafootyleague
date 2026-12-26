@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/app-shell";
 import { WebChart } from "@/components/player-web";
 import { TeamCrest } from "@/components/team-badge";
+import { WebRatingGuide } from "@/components/web-rating-guide";
 import { Button } from "@/components/ui/button";
 import type { Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
@@ -41,7 +42,7 @@ export function WebComparison({ players }: { players: Player[] }) {
                 className={cn("flex min-h-14 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left transition-colors", active && web?.corners ? "border-primary bg-primary/10" : "border-border hover:bg-accent disabled:hover:bg-transparent")}>
                 <span className="flex min-w-0 items-center gap-2">
                   <TeamCrest slug={player.teamSlug} link={false} className="size-6" />
-                  <span className="min-w-0"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-[11px] text-muted-foreground">{web?.corners ? "Rating" : `Needs ${WEB_GAMES} games`}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-[11px] text-muted-foreground">{web?.corners ? "Web rating" : `Needs ${WEB_GAMES} games`}</span></span>
                 </span>
                 {web?.rating != null && <span className={cn("num text-xl font-black", web.rating === best && "text-primary")}>{web.rating}</span>}
               </button>
@@ -101,7 +102,8 @@ export function WebComparison({ players }: { players: Player[] }) {
           </table>
         </div>
       )}
-      {shapes.length > 1 && <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">These positions have different corners, so their webs are separate and their ratings don't compare exactly.</p>}
+      {shapes.length > 1 && <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">These positions have different corners, so their webs are separate and their web ratings don't compare exactly.</p>}
+      <WebRatingGuide roles={(["outfield", "keeper"] as const).filter((role) => drawn.length === 0 || drawn.some((d) => d.web.role === role))} />
     </Card>
   );
 }

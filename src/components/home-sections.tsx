@@ -69,7 +69,7 @@ export function HomeSections() {
           <TopThree title="Golden Boot" players={players} value={(p) => p.goals} empty="No goals yet." />
           <TopThree title="Golden Playmaker" players={players} value={(p) => p.assists} empty="No assists yet." />
           <TopThree title="Golden Crown" players={players} value={(p) => p.goals + p.assists} empty="No goals or assists yet." />
-          {season >= WEBS_FROM_SEASON && <TopThree title="Highest Rating" players={players} value={(p) => ratingOf(p.id) ?? 0} empty="Ratings need 3 games." />}
+          {season >= WEBS_FROM_SEASON && <TopThree title="Highest Web Rating" players={players} value={(p) => ratingOf(p.id) ?? 0} empty="Web ratings need 3 games." />}
           {(recent || players.some((p) => p.saves)) && <TopThree title="Most Saves" players={players} value={(p) => p.saves ?? 0} empty="No saves recorded yet." />}
         </div>
       </Card>

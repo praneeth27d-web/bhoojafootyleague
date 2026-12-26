@@ -110,7 +110,7 @@ function ComparePage() {
   const ratingOf = usePlayerRatings();
   const { picks: totwPicks } = useTeamOfWeek();
   const extra: StatDef[] = [
-    ...(season >= WEBS_FROM_SEASON ? [{ label: "Rating", value: (p: Player) => ratingOf(p.id), better: "higher" as const }] : []),
+    ...(season >= WEBS_FROM_SEASON ? [{ label: "Web Rating", value: (p: Player) => ratingOf(p.id), better: "higher" as const }] : []),
     // How many times each player has made the team.
     ...(season >= SQUAD_RULES_FROM_SEASON ? [{ label: "Team of the Week", value: (p: Player) => totwAppearances(totwPicks, p.id, season), better: "higher" as const }] : []),
   ];

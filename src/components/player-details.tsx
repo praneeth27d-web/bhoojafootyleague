@@ -45,7 +45,7 @@ export function PlayerDetails({ player }: { player: Player }) {
   const { matches, knockouts } = useLeague();
   const inGoal = keeperRecord(player.id, [...matches, ...knockouts]);
   const keeps = player.position === "GK" || inGoal.games >= WEB_GAMES;
-  const rating = season >= WEBS_FROM_SEASON ? [{ label: "Rating", value: ratingOf(player.id) ?? "—" }] : [];
+  const rating = season >= WEBS_FROM_SEASON ? [{ label: "Web Rating", value: ratingOf(player.id) ?? "—" }] : [];
   const teamValue = player.loanFromSlug ? (
     <span className="inline-flex flex-col items-end gap-1">
       <ClubLink slug={player.teamSlug} className="justify-end"><TeamBadge slug={player.teamSlug} className="justify-end" /></ClubLink>

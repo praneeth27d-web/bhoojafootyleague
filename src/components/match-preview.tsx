@@ -35,7 +35,7 @@ function WatchList({ players, noMatches }: { noMatches: string; players: { playe
                   : `${plural(stats.goals, "goal")}, ${plural(stats.assists, "assist")}${stats.potm > 0 ? `, ${stats.potm}× player of the match` : ""} in ${stats.played === 1 ? "last match" : `last ${stats.played} matches`}`}
               </span>
             </span>
-            {ratingOf(player.id) !== null && <span className="shrink-0 text-right"><span className="num block font-black text-primary">{ratingOf(player.id)}</span><span className="block text-[11px] text-muted-foreground">Rating</span></span>}
+            {ratingOf(player.id) !== null && <span className="shrink-0 text-right"><span className="num block font-black text-primary">{ratingOf(player.id)}</span><span className="block text-[11px] text-muted-foreground">Web rating</span></span>}
           </Link>
         </li>
       ))}

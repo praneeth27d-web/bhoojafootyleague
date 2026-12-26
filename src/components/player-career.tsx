@@ -79,7 +79,7 @@ export function PlayerCareer({ player }: { player: Player }) {
           </span>
           <span role="columnheader" title={keeper ? "Saves" : "Total goals and assists"} className="text-center text-xs font-bold text-muted-foreground">{last}</span>
           <span role="columnheader" title="Player of the match awards" className="text-center text-xs font-bold text-muted-foreground">POTM</span>
-          <span role="columnheader" className="text-center text-xs font-bold text-muted-foreground">Rating</span>
+          <span role="columnheader" className="text-center text-xs font-bold text-muted-foreground">Web rating</span>
         </div>
         {career.map((s) => (
           <div key={s.season} role="row" className={`${columns} border-b border-border py-4 last:border-0`}>
