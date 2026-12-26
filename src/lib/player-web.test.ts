@@ -69,7 +69,7 @@ test("no involvement in penalties scores 0 + 21 + 33 of 99", () => {
 });
 
 test("comparing picks the web that matches the others", () => {
-  const web = (role: "keeper" | "outfield", keys: string[]) => ({ role, games: 3, average: 50, corners: keys.map((key) => ({ key })) }) as unknown as PlayerWeb;
+  const web = (role: "keeper" | "outfield", keys: string[]) => ({ role, games: 3, rating: 50, corners: keys.map((key) => ({ key })) }) as unknown as PlayerWeb;
   const out = web("outfield", ["ga", "defence"]);
   const gk = web("keeper", ["saves", "defence"]);
   assert.deepEqual(websToCompare([[out, gk], [gk]], []).map((w) => w!.role), ["keeper", "keeper"]);
@@ -94,4 +94,19 @@ test("giving away one penalty costs little, and one a game costs all 33", () => 
   const make = (first: number) => [game([line("a", 1), line("b", 2)], { penaltyEvents: conceded(first) }), ...times(9, () => game([line("a", 1), line("b", 2)]))];
   const corner = (given: number) => score(playerWebs("b", [p("a"), p("b")], make(given)), "penalties");
   assert.deepEqual([corner(0), corner(1), corner(12)], [55, 51, 21]);
+});
+
+test("the outfield rating is 60% goals, assists and G/A, 15% penalties, 15% POTM and 10% discipline", () => {
+  const matches = times(3, () => game([line("a", 1), line("b", 2)], { goals: [goal("a")], cards: [{ playerId: "a", cardType: "yellow" }] }));
+  const web = playerWebs("a", [p("a"), p("b")], matches)[0]!;
+  // Goals 100, assists 0, G/A 100, discipline 0, penalties 55, POTM 0.
+  assert.deepEqual(web.corners!.map((c) => c.score), [100, 0, 100, 0, 55, 0]);
+  assert.equal(web.rating, 48);
+});
+
+test("a keeper's corners all count the same, without the ones not recorded", () => {
+  const web = playerWebs("k", [p("k", "GK"), p("b")], times(3, () => game([line("k", 0), line("b", 1)])))[0]!;
+  const scores = web.corners!.flatMap((c) => (c.score === null ? [] : [c.score]));
+  assert.equal(scores.length, 4);
+  assert.equal(web.rating, Math.round(scores.reduce((x, y) => x + y, 0) / 4));
 });

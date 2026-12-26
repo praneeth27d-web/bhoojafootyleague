@@ -24,7 +24,8 @@ export type PlayerWeb = {
   games: number;
   /** Null until the player has enough games in this role. */
   corners: Corner[] | null;
-  average: number | null;
+  /** Out of 100. */
+  rating: number | null;
 };
 
 const LABELS: Record<CornerKey, string> = { goals: "Goals", penalties: "Penalties", ga: "G/A", earned: "Pens earned", conversion: "Pen conversion", potm: "POTM", discipline: "Discipline", defence: "Defence", assists: "Assists", saves: "Total saves", savePercentage: "Save %", givenAway: "Pens given away" };
@@ -148,6 +149,22 @@ function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
   return { ...corner, score, detail: (value === 0 && CLEAN[key]) || (key === "saves" ? `${value} ${value === 1 ? "save" : "saves"}, ${place} keepers` : `${amount} ${what} per game, ${place}`) };
 }
 
+/** How much each outfield corner counts, set by the league admin. Keepers' corners all count the same. */
+const WEIGHTS: Partial<Record<CornerKey, number>> = { goals: 20, assists: 20, ga: 20, penalties: 15, potm: 15, discipline: 10 };
+
+/** One number out of 100. A corner with nothing recorded is left out, and the others share its part. */
+function ratingOf(corners: Corner[], role: PlayerWeb["role"]): number | null {
+  let total = 0;
+  let counted = 0;
+  for (const { key, score } of corners) {
+    if (score === null) continue;
+    const weight = role === "outfield" ? (WEIGHTS[key] ?? 0) : 1;
+    total += weight * score;
+    counted += weight;
+  }
+  return counted ? Math.round(total / counted) : null;
+}
+
 /**
  * A player's web for the season: one for how they are listed, keeper or outfield, and a second when they have also played the
  * other side of the game, in goal or outfield, at least three times. Each web only counts games in that role.
@@ -167,11 +184,10 @@ export function playerWebs(playerId: string, players: WebPlayer[], matches: Matc
   const discipline = cardPoints(player, matches);
   const web = (role: PlayerWeb["role"]): PlayerWeb => {
     const games = all.filter((g) => g.inGoal === (role === "keeper"));
-    if (games.length < WEB_GAMES) return { role, games: games.length, corners: null, average: null };
+    if (games.length < WEB_GAMES) return { role, games: games.length, corners: null, rating: null };
     const own = statsIn(player, games, discipline);
     const corners = (role === "keeper" ? KEEP : OUTFIELD).map((key) => cornerFor(key, own, rivals));
-    const scores = corners.flatMap((c) => (c.score === null ? [] : [c.score]));
-    return { role, games: games.length, corners, average: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null };
+    return { role, games: games.length, corners, rating: ratingOf(corners, role) };
   };
   const listed: PlayerWeb["role"] = isKeeper(player.position) ? "keeper" : "outfield";
   const other = web(listed === "keeper" ? "outfield" : "keeper");

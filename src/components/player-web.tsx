@@ -75,7 +75,7 @@ function WebBlock({ web, named }: { web: Web; named: boolean }) {
     <section aria-label={ROLE[web.role]} className="min-w-0 px-4 py-4">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>{named && <h3 className="text-sm font-bold">{ROLE[web.role]}</h3>}<p className="text-xs text-muted-foreground">{games}</p></div>
-        {web.average !== null && <div className="text-right"><span className="num block text-2xl font-black leading-none text-primary">{web.average}</span><span className="text-xs text-muted-foreground">Average rating</span></div>}
+        {web.rating !== null && <div className="text-right"><span className="num block text-2xl font-black leading-none text-primary">{web.rating}</span><span className="text-xs text-muted-foreground">Rating</span></div>}
       </div>
       {web.corners ? <WebChart corners={web.corners} /> : <p className="py-6 text-center text-sm text-muted-foreground">Needs {WEB_GAMES} games{named || web.role === "keeper" ? (web.role === "keeper" ? " in goal" : " outfield") : ""}.</p>}
     </section>

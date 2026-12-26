@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 const ROLE = { keeper: "In goal", outfield: "Outfield" } as const;
 
-/** Two to six players' webs on top of each other, with their average ratings and every corner's score. */
+/** Two to six players' webs on top of each other, with their ratings and every corner's score. */
 export function WebComparison({ players }: { players: Player[] }) {
   const { players: everyone, matches, knockouts, season } = useLeague();
   const [main, setMain] = useState(players[0]?.id);
@@ -23,7 +23,7 @@ export function WebComparison({ players }: { players: Player[] }) {
   const entries = players.map((player, i) => ({ player, web: webs[i] ?? null, both: (all[i]?.filter((w) => w.corners).length ?? 0) > 1 }));
   const drawn = entries.flatMap(({ player, web }) => (web?.corners ? [{ player, web, corners: web.corners }] : []));
   const shapes = [...new Set(drawn.map((d) => webShape(d.web)))];
-  const best = drawn.length > 1 ? Math.max(...drawn.map((d) => d.web.average ?? 0)) : null;
+  const best = drawn.length > 1 ? Math.max(...drawn.map((d) => d.web.rating ?? 0)) : null;
   // Every corner any of them has, in the order their webs show them.
   const rows = [...new Map(drawn.flatMap((d) => d.corners).map((c) => [c.key, c.label])).entries()];
   const cell = (corner: Corner | undefined, top: number | null) =>
@@ -42,9 +42,9 @@ export function WebComparison({ players }: { players: Player[] }) {
                 className={cn("flex min-h-14 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left transition-colors", active && web?.corners ? "border-primary bg-primary/10" : "border-border hover:bg-accent disabled:hover:bg-transparent")}>
                 <span className="flex min-w-0 items-center gap-2">
                   <TeamCrest slug={player.teamSlug} link={false} className="size-6" />
-                  <span className="min-w-0"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-[11px] text-muted-foreground">{web?.corners ? "Avg rating" : `Needs ${WEB_GAMES} games`}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-sm font-semibold">{player.name}</span><span className="block text-[11px] text-muted-foreground">{web?.corners ? "Rating" : `Needs ${WEB_GAMES} games`}</span></span>
                 </span>
-                {web?.average != null && <span className={cn("num text-xl font-black", web.average === best && "text-primary")}>{web.average}</span>}
+                {web?.rating != null && <span className={cn("num text-xl font-black", web.rating === best && "text-primary")}>{web.rating}</span>}
               </button>
               {both && (
                 <div role="group" aria-label={`${player.name}'s web`} className="flex gap-1">
@@ -102,7 +102,7 @@ export function WebComparison({ players }: { players: Player[] }) {
           </table>
         </div>
       )}
-      {shapes.length > 1 && <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">These positions have different corners, so their webs are separate and their averages don't compare exactly.</p>}
+      {shapes.length > 1 && <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">These positions have different corners, so their webs are separate and their ratings don't compare exactly.</p>}
     </Card>
   );
 }
