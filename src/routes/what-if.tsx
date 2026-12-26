@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { AppShell, Card } from "@/components/app-shell";
+import { RatingChange } from "@/components/club-rating";
 import { LiveBadge } from "@/components/live-match";
 import { ClubLink } from "@/components/profile-links";
 import { QualificationLegend } from "@/components/qualification-legend";
@@ -12,16 +13,18 @@ import { qualification } from "@/lib/clubs";
 import { liveScore } from "@/lib/live-match";
 import type { Match } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
+import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
+import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
-import { countedGuesses, openMatches, readGoals, whatIfTable, type Guess, type Guesses } from "@/lib/what-if";
+import { countedGuesses, openMatches, readGoals, whatIfRankings, whatIfTable, type Guess, type Guesses } from "@/lib/what-if";
 
 export const Route = createFileRoute("/what-if")({
   head: () => ({
     meta: [
       { title: "What If? — Bhooja Football League" },
-      { name: "description", content: "Type in scores for upcoming BFL matches and watch the league table change." },
+      { name: "description", content: "Type in scores for upcoming BFL matches and watch the league table and Power Rankings change." },
       { property: "og:title", content: "BFL What If?" },
-      { property: "og:description", content: "Type in scores for upcoming matches and watch the league table change." },
+      { property: "og:description", content: "Type in scores for upcoming matches and watch the league table and Power Rankings change." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -61,6 +64,29 @@ function ScoreRow({ match, guess, onChange }: { match: Match; guess: Guess; onCh
       </div>
       {live && <p className="mt-2 text-center"><LiveBadge /></p>}
     </li>
+  );
+}
+
+/** The Power Rankings with the typed scores added. */
+function WhatIfRankings({ guesses, counted }: { guesses: Guesses; counted: number }) {
+  const data = useRankingData();
+  const { teamName } = useClubs();
+  const clubs = useMemo(() => whatIfRankings(data, guesses), [data, guesses]);
+  return (
+    <Card title={counted ? "Your Power Rankings" : "Power Rankings"} action={<Link to="/power-rankings" className="text-xs font-semibold text-primary hover:underline">How it works</Link>}>
+      <ol className="divide-y divide-border">
+        {clubs.map((club) => (
+          <li key={club.slug} className="flex items-center gap-2 px-4 py-2.5 text-sm">
+            <span className="num w-4 shrink-0 text-muted-foreground">{club.rank}</span>
+            <RatingChange places={club.change} />
+            <ClubLink slug={club.slug} className="flex min-w-0 flex-1 items-center gap-2 font-semibold leading-tight hover:opacity-80"><TeamCrest slug={club.slug} className="size-7" /><span className="min-w-0">{teamName(club.slug)}</span></ClubLink>
+            {club.ratingChange !== 0 && <span className={cn("num shrink-0 text-xs font-bold", club.ratingChange > 0 ? "text-primary" : "text-destructive")} aria-label={`Rating ${club.ratingChange > 0 ? "up" : "down"} ${Math.abs(club.ratingChange).toFixed(1)}`}>{club.ratingChange > 0 ? "+" : "−"}{Math.abs(club.ratingChange).toFixed(1)}</span>}
+            <span className="num w-10 shrink-0 text-right font-bold" aria-label={`Rating ${club.rating.toFixed(1)} out of 99`}>{club.rating.toFixed(1)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Your scores change each club's form. Goalscorers aren't typed here, so nobody's goals or assists are added.</p>
+    </Card>
   );
 }
 
@@ -124,7 +150,7 @@ function WhatIf() {
         </Card>
         <QualificationLegend />
       </div>
-      <Card title="Your scores">
+      <Card title="Your scores" className="lg:row-span-2">
         <div role="group" aria-label="Choose a matchday" className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
           {days.map((d) => <Button key={d} type="button" size="sm" variant={d === day ? "default" : "outline"} aria-pressed={d === day} aria-label={`Matchday ${d}`} onClick={() => setChosen(d)}>MD{d}</Button>)}
         </div>
@@ -138,6 +164,7 @@ function WhatIf() {
         </ul>
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Only you can see these scores. They clear when you leave the page.</p>
       </Card>
+      {Number(season) >= NEW_PAGES_FROM_SEASON && <WhatIfRankings guesses={guesses} counted={counted} />}
     </div>
   );
 }

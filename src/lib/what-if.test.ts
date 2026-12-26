@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match, Team } from "./league";
-import { countedGuesses, openMatches, readGoals, whatIfTable } from "./what-if";
+import { rateClubs, type RankingData } from "./power-rankings";
+import { countedGuesses, openMatches, readGoals, whatIfRankings, whatIfTable } from "./what-if";
 
 const teams = ["a", "b", "c"].map((slug) => ({ slug, name: slug, short: slug })) as unknown as Team[];
 const match = (id: string, homeSlug: string, awaySlug: string, extra: object = {}): Match => ({ id, matchday: 1, round: null, status: "upcoming", date: "2027-01-02T00:00:00Z", homeSlug, awaySlug, homeGoals: null, awayGoals: null, goals: [], lineups: [], ...extra }) as unknown as Match;
@@ -33,4 +34,28 @@ test("no places are shown before the first result", () => {
 
 test("reads typed goals", () => {
   assert.deepEqual(["", "7", "12", "-3", "a", "123"].map(readGoals), [null, 7, 12, 3, null, 12]);
+});
+
+const rated = (id: string, home: string, away: string, extra: object = {}) => match(id, home, away, { season: 3, cards: [], penaltyEvents: [], shootout: [], potmId: null, ...extra });
+const ranking = (matches: Match[]): RankingData => ({
+  season: 3, clubs: ["a", "b", "c"], transfers: [], matches, lastSeasonValues: new Map(),
+  players: ["a", "b", "c"].flatMap((club) => Array.from({ length: 5 }, (_, i) => ({ id: club + i, name: club + i, slug: club + i, teamSlug: club, inSquad: true, marketValue: "₹40cr", position: "CM" }))),
+});
+
+test("typed scores move the Power Rankings, and clearing them puts it back", () => {
+  const d = ranking([rated("p", "a", "b", { status: "completed", homeGoals: 5, awayGoals: 2 }), rated("n", "b", "c", { date: "2027-01-09T00:00:00Z" })]);
+  const guessed = whatIfRankings(d, { n: { home: 0, away: 12 } });
+  assert.equal(guessed[0]!.slug, "c");
+  assert.ok(guessed[0]!.change > 0 && guessed[0]!.ratingChange > 0);
+  assert.ok(guessed.find((c) => c.slug === "b")!.ratingChange < 0);
+  assert.equal(d.matches[1]!.status, "upcoming");
+  const clear = whatIfRankings(d, {});
+  assert.deepEqual(clear.map((c) => c.rating), rateClubs(d, "2027-01-02").map((c) => c.rating));
+  assert.ok(clear.every((c) => c.change === 0 && c.ratingChange === 0));
+});
+
+test("typed scores never count for playoffs or other seasons in the Power Rankings", () => {
+  const d = ranking([rated("f", "a", "b", { round: "Final" }), rated("o", "a", "b", { season: 2 })]);
+  const typed = { home: 9, away: 0 };
+  assert.ok(whatIfRankings(d, { f: typed, o: typed }).every((c) => c.ratingChange === 0));
 });
