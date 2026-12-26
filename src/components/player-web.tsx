@@ -69,8 +69,8 @@ function WebBlock({ web, named }: { web: Web; named: boolean }) {
 
 /** The player's web for the season being viewed, and a second one for players who both keep goal and play outfield. */
 export function PlayerWeb({ playerId }: { playerId: string }) {
-  const { players, matches, knockouts, season } = useLeague();
-  const webs = useMemo(() => playerWebs(playerId, players, [...matches, ...knockouts], season), [playerId, players, matches, knockouts, season]);
+  const { players, matches, knockouts } = useLeague();
+  const webs = useMemo(() => playerWebs(playerId, players, [...matches, ...knockouts]), [playerId, players, matches, knockouts]);
   if (webs.length === 0) return null;
   return (
     <Card title="Player web">

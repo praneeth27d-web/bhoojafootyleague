@@ -3,14 +3,22 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { Player } from "@/lib/league";
 import { useLeagueRaw } from "@/lib/league-data";
+import { offencesIn, offencesToStore } from "@/lib/season-discipline";
 import { marketValueStore } from "@/lib/squad-membership";
 
 const inputClass = "mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground";
 
+const whole = (text: string) => Math.max(0, Math.floor(Number(text) || 0));
+
 /** Market value belongs to the season being edited. Every other detail is shared by all seasons. */
 export function AdminPlayerDetails({ player, season, refresh }: { player: Player; season: number; refresh: () => Promise<void> }) {
-  const { rosters } = useLeagueRaw();
+  const { rosters, players } = useLeagueRaw();
   const store = marketValueStore(rosters ?? [], player.id, season);
+  // Warnings and bans belong to the season being edited, like the market value.
+  const stored = players.find((p) => p.id === player.id);
+  // Season 2's are settled in code, so saving them from here would count them twice.
+  const locked = store.past || season < 3;
+  const offences = stored ? offencesIn(stored, season) : { warnings: player.warnings, matchesBanned: player.matchesBanned };
   const [name, setName] = useState(player.name);
   const [position, setPosition] = useState(player.position ?? "");
   const [marketValue, setMarketValue] = useState((store.past ? store.value : player.marketValue) ?? "");
@@ -18,8 +26,8 @@ export function AdminPlayerDetails({ player, season, refresh }: { player: Player
   const [jersey, setJersey] = useState(player.jerseyNumber?.toString() ?? "");
   const [phone, setPhone] = useState(player.phone ?? "");
   const [contactPreference, setContactPreference] = useState(player.contactPreference ?? "");
-  const [warnings, setWarnings] = useState(player.warnings.toString());
-  const [matchesBanned, setMatchesBanned] = useState(player.matchesBanned.toString());
+  const [warnings, setWarnings] = useState(offences.warnings.toString());
+  const [matchesBanned, setMatchesBanned] = useState(offences.matchesBanned.toString());
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -50,8 +58,7 @@ export function AdminPlayerDetails({ player, season, refresh }: { player: Player
         jersey_number: jersey === "" ? null : Number(jersey),
         phone: trimmedPhone || null,
         contact_preference: contactPreference === "" ? null : contactPreference,
-        warnings: warnings === "" ? 0 : Math.max(0, Math.floor(Number(warnings) || 0)),
-        matches_banned: matchesBanned === "" ? 0 : Math.max(0, Math.floor(Number(matchesBanned) || 0)),
+        ...(locked ? {} : offencesToStore(player.slug, { warnings: whole(warnings), matchesBanned: whole(matchesBanned) })),
       }).eq("id", player.id).select("id").single();
       if (error) throw error;
       if (!data) throw new Error("Player details were not saved.");
@@ -75,9 +82,10 @@ export function AdminPlayerDetails({ player, season, refresh }: { player: Player
     <label className="text-xs font-semibold text-muted-foreground">Jersey Number<input aria-label={`Jersey number for ${player.name}`} className={inputClass} type="number" min={0} max={99} step={1} value={jersey} onChange={(e) => setJersey(e.target.value)} /></label>
     <label className="text-xs font-semibold text-muted-foreground">Mobile Number<input aria-label={`Mobile number for ${player.name}`} className={inputClass} type="text" inputMode="numeric" maxLength={10} placeholder="10 digits" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} /></label>
     <label className="text-xs font-semibold text-muted-foreground">Contact Preference<select aria-label={`Contact preference for ${player.name}`} className={inputClass} value={contactPreference} onChange={(e) => setContactPreference(e.target.value)}><option value="">Not set</option><option value="call">Call only</option><option value="whatsapp">WhatsApp only</option><option value="both">Both</option></select></label>
-    <label className="text-xs font-semibold text-muted-foreground">Warnings<input aria-label={`Warnings for ${player.name}`} className={inputClass} type="number" min={0} step={1} value={warnings} onChange={(e) => setWarnings(e.target.value)} /></label>
-    <label className="text-xs font-semibold text-muted-foreground">Matches Banned<input aria-label={`Matches banned for ${player.name}`} className={inputClass} type="number" min={0} step={1} value={matchesBanned} onChange={(e) => setMatchesBanned(e.target.value)} /></label>
+    <label className="text-xs font-semibold text-muted-foreground">Warnings (Season {season})<input disabled={locked} aria-label={`Warnings for ${player.name}`} className={inputClass} type="number" min={0} step={1} value={warnings} onChange={(e) => setWarnings(e.target.value)} /></label>
+    <label className="text-xs font-semibold text-muted-foreground">Matches Banned (Season {season})<input disabled={locked} aria-label={`Matches banned for ${player.name}`} className={inputClass} type="number" min={0} step={1} value={matchesBanned} onChange={(e) => setMatchesBanned(e.target.value)} /></label>
     {store.past && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-4">The market value is saved for Season {season} only. The other details are shared by every season.</p>}
+    {locked && <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-4">Season {season} warnings and bans can't be changed here.</p>}
     <div className="flex items-end lg:col-span-4"><Button type="submit" disabled={saving} aria-label={`Save details for ${player.name}`}>{saving ? "Saving…" : "Save details"}</Button></div>
     {message && <p role="status" className={`text-sm lg:col-span-4 ${failed ? "text-destructive" : "text-primary"}`}>{message}</p>}
   </form>;

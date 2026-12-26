@@ -3,16 +3,8 @@ import type { Match, Player } from "./league";
 /** Games needed before a web means anything. More than 2 in goal also gives an outfield player a keeper web. */
 export const WEB_GAMES = 3;
 
-type Cards = { warnings: number; matchesBanned: number };
-type WebPlayer = Pick<Player, "id" | "slug" | "position"> & Cards;
-/** Profiles keep one running total of warnings and bans. These all came from Season 2, so later seasons only count what was added since. */
-const SEASON_2_TOTALS: Record<string, Cards> = {
-  advitya: { warnings: 2, matchesBanned: 0 },
-  kiyansh: { warnings: 1, matchesBanned: 0 },
-  rishik: { warnings: 1, matchesBanned: 2 },
-  ritwik: { warnings: 1, matchesBanned: 0 },
-};
-const NONE: Cards = { warnings: 0, matchesBanned: 0 };
+/** Warnings and bans are the season's own, as useLeague gives them. */
+type WebPlayer = Pick<Player, "id" | "position" | "warnings" | "matchesBanned">;
 
 export type CornerKey = "ga" | "earned" | "conversion" | "potm" | "discipline" | "defence" | "assists" | "saves";
 export type Corner = {
@@ -37,7 +29,8 @@ const LABELS: Record<CornerKey, string> = { ga: "G/A", earned: "Pens earned", co
 const ATTACK: CornerKey[] = ["ga", "earned", "conversion", "potm", "discipline", "defence"];
 const DEFEND: CornerKey[] = ["ga", "potm", "discipline", "defence"];
 const KEEP: CornerKey[] = ["assists", "saves", "discipline", "defence"];
-const isDefender = (position: string | null) => /^(CB|LB|RB|LWB|RWB)$/i.test(position ?? "");
+/** Full backs get the attacker and midfielder corners. Chosen by the league admin. */
+const isDefender = (position: string | null) => /^CB$/i.test(position ?? "");
 const isKeeper = (position: string | null) => /^GK$/i.test(position ?? "");
 
 type Entry = Match["lineups"][number];
@@ -54,14 +47,11 @@ function gamesOf(playerId: string, matches: Match[]): Game[] {
 }
 
 /** Card points per game, counting every game played, as a replacement too: 1 for a yellow or warning, 3 for a red or each match banned. */
-function cardPoints(player: WebPlayer, matches: Match[], season: number): number {
+function cardPoints(player: WebPlayer, matches: Match[]): number {
   const finished = matches.filter((m) => m.status === "completed");
   const played = finished.filter((m) => m.lineups.some((l) => l.playerId === player.id && l.played)).length;
   const own = finished.flatMap((m) => m.cards.filter((c) => c.playerId === player.id));
-  const before = SEASON_2_TOTALS[player.slug] ?? NONE;
-  const since = (now: number, then: number) => Math.max(0, now - then);
-  const extra = season <= 2 ? before : { warnings: since(player.warnings, before.warnings), matchesBanned: since(player.matchesBanned, before.matchesBanned) };
-  const points = own.reduce((sum, c) => sum + (c.cardType === "yellow" ? 1 : 3), 0) + extra.warnings + 3 * extra.matchesBanned;
+  const points = own.reduce((sum, c) => sum + (c.cardType === "yellow" ? 1 : 3), 0) + player.warnings + 3 * player.matchesBanned;
   return played ? points / played : points;
 }
 
@@ -118,18 +108,18 @@ function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
  * other side of the game, in goal or outfield, at least three times. Each web only counts games in that role.
  * Scores compare with every player on three games or more; saves compare with keepers only.
  */
-export function playerWebs(playerId: string, players: WebPlayer[], matches: Match[], season: number): PlayerWeb[] {
+export function playerWebs(playerId: string, players: WebPlayer[], matches: Match[]): PlayerWeb[] {
   const player = players.find((p) => p.id === playerId);
   if (!player) return [];
   const rivals = players.filter((p) => p.id !== playerId).flatMap((p) => {
     const games = gamesOf(p.id, matches);
     if (games.length < WEB_GAMES) return [];
-    const discipline = cardPoints(p, matches, season);
+    const discipline = cardPoints(p, matches);
     const inGoal = games.filter((g) => g.inGoal);
     return [{ ...statsIn(p, games, discipline), saves: inGoal.length >= WEB_GAMES ? statsIn(p, inGoal, discipline).saves : null }];
   });
   const all = gamesOf(playerId, matches);
-  const discipline = cardPoints(player, matches, season);
+  const discipline = cardPoints(player, matches);
   const web = (role: PlayerWeb["role"]): PlayerWeb => {
     const games = all.filter((g) => g.inGoal === (role === "keeper"));
     if (games.length < WEB_GAMES) return { role, games: games.length, corners: null, average: null };

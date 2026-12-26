@@ -1,3 +1,4 @@
+import { offencesIn } from "./season-discipline";
 import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -296,8 +297,7 @@ export function useLeague(scope: "season" | "all" = "season") {
       preferredFoot: p.preferred_foot ?? null,
       phone: p.phone ?? null,
       contactPreference: p.contact_preference === "call" || p.contact_preference === "whatsapp" || p.contact_preference === "both" ? p.contact_preference : null,
-      warnings: p.warnings ?? 0,
-      matchesBanned: p.matches_banned ?? 0,
+      ...offencesIn(p, effectiveScope === "all" ? "all" : seasonNumber),
       ...calculatePlayerStatistics(p.id, statData),
     }));
 

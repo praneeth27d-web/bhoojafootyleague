@@ -11,41 +11,42 @@ const times = (n: number, make: () => Match) => Array.from({ length: n }, make);
 const score = (webs: ReturnType<typeof playerWebs>, key: string, index = 0) => webs[index]!.corners!.find((c) => c.key === key)!.score;
 
 test("a web needs three games, and only the listed position's corners", () => {
-  assert.equal(playerWebs("a", [p("a")], times(2, () => game([line("a", 1)])), 3)[0]!.corners, null);
-  const keys = (position: string) => playerWebs("a", [p("a", position)], times(3, () => game([line("a", position === "GK" ? 0 : 1)])), 3)[0]!.corners!.map((c) => c.key);
+  assert.equal(playerWebs("a", [p("a")], times(2, () => game([line("a", 1)])))[0]!.corners, null);
+  const keys = (position: string) => playerWebs("a", [p("a", position)], times(3, () => game([line("a", position === "GK" ? 0 : 1)])))[0]!.corners!.map((c) => c.key);
   assert.deepEqual(keys("ST"), ["ga", "earned", "conversion", "potm", "discipline", "defence"]);
-  assert.deepEqual(keys("LB"), ["ga", "potm", "discipline", "defence"]);
+  assert.deepEqual(keys("CB"), ["ga", "potm", "discipline", "defence"]);
+  assert.deepEqual(keys("LB"), keys("ST"));
+  assert.deepEqual(keys("RB"), keys("ST"));
   assert.deepEqual(keys("GK"), ["assists", "saves", "discipline", "defence"]);
 });
 
 test("three games in goal add a second web, each counting only its own games", () => {
   const matches = [...times(3, () => game([line("a", 0), line("b", 1)], { awayGoals: 9 })), ...times(3, () => game([line("a", 1), line("b", 2)], { goals: [goal("a")] }))];
-  const webs = playerWebs("a", [p("a", "CDM"), p("b")], matches, 3);
+  const webs = playerWebs("a", [p("a", "CDM"), p("b")], matches);
   assert.deepEqual(webs.map((w) => [w.role, w.games]), [["outfield", 3], ["keeper", 3]]);
   assert.match(webs[0]!.corners!.find((c) => c.key === "ga")!.detail, /^1\.0 G\/A/);
   assert.match(webs[1]!.corners!.find((c) => c.key === "defence")!.detail, /^9\.0 goals conceded/);
-  assert.equal(playerWebs("a", [p("a", "CDM"), p("b")], matches.slice(1), 3).length, 1);
+  assert.equal(playerWebs("a", [p("a", "CDM"), p("b")], matches.slice(1)).length, 1);
 });
 
 test("saves count as keeping goal, even for a player who didn't start there", () => {
   const matches = times(3, () => game([line("a", 2, { saves: 4 })]));
-  const webs = playerWebs("a", [p("a")], matches, 3);
+  const webs = playerWebs("a", [p("a")], matches);
   assert.deepEqual(webs.map((w) => w.role), ["outfield", "keeper"]);
   assert.match(webs[1]!.corners!.find((c) => c.key === "saves")!.detail, /^4\.0 saves/);
 });
 
 test("no penalties taken leaves the corner out of the average", () => {
-  const web = playerWebs("a", [p("a")], times(3, () => game([line("a", 1)])), 3)[0]!;
+  const web = playerWebs("a", [p("a")], times(3, () => game([line("a", 1)])))[0]!;
   const scores = web.corners!.filter((c) => c.key !== "conversion").map((c) => c.score!);
   assert.equal(web.corners!.find((c) => c.key === "conversion")!.score, null);
   assert.equal(web.average, Math.round(scores.reduce((a, b) => a + b, 0) / scores.length));
 });
 
-test("Season 2 warnings and bans stay in Season 2", () => {
-  const matches = times(3, () => game([line("rishik", 1), line("b", 2, {})], { cards: [{ playerId: "b", cardType: "yellow" }] }));
-  const players = (warnings: number) => [p("rishik", "RW", warnings, 2), p("b")];
-  assert.equal(score(playerWebs("rishik", players(1), matches, 2), "discipline"), 0);
-  assert.equal(score(playerWebs("rishik", players(1), matches, 3), "discipline"), 100);
-  assert.ok(score(playerWebs("rishik", players(2), matches, 3), "discipline")! <= 100);
-  assert.match(playerWebs("rishik", players(2), matches, 3)[0]!.corners!.find((c) => c.key === "discipline")!.detail, /^0\.33 card points/);
+test("warnings and bans pull discipline down", () => {
+  const matches = times(3, () => game([line("a", 1), line("b", 2)], { cards: [{ playerId: "b", cardType: "yellow" }] }));
+  assert.equal(score(playerWebs("a", [p("a"), p("b")], matches), "discipline"), 100);
+  const banned = playerWebs("a", [p("a", "RW", 1, 2), p("b")], matches);
+  assert.equal(score(banned, "discipline"), 0);
+  assert.match(banned[0]!.corners!.find((c) => c.key === "discipline")!.detail, /^2\.3 card points/);
 });
