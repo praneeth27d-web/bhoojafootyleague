@@ -59,12 +59,13 @@ test("warnings and bans pull discipline down", () => {
   assert.match(banned[0]!.corners!.find((c) => c.key === "discipline")!.detail, /^2\.3 card points/);
 });
 
-test("giving away fewer penalties scores higher", () => {
+test("giving away one a game scores 0, and no involvement scores nothing", () => {
   const conceded = { playerId: "b", eventType: "conceded" };
   const penalty = { ...goal("z", true), recordedAt: null };
   const matches = times(3, () => game([line("a", 1), line("b", 2), line("k", 0), line("z", 1, { side: "away" })], { penaltyEvents: [conceded, { playerId: "k", eventType: "saved" }], goals: [penalty] }));
   const players = [p("a", "CB"), p("b", "CB"), p("k", "GK"), p("z", "ST")];
-  assert.ok(score(playerWebs("a", players, matches), "penalties")! > score(playerWebs("b", players, matches), "penalties")!);
+  assert.equal(score(playerWebs("a", players, matches), "penalties"), null);
+  assert.equal(score(playerWebs("b", players, matches), "penalties"), 0);
 });
 
 test("comparing picks the web that matches the others", () => {
