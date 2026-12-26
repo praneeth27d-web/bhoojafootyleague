@@ -12,7 +12,7 @@ import { useAwardHistory } from "@/lib/use-award-history";
 import { totwAppearances } from "@/lib/team-of-week";
 import { useTeamOfWeek } from "@/lib/use-team-of-week";
 
-const metrics = ["goals", "assists", "ga", "potm", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
+const metrics = ["goals", "assists", "ga", "potm", "appearances", "totw", "marketValue", "releaseClause", "penaltyGoals", "penaltiesMissed", "penaltiesEarned", "penaltyConversion", "penaltySaves", "penaltySaveRate", "penaltiesGivenAway", "ownGoals", "yellowCards", "redCards", "warnings", "matchesBanned", "awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"] as const;
 const awardMetrics = new Set<string>(["awards", "boot", "playmaker", "crown", "tournament", "glove", "wall"]);
 type Metric = (typeof metrics)[number];
 type Search = { metric: Metric; club: string; scope: "season" | "all" };
@@ -31,6 +31,9 @@ const metricLabel: Record<Metric, string> = {
   penaltiesMissed: "Penalties Missed",
   penaltiesEarned: "Penalties Earned",
   penaltyConversion: "Penalty Conversion",
+  penaltySaves: "Penalty Saves",
+  penaltySaveRate: "Penalty Save %",
+  penaltiesGivenAway: "Penalties Given Away",
   yellowCards: "Yellow Cards",
   redCards: "Red Cards",
   warnings: "Warnings",
@@ -72,6 +75,8 @@ export const Route = createFileRoute("/stats")({
 const selectClass =
   "appearance-none rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus:border-primary focus-visible:outline-none";
 
+const percent = (value: number | null) => (value === null ? "—" : `${Number(value.toFixed(1))}%`);
+
 function StatsPage() {
   const { metric, club: clubParam, scope } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -97,7 +102,7 @@ function StatsPage() {
     return c ? c[metric === "awards" ? "total" : (metric as keyof typeof c)] : 0;
   };
   const value = (p: Player) => metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : (metric === "marketValue" || metric === "releaseClause" ? marketValueAmount(p.marketValue) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? -1);
-  const displayValue = (p: Player) => metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : metric === "releaseClause" ? releaseClause(p.marketValue) ?? "—" : metric === "penaltyConversion" ? (p.penaltyConversion === null ? "—" : `${Number(p.penaltyConversion.toFixed(1))}%`) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
+  const displayValue = (p: Player) => metric === "totw" ? totwCount(p) : isAward ? awardCount(p) : metric === "releaseClause" ? releaseClause(p.marketValue) ?? "—" : metric === "penaltyConversion" || metric === "penaltySaveRate" ? percent(p[metric]) : metric === "ga" ? p.goals + p.assists : (p[metric as keyof Player] as number | null) ?? "—";
 
   const rows = [...players]
     .filter((p) => club === "all" || (p.inSquad && p.teamSlug === club))

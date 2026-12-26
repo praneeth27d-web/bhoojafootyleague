@@ -4,7 +4,7 @@ import type { TablesUpdate } from "@/integrations/supabase/types";
 type Result = { error: { message: string } | null };
 export type GoalRow = { scorer_id: string; assist_id: string | null; minute: number; is_own_goal: boolean; is_penalty: boolean };
 export type CardRow = { player_id: string; card_type: "yellow" | "red" | "second_yellow_red"; minute: number };
-export type PenaltyRow = { player_id: string; event_type: "earned" | "missed"; minute: number };
+export type PenaltyRow = { player_id: string; event_type: "earned" | "missed" | "saved" | "conceded"; minute: number };
 
 /** Everything the referee's live controls save. The practice match swaps in one that only lives on the page. */
 export type MatchStore = {

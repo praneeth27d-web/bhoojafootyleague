@@ -34,6 +34,10 @@ export type Player = {
   penaltiesMissed: number;
   penaltiesEarned: number;
   penaltyConversion: number | null;
+  /** These three are null for seasons that never recorded them. */
+  penaltySaves: number | null;
+  penaltySaveRate: number | null;
+  penaltiesGivenAway: number | null;
   yellowCards: number;
   redCards: number;
   /** Goalkeeper saves; missing until the referee can record them. */
@@ -85,13 +89,17 @@ export type MatchCard = { recordedAt?: string | null;
   cardType: "yellow" | "red" | "second_yellow_red";
 };
 
+/** How each penalty event reads in a list. */
+export const PENALTY_EVENT_LABELS: Record<MatchPenaltyEvent["eventType"], string> = { earned: "Penalty earned", missed: "Penalty missed", saved: "Penalty saved", conceded: "Penalty given away" };
+
 export type MatchPenaltyEvent = { recordedAt?: string | null;
   id: string;
   playerId: string;
   playerName: string;
   side: "home" | "away";
   minute: number | null;
-  eventType: "earned" | "missed";
+  /** "saved" is the keeper who stopped it and "conceded" the player who gave it away. */
+  eventType: "earned" | "missed" | "saved" | "conceded";
 };
 
 export type MatchSubstitution = { recordedAt?: string | null; id: string; side: "home" | "away"; minute: number | null; playerOutId: string; playerOutName: string; playerInId: string; playerInName: string };

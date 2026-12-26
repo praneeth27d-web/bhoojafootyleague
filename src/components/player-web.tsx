@@ -29,7 +29,9 @@ function WebChart({ corners }: { corners: Corner[] }) {
           const [x, y] = at(i, 100);
           const middle = i === 0 || i === count / 2;
           const right = i < count / 2;
-          const words = middle ? [c.label] : c.label.split(" ");
+          // Long labels take two lines, broken at the last space.
+          const gap = c.label.lastIndexOf(" ");
+          const words = middle || c.label.length <= 10 || gap < 0 ? [c.label] : [c.label.slice(0, gap), c.label.slice(gap + 1)];
           const tx = middle ? x : x + (right ? 9 : -9);
           const top = i === 0 ? y - 22 : middle ? y + 16 : y - 2 - (words.length - 1) * 6;
           const active = c.key === picked;

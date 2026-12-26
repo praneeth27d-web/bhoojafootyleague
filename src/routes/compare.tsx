@@ -76,6 +76,9 @@ const statGroups: { title: string; info?: { label: string; render: (p: Player) =
       { label: "Penalty Goals", value: (p) => p.penaltyGoals, better: "higher" },
       { label: "Penalties Earned", value: (p) => p.penaltiesEarned, better: "higher" },
       { label: "Penalties Missed", value: (p) => p.penaltiesMissed, better: "lower" },
+      { label: "Penalty Saves", value: (p) => p.penaltySaves, better: "higher" },
+      { label: "Penalty Save %", value: (p) => p.penaltySaveRate, better: "higher" },
+      { label: "Penalties Given Away", value: (p) => p.penaltiesGivenAway, better: "lower" },
     ],
   },
   {

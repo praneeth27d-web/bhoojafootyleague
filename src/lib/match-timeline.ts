@@ -1,4 +1,4 @@
-import type { Match } from "./league";
+import { PENALTY_EVENT_LABELS, type Match } from "./league";
 import { ET_HALF_MINUTES, HALF_MINUTES } from "./live-match";
 
 export function hasMatchTimeline(match: Pick<Match, "status" | "livePeriod">) {
@@ -12,7 +12,7 @@ export type TimelineEvent = {
   playerId: string;
   playerName: string;
   label: string;
-  kind: "goal" | "own_goal" | "yellow" | "red" | "second_yellow_red" | "earned" | "missed" | "substitution";
+  kind: "goal" | "own_goal" | "yellow" | "red" | "second_yellow_red" | "earned" | "missed" | "saved" | "conceded" | "substitution";
   assistId?: string | null;
   assistName?: string | null;
   recordedAt?: string | null;
@@ -116,7 +116,7 @@ export function matchTimeline(match: Match): TimelineEvent[] {
     })),
     ...match.penaltyEvents.map((event): RawEvent => ({
       ...event, id: `penalty-${event.id}`, kind: event.eventType,
-      label: event.eventType === "earned" ? "Penalty earned" : "Penalty missed",
+      label: PENALTY_EVENT_LABELS[event.eventType],
     })),
     ...(match.substitutions ?? []).map((sub): RawEvent => ({
       id: `sub-${sub.id}`, minute: sub.minute, recordedAt: sub.recordedAt ?? null, side: sub.side, kind: "substitution",

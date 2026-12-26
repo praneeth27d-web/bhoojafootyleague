@@ -46,8 +46,7 @@ export function PlayerDetails({ player }: { player: Player }) {
       </span>
     </span>
   ) : <ClubLink slug={player.teamSlug} className="justify-end"><TeamBadge slug={player.teamSlug} className="justify-end" /></ClubLink>;
-  const conversion =
-    player.penaltyConversion === null ? "—" : `${Number(player.penaltyConversion.toFixed(1))}%`;
+  const percent = (value: number | null) => (value === null ? "—" : `${Number(value.toFixed(1))}%`);
 
   const basic = [
     { label: "Team", value: teamValue },
@@ -92,7 +91,12 @@ export function PlayerDetails({ player }: { player: Player }) {
         { label: "Penalty Goals", value: player.penaltyGoals },
         { label: "Penalties Missed", value: player.penaltiesMissed },
         { label: "Penalties Earned", value: player.penaltiesEarned },
-        { label: "Penalty Conversion", value: conversion },
+        { label: "Penalty Conversion", value: percent(player.penaltyConversion) },
+        ...(player.penaltiesGivenAway === null ? [] : [
+          { label: "Penalty Saves", value: player.penaltySaves ?? 0 },
+          { label: "Penalty Save %", value: percent(player.penaltySaveRate) },
+          { label: "Penalties Given Away", value: player.penaltiesGivenAway },
+        ]),
       ],
     },
     {

@@ -23,7 +23,11 @@ export function newMoments(before: LiveSnapshot, after: LiveSnapshot): Moment[] 
   const seenCards = new Set(before.cards.map((c) => c.id));
   for (const card of after.cards) if (!seenCards.has(card.id)) moments.push({ kind: card.cardType, side: card.side, playerName: card.playerName });
   const seenPenalties = new Set(before.penalties.map((p) => p.id));
-  for (const event of after.penalties) if (!seenPenalties.has(event.id)) moments.push({ kind: event.eventType, side: event.side, playerName: event.playerName });
+  for (const event of after.penalties) {
+    // Who saved it or gave it away is only for the stats: the penalty itself already had its pop-up.
+    if (seenPenalties.has(event.id) || event.eventType === "saved" || event.eventType === "conceded") continue;
+    moments.push({ kind: event.eventType, side: event.side, playerName: event.playerName });
+  }
   for (const kick of after.kicks.slice(before.kicks.length)) moments.push({ kind: kick.scored ? "goal" : "shootout_miss", side: kick.side, playerName: null });
   return moments.slice(-MOST_AT_ONCE);
 }

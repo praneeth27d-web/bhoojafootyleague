@@ -7,7 +7,7 @@ import { calculatePlayerStatistics } from "@/lib/player-statistics";
 import { rosterForSeason, type SeasonRoster } from "@/lib/transfer-deals";
 import { SQUAD_RULES_FROM_SEASON, squadMembership } from "@/lib/squad-membership";
 import { useClubs } from "@/lib/club-data";
-import {
+import { PENALTY_EVENT_LABELS,
   computeStandings,
   slugify,
   type Match,
@@ -74,7 +74,7 @@ type RawGoal = {
 type RawLineup = { id: string; match_id: string; player_id: string; side: "home" | "away"; role: "starter" | "substitute"; position_index: number; played: boolean; is_replacement: boolean };
 type RawCard = { id: string; match_id: string; player_id: string; minute: number | null; card_type: "yellow" | "red" | "second_yellow_red"; created_at?: string };
 type RawSub = { id: string; match_id: string; player_out_id: string; player_in_id: string; side: string; minute: number | null; created_at?: string };
-type RawPenaltyEvent = { id: string; match_id: string; player_id: string; minute: number | null; event_type: "earned" | "missed"; created_at?: string };
+type RawPenaltyEvent = { id: string; match_id: string; player_id: string; minute: number | null; event_type: "earned" | "missed" | "saved" | "conceded"; created_at?: string };
 
 type RawTransfer = {
   id: string;
@@ -374,7 +374,7 @@ export function useLeague(scope: "season" | "all" = "season") {
                 .map((g) => ({ minute: g.minute, label: `Assist · ${g.scorerName}` })),
               ...(m.potmSlug === slug ? [{ minute: null, label: "Player of the match" }] : []),
               ...m.cards.filter((event) => event.playerId === players.find((p) => p.slug === slug)?.id).map((event) => ({ minute: event.minute, label: event.cardType === "second_yellow_red" ? "Second yellow, red card" : event.cardType === "red" ? "Red card" : "Yellow card" })),
-              ...m.penaltyEvents.filter((event) => event.playerId === players.find((p) => p.slug === slug)?.id).map((event) => ({ minute: event.minute, label: `Penalty ${event.eventType}` })),
+              ...m.penaltyEvents.filter((event) => event.playerId === players.find((p) => p.slug === slug)?.id).map((event) => ({ minute: event.minute, label: PENALTY_EVENT_LABELS[event.eventType] })),
             ],
           })),
     };

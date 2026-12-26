@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { teamName, type Match, type MatchLineup, type Player } from "@/lib/league";
+import { PENALTY_EVENT_LABELS, teamName, type Match, type MatchLineup, type MatchPenaltyEvent, type Player } from "@/lib/league";
 import { FORMATIONS, placeStarters, planSlotChange, positionNames, type LineupWrite } from "@/lib/lineup-slots";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
@@ -106,7 +106,7 @@ function TeamLineup({ match, side, players, refresh }: { match: Match; side: Sid
 
 export function AdminLineupEditor({ match, players, refresh }: { match: Match; players: Player[]; refresh: () => Promise<void> }) {
   const [eventPlayer, setEventPlayer] = useState("");
-  const [eventKind, setEventKind] = useState<"yellow" | "red" | "second_yellow_red" | "earned" | "missed">("yellow");
+  const [eventKind, setEventKind] = useState<"yellow" | "red" | "second_yellow_red" | MatchPenaltyEvent["eventType"]>("yellow");
   const [minute, setMinute] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -115,7 +115,7 @@ export function AdminLineupEditor({ match, players, refresh }: { match: Match; p
     if (!eventPlayer || saving) return;
     setSaving(true); setMessage(null);
     const row = { match_id: match.id, player_id: eventPlayer, minute: minute ? Number(minute) : null };
-    const result = eventKind === "earned" || eventKind === "missed"
+    const result = eventKind !== "yellow" && eventKind !== "red" && eventKind !== "second_yellow_red"
       ? await supabase.from("match_penalty_events").insert({ ...row, event_type: eventKind })
       : await supabase.from("match_cards").insert({ ...row, card_type: eventKind });
     setSaving(false);
@@ -139,11 +139,11 @@ export function AdminLineupEditor({ match, players, refresh }: { match: Match; p
       <h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Cards & penalties</h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <select className={inputClass} value={eventPlayer} onChange={(e) => setEventPlayer(e.target.value)}><option value="">Player from any club</option>{players.map((p) => <option key={p.id} value={p.id}>{p.name} · {teamName(p.teamSlug)}</option>)}</select>
-        <select className={inputClass} value={eventKind} onChange={(e) => setEventKind(e.target.value as typeof eventKind)}><option value="yellow">Yellow card</option><option value="red">Straight red</option><option value="second_yellow_red">Second-yellow red</option><option value="earned">Penalty earned</option><option value="missed">Penalty missed</option></select>
+        <select className={inputClass} value={eventKind} onChange={(e) => setEventKind(e.target.value as typeof eventKind)}><option value="yellow">Yellow card</option><option value="red">Straight red</option><option value="second_yellow_red">Second-yellow red</option><option value="earned">Penalty earned</option><option value="missed">Penalty missed</option><option value="saved">Penalty saved</option><option value="conceded">Penalty given away</option></select>
         <input className={inputClass} type="number" min={1} placeholder="Minute (optional)" value={minute} onChange={(e) => setMinute(e.target.value)} />
         <Button type="button" onClick={addEvent} disabled={!eventPlayer || saving}>Add event</Button>
       </div>
-      <ul className="mt-3 divide-y divide-border">{match.cards.map((event) => <li key={event.id} className="flex justify-between py-2 text-sm"><span>{event.playerName} · {event.cardType.replaceAll("_", " ")}</span><Button size="sm" variant="outline" onClick={() => removeEvent("match_cards", event.id)}>Remove</Button></li>)}{match.penaltyEvents.map((event) => <li key={event.id} className="flex justify-between py-2 text-sm"><span>{event.playerName} · penalty {event.eventType}</span><Button size="sm" variant="outline" onClick={() => removeEvent("match_penalty_events", event.id)}>Remove</Button></li>)}</ul>
+      <ul className="mt-3 divide-y divide-border">{match.cards.map((event) => <li key={event.id} className="flex justify-between py-2 text-sm"><span>{event.playerName} · {event.cardType.replaceAll("_", " ")}</span><Button size="sm" variant="outline" onClick={() => removeEvent("match_cards", event.id)}>Remove</Button></li>)}{match.penaltyEvents.map((event) => <li key={event.id} className="flex justify-between py-2 text-sm"><span>{event.playerName} · {PENALTY_EVENT_LABELS[event.eventType].toLowerCase()}</span><Button size="sm" variant="outline" onClick={() => removeEvent("match_penalty_events", event.id)}>Remove</Button></li>)}</ul>
     </div>
     {message && <p className="text-sm font-semibold text-primary">{message}</p>}
   </div>;

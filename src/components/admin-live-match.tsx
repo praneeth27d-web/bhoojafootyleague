@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { TablesUpdate } from "@/integrations/supabase/types";
-import { teamName, type Match } from "@/lib/league";
+import { PENALTY_EVENT_LABELS, teamName, type Match } from "@/lib/league";
 import { eventMinute, liveScore, liveSeconds, shootoutState } from "@/lib/live-match";
 import { useLeague } from "@/lib/league-data";
 import { databaseStore, type MatchStore } from "@/lib/match-store";
@@ -22,11 +22,16 @@ export function AdminLiveMatch({ match, refresh, store = databaseStore(match.id)
   const [ownGoal, setOwnGoal] = useState(false);
   const [penalty, setPenalty] = useState(false);
   const [eventPlayer, setEventPlayer] = useState("");
+  const [otherPlayer, setOtherPlayer] = useState("");
   const [eventType, setEventType] = useState<EventType>("yellow");
   const live = match.status === "live";
   const now = useNow(live);
   const score = liveScore(match);
   const lineup = match.lineups;
+  // A penalty can also say who gave it away, and a missed one who saved it. Both are optional.
+  const eventSide = lineup.find((l) => l.playerId === eventPlayer)?.side;
+  const other = eventType === "earned" ? { event: "conceded" as const, ask: "Who gave it away?" } : eventType === "missed" ? { event: "saved" as const, ask: "Who saved it?" } : null;
+  const others = other && eventSide ? lineup.filter((l) => l.side !== eventSide) : [];
   const scorerEntry = lineup.find((l) => l.playerId === scorer);
 
   async function update(patch: TablesUpdate<"matches">, done: string) {
@@ -104,16 +109,21 @@ export function AdminLiveMatch({ match, refresh, store = databaseStore(match.id)
     const { error } = isCard
       ? await store.addCard({ player_id: eventPlayer, card_type: eventType, minute })
       : await store.addPenaltyEvent({ player_id: eventPlayer, event_type: eventType, minute });
+    const extra = !error && other && others.some((l) => l.playerId === otherPlayer) ? await store.addPenaltyEvent({ player_id: otherPlayer, event_type: other.event, minute }) : null;
     setSaving(false);
     if (error) setMessage(error.message);
-    else { setEventPlayer(""); await refresh(); setMessage(`${EVENT_LABELS[eventType]} recorded at ${minute}'.`); }
+    else {
+      setEventPlayer(""); setOtherPlayer(""); await refresh();
+      const done = `${EVENT_LABELS[eventType]} recorded at ${minute}'.`;
+      setMessage(extra?.error ? `${done} Who ${other?.event === "saved" ? "saved it" : "gave it away"} wasn't saved: ${extra.error.message}` : done);
+    }
   }
 
 
   async function undoLastEvent() {
     const all = [
       ...match.cards.map((c) => ({ table: "match_cards" as const, id: c.id, at: c.recordedAt ?? "", minute: c.minute ?? 0, text: `${c.playerName}'s card` })),
-      ...match.penaltyEvents.map((p) => ({ table: "match_penalty_events" as const, id: p.id, at: p.recordedAt ?? "", minute: p.minute ?? 0, text: `${p.playerName}'s penalty event` })),
+      ...match.penaltyEvents.map((p) => ({ table: "match_penalty_events" as const, id: p.id, at: p.recordedAt ?? "", minute: p.minute ?? 0, text: `${PENALTY_EVENT_LABELS[p.eventType].toLowerCase()} (${p.playerName})` })),
     ].sort((a, b) => b.at.localeCompare(a.at) || b.minute - a.minute);
     const last = all[0];
     if (!last || !window.confirm(`Remove ${last.text}?`)) return;
@@ -213,7 +223,7 @@ export function AdminLiveMatch({ match, refresh, store = databaseStore(match.id)
               <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Cards & penalties</h4>
               <div className="flex flex-wrap gap-1">
                 {(Object.keys(EVENT_LABELS) as EventType[]).map((t) => (
-                  <Button key={t} type="button" size="sm" variant={eventType === t ? "default" : "outline"} onClick={() => setEventType(t)}>{EVENT_LABELS[t]}</Button>
+                  <Button key={t} type="button" size="sm" variant={eventType === t ? "default" : "outline"} onClick={() => { setEventType(t); setOtherPlayer(""); }}>{EVENT_LABELS[t]}</Button>
                 ))}
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -222,12 +232,24 @@ export function AdminLiveMatch({ match, refresh, store = databaseStore(match.id)
                     <p className="text-xs font-semibold">{teamName(side === "home" ? match.homeSlug : match.awaySlug)}</p>
                     <div className="flex flex-wrap gap-1">
                       {lineup.filter((l) => l.side === side).map((l) => (
-                        <Button key={l.id} type="button" size="sm" variant={eventPlayer === l.playerId ? "default" : "outline"} onClick={() => setEventPlayer(l.playerId)}>{l.playerName}</Button>
+                        <Button key={l.id} type="button" size="sm" variant={eventPlayer === l.playerId ? "default" : "outline"} onClick={() => { setEventPlayer(l.playerId); setOtherPlayer(""); }}>{l.playerName}</Button>
                       ))}
                     </div>
                   </div>
                 ))}
               </div>
+              {other && others.length > 0 && (
+                <div className="space-y-1 rounded-md bg-surface-muted p-3">
+                  <p className="text-xs font-semibold">{other.ask} <span className="font-normal text-muted-foreground">Optional{other.event === "saved" && ", leave empty if it missed the goal"}</span></p>
+                  <div className="flex flex-wrap gap-1">
+                    {others.map((l) => (
+                      <Button key={l.id} type="button" size="sm" variant={otherPlayer === l.playerId ? "default" : "outline"} aria-pressed={otherPlayer === l.playerId} onClick={() => setOtherPlayer(otherPlayer === l.playerId ? "" : l.playerId)}>
+                        {l.playerName}{other.event === "saved" && l.role === "starter" && l.positionIndex === 0 ? " 🧤" : ""}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button type="button" onClick={recordEvent} disabled={!eventPlayer || saving}>Record {EVENT_LABELS[eventType].toLowerCase()}</Button>
                 <Button type="button" variant="outline" onClick={undoLastEvent} disabled={saving || match.cards.length + match.penaltyEvents.length === 0}>Undo last event</Button>

@@ -8,7 +8,7 @@ import assistBootDark from "@/assets/assist-boot-dark.png";
 import ownGoalSymbol from "@/assets/own-goal-symbol.png.asset.json";
 import penaltyEarnedSymbol from "@/assets/penalty-earned-v2.png.asset.json";
 import penaltyMissedSymbol from "@/assets/penalty-missed-v2.png.asset.json";
-import { teamName, type Match, type MatchLineup } from "@/lib/league";
+import { PENALTY_EVENT_LABELS, teamName, type Match, type MatchLineup } from "@/lib/league";
 import { debutants } from "@/lib/debuts";
 import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { placeStarters } from "@/lib/lineup-slots";
@@ -288,6 +288,6 @@ export function MatchExtraEvents({ match }: { match: Match }) {
     {goals.map((goal) => <li key={goal.id} className="flex items-center gap-2">{goal.isOwnGoal ? <SpecialBadge count={1} label="Own goal" icon={ownGoalSymbol.url} /> : <span aria-label="Goal">⚽</span>}{playerLink(goal.scorerId, goal.scorerName)} · {goal.isOwnGoal ? "own goal" : "goal"}</li>)}
     {assists.map((goal) => <li key={`assist-${goal.id}`} className="flex items-center gap-2"><img src={assistBootLight} alt="Assist" className="size-5 object-contain dark:hidden" /><img src={assistBootDark} alt="Assist" className="hidden size-5 object-contain dark:block" />{playerLink(goal.assistId, goal.assistName)} · assist</li>)}
     {cards.map((event) => <li key={event.id} className="flex items-center gap-2"><span className="relative block h-5 w-5">{event.cardType === "second_yellow_red" && <span className="absolute left-0 top-0 h-5 w-3 -rotate-6 rounded-sm bg-pos-mid" />}<span className={`absolute right-0 top-0 h-5 w-3 rounded-sm ${event.cardType === "yellow" ? "bg-pos-mid" : "bg-pos-low"} ${event.cardType === "second_yellow_red" ? "rotate-6" : ""}`} /></span>{playerLink(event.playerId, event.playerName)} · {event.cardType === "second_yellow_red" ? "second yellow, red" : event.cardType === "red" ? "straight red" : "yellow card"}</li>)}
-    {penalties.map((event) => <li key={event.id} className="flex items-center gap-2"><SpecialBadge count={1} label={`Penalty ${event.eventType}`} icon={event.eventType === "earned" ? penaltyEarnedSymbol.url : penaltyMissedSymbol.url} />{playerLink(event.playerId, event.playerName)} · penalty {event.eventType}</li>)}
+    {penalties.map((event) => <li key={event.id} className="flex items-center gap-2">{(event.eventType === "earned" || event.eventType === "missed") && <SpecialBadge count={1} label={PENALTY_EVENT_LABELS[event.eventType]} icon={event.eventType === "earned" ? penaltyEarnedSymbol.url : penaltyMissedSymbol.url} />}{playerLink(event.playerId, event.playerName)} · {PENALTY_EVENT_LABELS[event.eventType].toLowerCase()}</li>)}
   </ul></div>;
 }
