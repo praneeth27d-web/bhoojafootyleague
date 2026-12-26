@@ -33,7 +33,7 @@ test("saves count as keeping goal, even for a player who didn't start there", ()
   const matches = times(3, () => game([line("a", 2, { saves: 4 })]));
   const webs = playerWebs("a", [p("a")], matches);
   assert.deepEqual(webs.map((w) => w.role), ["outfield", "keeper"]);
-  assert.match(webs[1]!.corners!.find((c) => c.key === "saves")!.detail, /^12 saves/);
+  assert.match(webs[1]!.corners!.find((c) => c.key === "saves")!.detail, /^12 in total, 4\.0 saves per game/);
 });
 
 test("the penalties corner averages earned, conversion and given away", () => {
@@ -85,7 +85,7 @@ test("keepers get total saves and the real save percentage", () => {
   const corner = (matches: Match[], key: string) => playerWebs("k", players, matches)[0]!.corners!.find((c) => c.key === key)!;
   // 6 saves a game and 2 conceded: 18 of 24.
   assert.deepEqual([corner(make(6), "savePercentage").score, corner(make(6), "savePercentage").detail], [75, "18 saved, 6 conceded"]);
-  assert.deepEqual([corner(make(6), "saves").score, corner(make(6), "saves").detail], [100, "18 saves, 1st of 2 keepers"]);
+  assert.deepEqual([corner(make(6), "saves").score, corner(make(6), "saves").detail], [100, "18 in total, 6.0 saves per game, 1st of 2 keepers"]);
   for (const old of [make(null), make(0, 2)]) assert.deepEqual([corner(old, "saves").score, corner(old, "savePercentage").missing], [null, "Not recorded"]);
 });
 
@@ -104,11 +104,17 @@ test("the outfield rating is 60% goals, assists and G/A, 15% penalties, 15% POTM
   assert.equal(web.rating, 48);
 });
 
-test("a keeper's corners all count the same, without the ones not recorded", () => {
-  const web = playerWebs("k", [p("k", "GK"), p("b")], times(3, () => game([line("k", 0), line("b", 1)])))[0]!;
-  const scores = web.corners!.flatMap((c) => (c.score === null ? [] : [c.score]));
-  assert.equal(scores.length, 4);
-  assert.equal(web.rating, Math.round(scores.reduce((x, y) => x + y, 0) / 4));
+test("the keeper rating is 35% save %, 20% saves, 15% defence, 15% POTM, 10% discipline and 5% G/A, by size against keepers", () => {
+  // Both sides' keepers: k saves 4 and concedes 2, o saves 8 and concedes 4.
+  const make = (season: number) => times(3, () => game([line("k", 0, { saves: 4 }), line("o", 0, { side: "away", saves: 8 }), line("b", 1)], { season, homeGoals: 4, awayGoals: 2, potmId: "k" }));
+  const web = (id: string, season = 3) => playerWebs(id, [p("k", "GK"), p("o", "GK"), p("b")], make(season))[0]!;
+  const scores = (id: string, season = 3) => web(id, season).corners!.map((c) => c.score);
+  // Total saves, save %, discipline, POTM, G/A, defence.
+  assert.deepEqual([scores("k"), scores("o")], [[50, 67, 100, 100, 0, 100], [100, 67, 100, 0, 0, 50]]);
+  assert.deepEqual([web("k").rating, web("o").rating], [73, 61]);
+  // Season 2 has no saves, so the other four share the rating: (15 + 15 + 10) of 45.
+  assert.deepEqual(scores("k", 2), [null, null, 100, 100, 0, 100]);
+  assert.equal(web("k", 2).rating, 89);
 });
 
 test("goals are scored by how many per game, not by rank", () => {
