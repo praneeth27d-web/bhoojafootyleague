@@ -87,3 +87,15 @@ test("keepers get total saves and the real save percentage", () => {
   assert.deepEqual([corner(make(6), "saves").score, corner(make(6), "saves").detail], [100, "18 saves, 1st of 2 keepers"]);
   for (const old of [make(null), make(0, 2)]) assert.deepEqual([corner(old, "saves").score, corner(old, "savePercentage").missing], [null, "Not recorded"]);
 });
+
+test("never being involved in a penalty leaves the corner out, and one given away costs little", () => {
+  const conceded = (n: number) => Array.from({ length: n }, () => ({ playerId: "b", eventType: "conceded" }));
+  const make = (first: number) => [game([line("a", 1), line("b", 2)], { penaltyEvents: conceded(first) }), ...times(9, () => game([line("a", 1), line("b", 2)]))];
+  const web = (id: string, given: number) => playerWebs(id, [p("a"), p("b")], make(given))[0]!;
+  const corner = (id: string, given: number) => web(id, given).corners!.find((c) => c.key === "penalties")!;
+  assert.deepEqual([corner("a", 1).score, corner("a", 1).missing], [null, "None"]);
+  const counted = web("a", 1).corners!.filter((c) => c.key !== "penalties").map((c) => c.score!);
+  assert.equal(web("a", 1).average, Math.round(counted.reduce((x, y) => x + y, 0) / counted.length));
+  // Earned 0 averaged with given away: 1 in 10 games is 90, and 12 in 10 is 0.
+  assert.deepEqual([corner("b", 1).score, corner("b", 12).score], [45, 0]);
+});

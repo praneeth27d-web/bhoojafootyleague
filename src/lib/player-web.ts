@@ -111,10 +111,16 @@ const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 function cornerFor(key: CornerKey, own: Stats, others: Stats[]): Corner {
   const corner = { key, label: LABELS[key], missing: "" };
   if (key === "penalties") {
+    // Never being involved in a penalty is neither good nor bad, so it doesn't count.
+    if (own.won + own.taken + own.gaveAway === 0) return { ...corner, score: null, missing: "None", detail: own.detailed ? "No penalties earned, taken or given away" : "No penalties earned or taken" };
     // A part with nothing to judge, such as a player who has never taken one, is left out.
     const scores = PENALTY_PARTS.map((part) => cornerFor(part, own, others).score).filter((s): s is number => s !== null);
     const parts = [`Earned ${own.won}`, own.taken ? `scored ${own.scored} of ${own.taken}` : "none taken", ...(own.detailed ? [`gave away ${own.gaveAway}`] : [])];
     return { ...corner, score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length), detail: parts.join(", ") };
+  }
+  if (key === "givenAway" && own.givenAway !== null) {
+    // By the real number, not by rank, so giving away 1 is nowhere near as bad as giving away 12. One a game or more is 0.
+    return { ...corner, score: Math.round(100 * Math.max(0, 1 - own.givenAway)), detail: `Gave away ${own.gaveAway}` };
   }
   if (key === "conversion") {
     return own.taken
