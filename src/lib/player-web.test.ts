@@ -17,7 +17,7 @@ test("a web needs three games, and only the listed position's corners", () => {
   assert.deepEqual(keys("CB"), ["ga", "potm", "givenAway", "discipline", "defence"]);
   assert.deepEqual(keys("LB"), keys("ST"));
   assert.deepEqual(keys("RB"), keys("ST"));
-  assert.deepEqual(keys("GK"), ["assists", "saves", "penaltySaves", "discipline", "defence"]);
+  assert.deepEqual(keys("GK"), ["assists", "saves", "penaltySaves", "givenAway", "discipline", "defence"]);
 });
 
 test("three games in goal add a second web, each counting only its own games", () => {
@@ -59,6 +59,7 @@ test("giving away fewer penalties scores higher, and a keeper's penalty saves ar
   assert.equal(score(playerWebs("a", players, matches), "givenAway"), 100);
   assert.equal(score(playerWebs("b", players, matches), "givenAway"), 0);
   assert.equal(score(playerWebs("k", players, matches), "penaltySaves"), 50);
+  assert.equal(score(playerWebs("k", players, matches), "givenAway"), 100);
   const old = matches.map((m) => ({ ...m, season: 2 }));
   assert.equal(score(playerWebs("a", players, old), "givenAway"), null);
   assert.equal(playerWebs("k", players, old)[0]!.corners!.find((c) => c.key === "penaltySaves")!.missing, "Not recorded");

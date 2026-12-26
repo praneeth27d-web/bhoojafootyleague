@@ -29,7 +29,7 @@ export type PlayerWeb = {
 const LABELS: Record<CornerKey, string> = { ga: "G/A", earned: "Pens earned", conversion: "Pen conversion", potm: "POTM", discipline: "Discipline", defence: "Defence", assists: "Assists", saves: "Saves", penaltySaves: "Pen save %", givenAway: "Pens given away" };
 const ATTACK: CornerKey[] = ["ga", "earned", "conversion", "potm", "discipline", "defence"];
 const DEFEND: CornerKey[] = ["ga", "potm", "givenAway", "discipline", "defence"];
-const KEEP: CornerKey[] = ["assists", "saves", "penaltySaves", "discipline", "defence"];
+const KEEP: CornerKey[] = ["assists", "saves", "penaltySaves", "givenAway", "discipline", "defence"];
 /** Full backs get the attacker and midfielder corners. Chosen by the league admin. */
 const isDefender = (position: string | null) => /^CB$/i.test(position ?? "");
 const isKeeper = (position: string | null) => /^GK$/i.test(position ?? "");
