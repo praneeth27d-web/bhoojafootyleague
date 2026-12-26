@@ -422,6 +422,11 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
   const [awayGoals, setAwayGoals] = useState(match.awayGoals ?? 0);
   const [status, setStatus] = useState(match.status);
   const [potm, setPotm] = useState(match.potmId ?? "");
+  // The live match controls change the result while this form is open. Without this, Save result would put the old
+  // status and score back and wipe the match.
+  useEffect(() => setStatus(match.status), [match.status]);
+  useEffect(() => setHomeGoals(match.homeGoals ?? 0), [match.homeGoals]);
+  useEffect(() => setAwayGoals(match.awayGoals ?? 0), [match.awayGoals]);
   const [scorer, setScorer] = useState("");
   const [assist, setAssist] = useState("");
   const [minute, setMinute] = useState("");

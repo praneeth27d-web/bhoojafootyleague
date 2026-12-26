@@ -176,7 +176,13 @@ export const slugify = (name: string) =>
 
 // Clubs that joined from Season 3 onwards; kept out of `teams` so earlier seasons stay unchanged.
 export const laterTeams: Team[] = [{ slug: "barcelona", name: "Barcelona", short: "BAR" }];
-export const getTeam = (slug: string) => [...teams, ...laterTeams].find((t) => t.slug === slug);
+const builtIn = [...teams, ...laterTeams];
+let known: Team[] = builtIn;
+/** Called with the clubs from the database each time they load, so new and renamed clubs show everywhere. */
+export const setKnownClubs = (clubs: Team[]) => {
+  known = [...clubs, ...builtIn.filter((t) => !clubs.some((c) => c.slug === t.slug))];
+};
+export const getTeam = (slug: string) => known.find((t) => t.slug === slug);
 export const teamName = (slug: string) => getTeam(slug)?.name ?? slug;
 
 const IST_TIME_ZONE = "Asia/Kolkata";

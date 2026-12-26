@@ -37,7 +37,9 @@ export function TeamCrest({ slug, className, link = true }: { slug: string; clas
   const { season } = useSeason();
   const { allClubs } = useClubs();
   const name = useTeamName(slug);
-  const src = (season === "1" ? season1Crests[slug] : undefined) ?? crests[slug] ?? allClubs.find((club) => club.slug === slug)?.crestUrl;
+  // A crest uploaded in League Admin wins over the one built into the website.
+  const uploaded = season === "1" ? undefined : allClubs.find((club) => club.slug === slug)?.crestUrl;
+  const src = (season === "1" ? season1Crests[slug] : undefined) ?? uploaded ?? crests[slug];
   if (!src) return <span onClick={tappable ? openClub : undefined} className={cn("font-semibold", tappable && "cursor-pointer")}>{name}</span>;
   return (
     <img
@@ -50,7 +52,7 @@ export function TeamCrest({ slug, className, link = true }: { slug: string; clas
         "size-6 shrink-0 object-contain",
         // Invisible padding makes the badge easier to tap. None below it: that would make table rows taller.
         tappable && "-mx-1.5 -mt-1.5 box-content cursor-pointer px-1.5 pt-1.5 transition-opacity hover:opacity-75",
-        slug === "juventus" && "dark:invert",
+        slug === "juventus" && !uploaded && "dark:invert",
         className,
       )}
     />
@@ -60,18 +62,21 @@ export function TeamCrest({ slug, className, link = true }: { slug: string; clas
 export function TeamBadge({
   slug,
   showName = true,
+  nameOnPhones = true,
   nameFirst = false,
   className,
   crestClassName,
 }: {
   slug: string;
   showName?: boolean;
+  /** False leaves only the badge on phones, where a table has no room for the name. */
+  nameOnPhones?: boolean;
   nameFirst?: boolean;
   className?: string | undefined;
   crestClassName?: string | undefined;
 }) {
   const label = useTeamName(slug);
-  const name = <span className="truncate font-semibold">{label}</span>;
+  const name = <span className={cn("truncate font-semibold", !nameOnPhones && "sr-only sm:not-sr-only")}>{label}</span>;
   const crest = <TeamCrest slug={slug} className={crestClassName} />;
   const hiddenName = <span className="sr-only">{label}</span>;
 

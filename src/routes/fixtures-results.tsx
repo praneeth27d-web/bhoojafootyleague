@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { MatchRows } from "@/components/league-tables";
-import { teams } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
 import { filterFixtures, type Competition } from "@/lib/match-fixtures";
 
@@ -49,6 +49,7 @@ const selectClass =
 
 function FixturesResults() {
   const { team, status, matchday, competition } = Route.useSearch();
+  const { teams } = useClubs();
   const navigate = useNavigate({ from: Route.fullPath });
   const { matches, knockouts, matchdays } = useLeague();
 

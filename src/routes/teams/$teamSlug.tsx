@@ -8,8 +8,6 @@ import { useLeague } from "@/lib/league-data";
 import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 import { cn } from "@/lib/utils";
 
-import { notFound } from "@tanstack/react-router";
-
 const tabs = [
   { id: "table", label: "Table", to: "/teams/$teamSlug/table" },
   { id: "fixtures", label: "Fixtures", to: "/teams/$teamSlug/fixtures" },
@@ -22,9 +20,6 @@ const tabs = [
 ] as const;
 
 export const Route = createFileRoute("/teams/$teamSlug")({
-  loader: ({ params }) => {
-    if (!getTeam(params.teamSlug)) throw notFound();
-  },
   head: ({ params }) => ({
     meta: getTeam(params.teamSlug)
       ? [
@@ -39,7 +34,7 @@ export const Route = createFileRoute("/teams/$teamSlug")({
             content: `Fixtures, results and squad for ${getTeam(params.teamSlug)!.name}.`,
           },
         ]
-      : [{ title: "Team not found" }, { name: "robots", content: "noindex" }],
+      : [{ title: "Club — Bhooja Football League" }],
   }),
   component: TeamLayout,
 });
@@ -48,8 +43,15 @@ function TeamLayout() {
   const { teamSlug } = useParams({ from: "/teams/$teamSlug" });
   const { season } = useSeason();
   const team = getTeam(teamSlug);
-  const { standings } = useLeague();
-  if (!team) return null;
+  const { standings, loading } = useLeague();
+  // Clubs added in League Admin are only known once the club list has loaded, so this can't be decided any earlier.
+  if (!team) {
+    return (
+      <AppShell title={loading ? "" : "Club not found"} back>
+        <p className="py-10 text-center text-sm text-muted-foreground">{loading ? "Loading club…" : "This club isn't in the league."}</p>
+      </AppShell>
+    );
+  }
   const position = standings.find((r) => r.team.slug === teamSlug);
   const s1 = season1Table.find((r) => r.slug === teamSlug);
   const label = (season === "1" ? season1Name(teamSlug) : undefined) ?? team.name;

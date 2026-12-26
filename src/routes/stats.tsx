@@ -79,7 +79,7 @@ export const Route = createFileRoute("/stats")({
 });
 
 const selectClass =
-  "appearance-none rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus:border-primary focus-visible:outline-none";
+  "min-w-0 max-w-48 appearance-none truncate rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus:border-primary focus-visible:outline-none";
 
 const percent = (value: number | null) => (value === null ? "—" : `${Number(value.toFixed(1))}%`);
 
@@ -145,8 +145,8 @@ function StatsPage() {
       <Card
         title={metricLabel[metric]}
         action={
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <label className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-xs font-semibold text-muted-foreground">
+            <label className="flex min-w-0 items-center gap-2">
               Club
               <select
                 className={selectClass}
@@ -168,7 +168,7 @@ function StatsPage() {
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex min-w-0 items-center gap-2">
               Filter
               <select
                 className={selectClass}
@@ -193,19 +193,19 @@ function StatsPage() {
         }
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px] text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th scope="col" className="px-4 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-semibold first:pl-4 sm:px-4">
                   Pos
                 </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-semibold first:pl-4 sm:px-4">
                   Name
                 </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-semibold first:pl-4 sm:px-4">
                   Team
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-semibold">
+                <th scope="col" className="py-2 pl-2 pr-4 text-right sm:px-3 font-semibold">
                   {metricLabel[metric]}
                 </th>
               </tr>
@@ -213,8 +213,8 @@ function StatsPage() {
             <tbody>
               {rows.map((p) => (
                 <tr key={p.slug} className="border-b border-border last:border-0 hover:bg-accent active:bg-accent/70">
-                  <td className="num px-4 py-3 text-muted-foreground">{p.pos}</td>
-                  <td className="px-4 py-3">
+                  <td className="num py-3 pl-4 pr-2 text-muted-foreground sm:pr-4">{p.pos}</td>
+                  <td className="px-2 py-3 sm:px-4">
                     <Button
                       variant="ghost"
                       asChild
@@ -230,7 +230,7 @@ function StatsPage() {
                       </Link>
                     </Button>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">
+                  <td className="px-2 py-3 text-muted-foreground sm:px-4">
                     {p.inSquad ? (
                     <Link
                       to="/teams/$teamSlug/squad"
@@ -238,13 +238,13 @@ function StatsPage() {
                       className="inline-flex hover:opacity-80"
                       aria-label={teamName(p.teamSlug)}
                     >
-                      <TeamBadge slug={p.teamSlug} />
+                      <TeamBadge slug={p.teamSlug} nameOnPhones={false} />
                     </Link>
                     ) : (
                       "No club"
                     )}
                   </td>
-                  <td className="num px-3 py-3 text-right font-bold">
+                  <td className="num py-3 pl-2 pr-4 text-right sm:px-3 font-bold">
                     {displayValue(p)}
                   </td>
                 </tr>

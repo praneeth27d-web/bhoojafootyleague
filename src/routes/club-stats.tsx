@@ -140,7 +140,7 @@ function ClubStatsPage() {
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">Loading club stats…</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-sm">
+            <table className="w-full text-sm">
               <caption className="sr-only">Club statistics by season</caption>
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">

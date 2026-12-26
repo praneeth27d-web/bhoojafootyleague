@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSeason } from "@/components/season-context";
 import { supabase } from "@/integrations/supabase/client";
-import { teams as originalTeams } from "./league";
+import { setKnownClubs, teams as originalTeams } from "./league";
 import { clubsForSeason, type Club } from "./clubs";
 
 export const clubsQueryKey = ["clubs"] as const;
@@ -13,6 +13,7 @@ async function fetchClubs(): Promise<Club[]> {
   const paths = data.flatMap((club) => club.crest_path ? [club.crest_path] : []);
   const signed = paths.length ? await supabase.storage.from("club-crests").createSignedUrls(paths, 3600) : null;
   const urls = new Map((signed?.data ?? []).map((image) => [image.path, image.signedUrl]));
+  setKnownClubs(data.map(({ slug, name, short }) => ({ slug, name, short })));
   return data.map((club) => ({ slug: club.slug, name: club.name, short: club.short, firstSeason: club.first_season, crestPath: club.crest_path, crestUrl: club.crest_path ? urls.get(club.crest_path) ?? undefined : undefined }));
 }
 

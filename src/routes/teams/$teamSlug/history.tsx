@@ -29,34 +29,34 @@ function TeamHistory() {
     <Card title="History">
       {inSeason1 || laterSeasons.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px] text-sm">
+          <table className="w-full text-sm">
             <caption className="sr-only">Season by season history</caption>
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th scope="col" className="px-4 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-semibold first:pl-4 sm:px-4">
                   Season
                 </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-semibold first:pl-4 sm:px-4">
                   League finish
                 </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
+                <th scope="col" className="px-2 py-2 font-semibold first:pl-4 sm:px-4">
                   Playoffs
                 </th>
               </tr>
             </thead>
             <tbody>
               {inSeason1 && <tr className="border-b border-border last:border-0">
-                <td className="px-4 py-3 font-semibold">Season 1</td>
-                <td className="num px-4 py-3 text-muted-foreground">
+                <td className="whitespace-nowrap px-2 py-3 first:pl-4 sm:px-4 font-semibold">Season 1</td>
+                <td className="num whitespace-nowrap px-2 py-3 first:pl-4 sm:px-4 text-muted-foreground">
                   {season1LeagueFinish(teamSlug)}
                 </td>
-                <td className={`px-4 py-3 font-semibold ${medal(season1Playoff(teamSlug, final))}`}>{season1Playoff(teamSlug, final)}</td>
+                <td className={`whitespace-nowrap px-2 py-3 first:pl-4 sm:px-4 font-semibold ${medal(season1Playoff(teamSlug, final))}`}>{season1Playoff(teamSlug, final)}</td>
               </tr>}
               {laterSeasons.map(({ season, f }) => (
                 <tr key={season} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 font-semibold">Season {season}</td>
-                  <td className="num px-4 py-3 text-muted-foreground">{ord(f.leaguePos)} · {f.points} pts</td>
-                  <td className={f.playoff ? `px-4 py-3 font-semibold ${medal(f.playoff)}` : "px-4 py-3 text-muted-foreground"}>{f.playoff ?? "To be played"}</td>
+                  <td className="whitespace-nowrap px-2 py-3 first:pl-4 sm:px-4 font-semibold">Season {season}</td>
+                  <td className="num whitespace-nowrap px-2 py-3 first:pl-4 sm:px-4 text-muted-foreground">{ord(f.leaguePos)} · {f.points} pts</td>
+                  <td className={f.playoff ? `whitespace-nowrap px-2 py-3 first:pl-4 sm:px-4 font-semibold ${medal(f.playoff)}` : "whitespace-nowrap px-2 py-3 first:pl-4 sm:px-4 text-muted-foreground"}>{f.playoff ?? "To be played"}</td>
                 </tr>
               ))}
             </tbody>

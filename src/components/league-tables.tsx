@@ -38,14 +38,14 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
       </p>
     )}
     <div className="overflow-x-auto">
-      <table className={cn("w-full text-sm", compact ? "min-w-[360px]" : showNext ? "min-w-[820px]" : "min-w-[760px]")}>
+      <table className={cn("w-full text-sm", compact ? "" : showNext ? "min-w-[820px]" : "min-w-[760px]")}>
         <caption className="sr-only">League standings</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
             <th scope="col" className="px-4 py-2 font-semibold">
               Pos
             </th>
-            <th scope="col" className="px-4 py-2 font-semibold">
+            <th scope="col" className={cn("py-2 font-semibold sm:px-4", compact ? "px-1" : "px-4")}>
               Team
             </th>
             {(compact ? ["GD", "Pts"] : ["PL", "W", "D", "L", "+/-", "GD", "Pts"]).map((h) => (
@@ -66,7 +66,7 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
                 (highlight === r.team.slug ? "bg-primary/5" : "")
               }
             >
-              <td className="py-3 pl-0 pr-4">
+              <td className={cn("py-3 pl-0 sm:pr-4", compact ? "pr-2" : "pr-4")}>
                 <span className="flex items-center gap-3">
                   <span
                     aria-hidden="true"
@@ -83,7 +83,7 @@ export function StandingsTable({ highlight, compact = true }: { highlight?: stri
                   )}
                 </span>
               </td>
-              <td className="px-4 py-3">
+              <td className={cn("py-3 sm:px-4", compact ? "px-1" : "px-4")}>
                 <span className={r.playing ? "flex min-h-8.5 items-center gap-3" : "contents"}>
                 <Link
                   to="/teams/$teamSlug/table"
@@ -236,20 +236,20 @@ export function PlayerRows({
   );
   return (
     <div className="overflow-x-auto">
-      <table className={cn("w-full text-sm", showTeam ? "min-w-[520px]" : "min-w-[360px]")}>
+      <table className={cn("w-full text-sm", showTeam && "min-w-[520px]")}>
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <th scope="col" className="px-4 py-2 font-semibold">
+            <th scope="col" className="py-2 pl-4 pr-1.5 font-semibold sm:pr-4">
               Player
             </th>
             {showTeam && (
-              <th scope="col" className="px-4 py-2 font-semibold">
+              <th scope="col" className="py-2 pl-4 pr-1.5 font-semibold sm:pr-4">
                 Team
               </th>
             )}
-            {showRelease && <th scope="col" className="px-3 py-2 text-right font-semibold" title="Release clause (market value + 10%)">Release</th>}
+            {showRelease && <th scope="col" className="px-1.5 py-2 text-right last:pr-3 sm:px-3 font-semibold" title="Release clause (market value + 10%)">Release</th>}
             {["G", "A", "G/A", "POTM", ...(showRating ? ["Web rating"] : [])].map((h) => (
-              <th key={h} scope="col" className="px-3 py-2 text-right font-semibold">
+              <th key={h} scope="col" className="px-1.5 py-2 text-right last:pr-3 sm:px-3 font-semibold">
                 {h}
               </th>
             ))}
@@ -258,12 +258,12 @@ export function PlayerRows({
         <tbody>
           {sorted.map((p) => (
             <tr key={p.slug} className="border-b border-border last:border-0 hover:bg-accent active:bg-accent/70">
-              <td className="px-4 py-3">
+              <td className="py-3 pl-4 pr-1.5 sm:pr-4">
                 {onSelect ? (
                   <button
                     type="button"
                     onClick={() => onSelect(p.slug)}
-                    className="inline-flex items-center gap-2 font-semibold hover:text-primary"
+                    className="inline-flex items-center gap-1 font-semibold hover:text-primary sm:gap-2"
                     aria-label={`Open profile for ${p.name}${p.captain ? ", captain" : p.viceCaptain ? ", vice captain" : ""}`}
                   >
                     {p.name}
@@ -287,7 +287,7 @@ export function PlayerRows({
                   <Link
                     to="/players/$playerSlug"
                     params={{ playerSlug: p.slug }}
-                    className="inline-flex items-center gap-2 font-semibold hover:text-primary"
+                    className="inline-flex items-center gap-1 font-semibold hover:text-primary sm:gap-2"
                   >
                     {p.name}
                     {p.captain && (
@@ -320,12 +320,12 @@ export function PlayerRows({
                   </Link>
                 </td>
               )}
-              {showRelease && <td className="num px-3 py-3 text-right text-muted-foreground">{releaseClause(p.marketValue) ?? "—"}</td>}
-              <td className="num px-3 py-3 text-right">{p.goals}</td>
-              <td className="num px-3 py-3 text-right">{p.assists}</td>
-              <td className="num px-3 py-3 text-right font-bold">{p.goals + p.assists}</td>
-              <td className="num px-3 py-3 text-right">{p.potm}</td>
-              {showRating && <td className="num px-3 py-3 text-right font-bold">{ratingOf(p.id) ?? "—"}</td>}
+              {showRelease && <td className="num px-1.5 py-3 text-right last:pr-3 sm:px-3 text-muted-foreground">{releaseClause(p.marketValue) ?? "—"}</td>}
+              <td className="num px-1.5 py-3 text-right last:pr-3 sm:px-3">{p.goals}</td>
+              <td className="num px-1.5 py-3 text-right last:pr-3 sm:px-3">{p.assists}</td>
+              <td className="num px-1.5 py-3 text-right last:pr-3 sm:px-3 font-bold">{p.goals + p.assists}</td>
+              <td className="num px-1.5 py-3 text-right last:pr-3 sm:px-3">{p.potm}</td>
+              {showRating && <td className="num px-1.5 py-3 text-right last:pr-3 sm:px-3 font-bold">{ratingOf(p.id) ?? "—"}</td>}
             </tr>
           ))}
         </tbody>

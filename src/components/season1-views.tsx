@@ -11,7 +11,7 @@ export function Season1Table({ highlight, compact = true }: { highlight?: string
   const { matches, knockouts } = useLeague();
   return (
     <div className="overflow-x-auto">
-      <table className={compact ? "w-full min-w-[360px] text-sm" : "w-full min-w-[700px] text-sm"}>
+      <table className={compact ? "w-full text-sm" : "w-full min-w-[700px] text-sm"}>
         <caption className="sr-only">Season 1 final standings</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
