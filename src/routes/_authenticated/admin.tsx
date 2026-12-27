@@ -7,6 +7,7 @@ import { UndoBar } from "@/components/undo-bar";
 import { AdminPlayerDetails } from "@/components/admin-player-details";
 import { AdminLineupEditor } from "@/components/admin-lineup-editor";
 import { AdminLiveMatch } from "@/components/admin-live-match";
+import { PlayerOptions } from "@/components/player-options";
 import { PracticeMatch } from "@/components/practice-match";
 import { adminDb, adminHistory, useAdminHistory } from "@/lib/admin-db";
 import { supabase } from "@/integrations/supabase/client";
@@ -657,11 +658,7 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
         <Field label="Player of the match">
           <select className={inputClass} value={potm} onChange={(e) => setPotm(e.target.value)}>
             <option value="">Not awarded</option>
-            {allPlayers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
+            <PlayerOptions players={allPlayers} clubs={teams} />
           </select>
         </Field>
       </div>
@@ -695,21 +692,13 @@ function MatchEditor({ match, league, refresh }: { match: Match } & AdminProps) 
           <Field label="Scorer">
             <select className={inputClass} value={scorer} onChange={(e) => setScorer(e.target.value)}>
               <option value="">Choose player</option>
-              {allPlayers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {teamName(p.teamSlug)}
-                </option>
-              ))}
+              <PlayerOptions players={allPlayers} clubs={teams} />
             </select>
           </Field>
           <Field label="Assist (optional)">
             <select className={inputClass} value={assist} onChange={(e) => setAssist(e.target.value)}>
               <option value="">No assist</option>
-              {allPlayers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
+              <PlayerOptions players={allPlayers} clubs={teams} />
             </select>
           </Field>
           <Field label="Minute (optional)">

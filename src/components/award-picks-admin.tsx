@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Card } from "@/components/app-shell";
+import { PlayerOptions } from "@/components/player-options";
 import { adminDb } from "@/lib/admin-db";
 import { picksForSeason, useAwardPicks, type PickedAward } from "@/lib/award-picks";
+import { useClubs } from "@/lib/club-data";
 import type { Player } from "@/lib/league";
 
 const selectClass = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary";
@@ -11,7 +13,7 @@ export function AwardPicksAdmin({ season, players }: { season: number; players: 
   const { picks, refetch } = useAwardPicks();
   const current = picksForSeason(picks, season);
   const [message, setMessage] = useState<string | null>(null);
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name));
+  const { teams } = useClubs(season);
 
   async function setPick(award: PickedAward, rank: number, playerId: string) {
     setMessage(null);
@@ -35,9 +37,7 @@ export function AwardPicksAdmin({ season, players }: { season: number; players: 
                   <span className="w-6">#{rank}</span>
                   <select className={selectClass} value={value} onChange={(e) => void setPick(award, rank, e.target.value)}>
                     <option value="">Not picked</option>
-                    {sorted.map((p) => (
-                      <option key={p.id} value={p.id} disabled={p.id !== value && current[award].includes(p.id)}>{p.name}</option>
-                    ))}
+                    <PlayerOptions players={players} clubs={teams} disabled={(p) => p.id !== value && current[award].includes(p.id)} />
                   </select>
                 </label>
               );

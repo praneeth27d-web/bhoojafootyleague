@@ -3,6 +3,7 @@ import { ArrowRight, Plus, X } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
+import { PlayerOptions } from "@/components/player-options";
 import { Button } from "@/components/ui/button";
 import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
@@ -39,7 +40,7 @@ export function WhatIfTransfers({ deals, onChange }: { deals: WhatIfDeal[]; onCh
   const swapOptions = free.filter((p) => p.teamSlug === to && p.id !== playerId);
   const next: WhatIfDeal = { playerId, toSlug: to, swapPlayerId: swapOptions.some((p) => p.id === swapId) ? swapId : null };
   const ready = !!player && possibleDeal(data.players, next);
-  const option = (p: { id: string; name: string; marketValue: string | null }) => <option key={p.id} value={p.id}>{p.name}{p.marketValue ? ` · ${p.marketValue}` : ""}</option>;
+  const label = (p: { name: string; marketValue: string | null }) => `${p.name}${p.marketValue ? ` · ${p.marketValue}` : ""}`;
   // A real transfer recorded while the page is open can make a pretend one impossible; it then stops counting and disappears.
   const shown = deals.filter((d) => possibleDeal(data.players, d));
 
@@ -60,7 +61,7 @@ export function WhatIfTransfers({ deals, onChange }: { deals: WhatIfDeal[]; onCh
             if (chosen?.teamSlug === to) { setTo(""); setSwapId(""); }
           }}>
             <option value="">Choose player</option>
-            {teams.map((t) => <optgroup key={t.slug} label={t.name}>{free.filter((p) => p.teamSlug === t.slug).map(option)}</optgroup>)}
+            <PlayerOptions players={free} clubs={teams} label={label} />
           </select>
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -73,7 +74,7 @@ export function WhatIfTransfers({ deals, onChange }: { deals: WhatIfDeal[]; onCh
           <label className={labelClass}>In exchange (optional)
             <select className={inputClass} disabled={!player || !to} value={next.swapPlayerId ?? ""} onChange={(e) => setSwapId(e.target.value)}>
               <option value="">Nobody</option>
-              {swapOptions.map(option)}
+              {swapOptions.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}
             </select>
           </label>
         </div>

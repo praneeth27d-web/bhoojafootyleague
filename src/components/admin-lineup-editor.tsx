@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { PlayerOptions } from "@/components/player-options";
 import { Button } from "@/components/ui/button";
 import { adminDb } from "@/lib/admin-db";
+import { useClubs } from "@/lib/club-data";
 import { PENALTY_EVENT_LABELS, teamName, type Match, type MatchLineup, type MatchPenaltyEvent, type Player } from "@/lib/league";
 import { FORMATIONS, placeStarters, planSlotChange, positionNames, type LineupWrite } from "@/lib/lineup-slots";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
@@ -11,6 +13,7 @@ type Side = "home" | "away";
 
 /** One team's formation, five positions and substitutes. Every choice is saved straight away. */
 function TeamLineup({ match, side, players, refresh }: { match: Match; side: Side; players: Player[]; refresh: () => Promise<void> }) {
+  const { teams } = useClubs(match.season);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const slug = side === "home" ? match.homeSlug : match.awaySlug;
@@ -60,7 +63,7 @@ function TeamLineup({ match, side, players, refresh }: { match: Match; side: Sid
 
   const playerOptions = (skip: Set<string>) => <>
     <optgroup label={teamName(slug)}>{own.filter((p) => !skip.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}{p.position ? ` · ${p.position}` : ""}</option>)}</optgroup>
-    <optgroup label="Replacements from other clubs">{others.filter((p) => !skip.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.inSquad ? teamName(p.teamSlug) : "No club"}</option>)}</optgroup>
+    <PlayerOptions players={others.filter((p) => !skip.has(p.id))} clubs={teams} groupLabel={(name) => `Replacements · ${name}`} />
   </>;
   const flags = (entry: MatchLineup) => <span className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
     <label className="flex items-center gap-1.5"><input type="checkbox" checked={entry.played} disabled={saving} onChange={(e) => void flag(entry, { played: e.target.checked })} />Played</label>
@@ -105,6 +108,7 @@ function TeamLineup({ match, side, players, refresh }: { match: Match; side: Sid
 }
 
 export function AdminLineupEditor({ match, players, refresh }: { match: Match; players: Player[]; refresh: () => Promise<void> }) {
+  const { teams } = useClubs(match.season);
   const [eventPlayer, setEventPlayer] = useState("");
   const [eventKind, setEventKind] = useState<"yellow" | "red" | "second_yellow_red" | MatchPenaltyEvent["eventType"]>("yellow");
   const [minute, setMinute] = useState("");
@@ -138,7 +142,7 @@ export function AdminLineupEditor({ match, players, refresh }: { match: Match; p
     <div>
       <h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Cards & penalties</h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <select className={inputClass} value={eventPlayer} onChange={(e) => setEventPlayer(e.target.value)}><option value="">Player from any club</option>{players.map((p) => <option key={p.id} value={p.id}>{p.name} · {teamName(p.teamSlug)}</option>)}</select>
+        <select className={inputClass} value={eventPlayer} onChange={(e) => setEventPlayer(e.target.value)}><option value="">Player from any club</option><PlayerOptions players={players} clubs={teams} /></select>
         <select className={inputClass} value={eventKind} onChange={(e) => setEventKind(e.target.value as typeof eventKind)}><option value="yellow">Yellow card</option><option value="red">Straight red</option><option value="second_yellow_red">Second-yellow red</option><option value="earned">Penalty earned</option><option value="missed">Penalty missed</option><option value="saved">Penalty saved</option><option value="conceded">Penalty given away</option></select>
         <input className={inputClass} type="number" min={1} placeholder="Minute (optional)" value={minute} onChange={(e) => setMinute(e.target.value)} />
         <Button type="button" onClick={addEvent} disabled={!eventPlayer || saving}>Add event</Button>

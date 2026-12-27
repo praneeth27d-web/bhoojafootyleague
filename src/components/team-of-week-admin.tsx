@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { Card } from "@/components/app-shell";
+import { PlayerOptions } from "@/components/player-options";
 import { Button } from "@/components/ui/button";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminDb } from "@/lib/admin-db";
+import { useClubs } from "@/lib/club-data";
 import { FORMATIONS, positionNames } from "@/lib/lineup-slots";
-import { teamName, type Player } from "@/lib/league";
+import type { Player } from "@/lib/league";
 import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { SEASON_TEAM, teamPicks, totwLabel, totwStats, totwWindows } from "@/lib/team-of-week";
@@ -19,6 +21,7 @@ const NOBODY = ["", "", "", "", ""];
 export function TeamOfWeekAdmin({ season, players }: { season: number; players: Player[] }) {
   const { allMatches } = useLeague("all");
   const raw = useLeagueRaw();
+  const { teams } = useClubs(season);
   const { picks, available, loading, refetch } = useTeamOfWeek();
   const windows = totwWindows(allMatches, season);
   const [day, setDay] = useState(windows[0] ?? SEASON_TEAM);
@@ -40,8 +43,8 @@ export function TeamOfWeekAdmin({ season, players }: { season: number; players: 
 
   const options = players
     .filter((p) => p.inSquad || five.includes(p.id))
-    .map((player) => ({ player, stats: totwStats(player.id, raw, season, day) }))
-    .sort((a, b) => b.stats.goals + b.stats.assists - (a.stats.goals + a.stats.assists) || a.player.name.localeCompare(b.player.name));
+    .map((player) => ({ ...player, stats: totwStats(player.id, raw, season, day) }))
+    .sort((a, b) => b.stats.goals + b.stats.assists - (a.stats.goals + a.stats.assists) || a.name.localeCompare(b.name));
   const complete = five.every(Boolean);
 
   async function run(action: () => Promise<string>) {
@@ -88,11 +91,13 @@ export function TeamOfWeekAdmin({ season, players }: { season: number; players: 
             <label key={slot} className={labelClass}>{position}
               <select className={selectClass} value={five[slot] ?? ""} onChange={(e) => setFive(five.map((id, i) => (i === slot ? e.target.value : id)))}>
                 <option value="">Choose player</option>
-                {options.map(({ player, stats }) => (
-                  <option key={player.id} value={player.id} disabled={five.includes(player.id) && five[slot] !== player.id}>
-                    {player.name} · {teamName(player.teamSlug)} · {stats.goals} G, {stats.assists} A
-                  </option>
-                ))}
+                <PlayerOptions
+                  players={options}
+                  clubs={teams}
+                  keepOrder
+                  label={(p) => `${p.name} · ${p.stats.goals} G, ${p.stats.assists} A`}
+                  disabled={(p) => five.includes(p.id) && five[slot] !== p.id}
+                />
               </select>
             </label>
           ))}

@@ -1,8 +1,10 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
+import { PlayerOptions } from "@/components/player-options";
 import { WebComparison } from "@/components/web-comparison";
 import { TeamCrest } from "@/components/team-badge";
+import { useClubs } from "@/lib/club-data";
 import { teamName, type Player } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import { marketValueAmount } from "@/lib/market-value";
@@ -107,6 +109,7 @@ const baseGroups: { title: string; info?: { label: string; render: (p: Player) =
 
 function ComparePage() {
   const { players, season } = useLeague();
+  const { teams } = useClubs();
   const ratingOf = usePlayerRatings();
   const { picks: totwPicks } = useTeamOfWeek();
   const extra: StatDef[] = [
@@ -115,7 +118,6 @@ function ComparePage() {
     ...(season >= SQUAD_RULES_FROM_SEASON ? [{ label: "Team of the Week", value: (p: Player) => totwAppearances(totwPicks, p.id, season), better: "higher" as const }] : []),
   ];
   const statGroups = baseGroups.map((group) => (group.title === "Performance" ? { ...group, stats: [...(group.stats ?? []), ...extra] } : group));
-  const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name));
   const [count, setCount] = useState(2);
   const [picked, setPicked] = useState<(Player | null)[]>([null, null]);
 
@@ -129,7 +131,7 @@ function ComparePage() {
   }
 
   function pick(index: number, slug: string) {
-    setPicked((prev) => prev.map((p, i) => (i === index ? sorted.find((player) => player.slug === slug) ?? null : p)));
+    setPicked((prev) => prev.map((p, i) => (i === index ? players.find((player) => player.slug === slug) ?? null : p)));
   }
 
   const chosen = picked.filter((p): p is Player => p !== null);
@@ -181,13 +183,7 @@ function ComparePage() {
                 aria-label={`Player ${index + 1}`}
               >
                 <option value="">Player {index + 1}</option>
-                {sorted
-                  .filter((player) => player.id === p?.id || !taken.has(player.id))
-                  .map((player) => (
-                    <option key={player.id} value={player.slug}>
-                      {player.name} · {teamName(player.teamSlug)}
-                    </option>
-                  ))}
+                <PlayerOptions players={players.filter((player) => player.id === p?.id || !taken.has(player.id))} clubs={teams} optionValue={(player) => player.slug} />
               </select>
             ))}
           </div>

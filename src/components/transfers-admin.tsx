@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowLeftRight, Banknote, CalendarClock, Pencil, Undo2, Save, Trash2 } from "lucide-react";
 import { Card } from "@/components/app-shell";
+import { PlayerOptions } from "@/components/player-options";
 import { Button } from "@/components/ui/button";
 import { TransferFeeEditor } from "@/components/transfer-fee-editor";
 import { TransferRows } from "@/components/transfer-rows";
@@ -95,7 +96,7 @@ export function TransfersAdmin({ league, refresh, activeSeason }: { league: Retu
           <Button type="button" variant={dealType === "loan" ? "default" : "outline"} aria-pressed={dealType === "loan"} onClick={() => { setDealType("loan"); setSwapPlayerId(""); setFee(""); }}><CalendarClock />Loan deal</Button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className={labelClass}>Player<select required className={inputClass} value={playerId} onChange={(e) => { setPlayerId(e.target.value); setSwapPlayerId(""); const selected = league.getPlayerById(e.target.value); if (selected?.teamSlug === to) setTo(teams.find((t) => t.slug !== selected.teamSlug)?.slug ?? ""); }}><option value="">Choose player</option>{squadPlayers.map((p) => <option key={p.id} value={p.id}>{p.name} · {teamName(p.teamSlug)}</option>)}</select></label>
+          <label className={labelClass}>Player<select required className={inputClass} value={playerId} onChange={(e) => { setPlayerId(e.target.value); setSwapPlayerId(""); const selected = league.getPlayerById(e.target.value); if (selected?.teamSlug === to) setTo(teams.find((t) => t.slug !== selected.teamSlug)?.slug ?? ""); }}><option value="">Choose player</option><PlayerOptions players={squadPlayers} clubs={teams} /></select></label>
           <label className={labelClass}>Joining club<select className={inputClass} value={to} onChange={(e) => { setTo(e.target.value); setSwapPlayerId(""); }}>{teams.filter((t) => t.slug !== player?.teamSlug).map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}</select></label>
           {dealType === "swap" && <label className={labelClass}>Player exchanged<select required className={inputClass} value={swapPlayerId} onChange={(e) => setSwapPlayerId(e.target.value)}><option value="">Choose swap player</option>{squadPlayers.filter((p) => p.teamSlug === to && p.id !== playerId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
           <label className={labelClass}>{dealType === "cash" ? "Transfer fee (₹cr)" : dealType === "loan" ? "Loan fee (₹cr, optional)" : "Additional fee (₹cr, optional)"}<input type="number" required={dealType === "cash"} min={dealType === "cash" ? "0.01" : "0"} step="0.01" className={inputClass} value={fee} onChange={(e) => setFee(e.target.value)} placeholder={dealType !== "cash" ? "0" : "Enter fee"} /></label>
