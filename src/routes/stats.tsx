@@ -84,7 +84,10 @@ const selectClass =
 const percent = (value: number | null) => (value === null ? "—" : `${Number(value.toFixed(1))}%`);
 
 function StatsPage() {
-  const { metric, club: clubParam, scope } = Route.useSearch();
+  const { metric, club: clubParam, scope: chosenScope } = Route.useSearch();
+  // Awards are counted over every season, so they always show all seasons. Leaving them brings back the visitor's choice.
+  const isAward = awardMetrics.has(metric);
+  const scope = isAward ? "all" : chosenScope;
   const navigate = useNavigate({ from: Route.fullPath });
   // "season" is the season chosen in the menu, with its own squads and market values. "all" adds up every season
   // except Season 1, whose stats are incomplete, and shows today's market values.
@@ -104,7 +107,6 @@ function StatsPage() {
   const totwCount = (p: Player) => totwAppearances(totwPicks, p.id, scope === "all" ? "all" : season);
   const ratingOf = usePlayerRatings();
   const rating = (p: Player) => ratingOf(p.id, scope === "all" ? "all" : season);
-  const isAward = awardMetrics.has(metric);
   const awardCount = (p: Player) => {
     const c = counts.get(p.id);
     return c ? c[metric === "awards" ? "total" : (metric as keyof typeof c)] : 0;
@@ -136,6 +138,7 @@ function StatsPage() {
             size="sm"
             variant={scope === option ? "default" : "outline"}
             aria-pressed={scope === option}
+            disabled={isAward && option === "season"}
             onClick={() => navigate({ to: ".", search: (prev) => ({ ...prev, scope: option }), replace: true })}
           >
             {option === "all" ? "All seasons" : `Season ${season}`}
@@ -258,7 +261,7 @@ function StatsPage() {
         {metric === "rating" && <WebRatingGuide />}
         {(isAward || scope === "all") && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            {isAward ? "Awards count every finished season from Season 2 onward, whichever button is selected." : "All seasons starts from Season 2, because Season 1's stats are incomplete."}
+            {isAward ? "Awards always count every finished season from Season 2 onward." : "All seasons starts from Season 2, because Season 1's stats are incomplete."}
           </p>
         )}
       </Card>

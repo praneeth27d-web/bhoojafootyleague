@@ -20,7 +20,7 @@ export function RatingChange({ places }: { places: number }) {
   );
 }
 
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
 /** What a score stands for: the real value in crores where there is one, and the club's place in that part. */
 function meaning(club: ClubRating, factor: Factor): string {

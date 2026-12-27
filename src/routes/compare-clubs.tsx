@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppShell, Card } from "@/components/app-shell";
 import { betterSide, CompareRow } from "@/components/compare-row";
+import { ordinal, RatingChange } from "@/components/club-rating";
 import { HeadToHead } from "@/components/head-to-head";
 import { TableForm } from "@/components/table-form";
 import { ClubLink } from "@/components/profile-links";
@@ -14,8 +15,10 @@ import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { formatCr, marketValueAmount, squadValueStats } from "@/lib/market-value";
 import { clubPreview, playersToWatch, previewMatches, recentStats } from "@/lib/match-preview";
 import { calculatePlayerStatistics } from "@/lib/player-statistics";
+import { FACTOR_LABELS, FACTORS, powerRankings, type Factor } from "@/lib/power-rankings";
 import { useAwardHistory } from "@/lib/use-award-history";
 import { usePlayerRatings } from "@/lib/use-player-ratings";
+import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
 
 /** Clubs and players stay in the address, so a comparison can be shared. */
@@ -31,9 +34,9 @@ export const Route = createFileRoute("/compare-clubs")({
   head: () => ({
     meta: [
       { title: "Compare Clubs — Bhooja Football League" },
-      { name: "description", content: "Compare two BFL clubs: market values, form, trophies, key players and past meetings." },
+      { name: "description", content: "Compare two BFL clubs: power rankings, market values, form, trophies, key players and past meetings." },
       { property: "og:title", content: "BFL Club Comparison" },
-      { property: "og:description", content: "Market values, form, trophies and key players, side by side." },
+      { property: "og:description", content: "Power rankings, market values, form, trophies and key players, side by side." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -53,6 +56,8 @@ function CompareClubs() {
   const { teams, allClubs, teamName } = useClubs();
   const { wins } = useAwardHistory();
   const ratingOf = usePlayerRatings();
+  const rankingData = useRankingData();
+  const rankings = useMemo(() => (season < 2 ? [] : powerRankings(rankingData).clubs), [rankingData, season]);
 
   const a = teams.find((t) => t.slug === search.a)?.slug ?? teams.find((t) => t.slug !== search.b)?.slug ?? "";
   const b = teams.find((t) => t.slug === search.b && t.slug !== a)?.slug ?? teams.find((t) => t.slug !== a)?.slug ?? "";
@@ -101,6 +106,14 @@ function CompareClubs() {
       home={<>{x.length}{x.length > 0 && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">{seasonsText(x)}</span>}</>}
       away={<>{y.length > 0 && <span className="mr-1.5 text-xs font-semibold text-muted-foreground">{seasonsText(y)}</span>}{y.length}</>} />
   );
+  const [homeRank, awayRank] = [rankings.find((c) => c.slug === a), rankings.find((c) => c.slug === b)];
+  /** A part's score with the club's league place beside it, so a score is never mistaken for the real value. */
+  const partCell = (club: typeof homeRank, factor: Factor, side: "home" | "away") => {
+    const [score, place] = [club?.scores[factor] ?? null, club?.places[factor] ?? null];
+    if (score === null || place === null) return "–";
+    const small = <span className={cn("text-xs font-semibold text-muted-foreground", side === "home" ? "ml-1.5" : "mr-1.5")}>{ordinal(place)}</span>;
+    return side === "home" ? <>{score}{small}</> : <>{small}{score}</>;
+  };
   const longest = Math.max(home.players.length, away.players.length);
   const oneDecimal = (n: number) => n.toFixed(1);
 
@@ -123,6 +136,22 @@ function CompareClubs() {
             <span aria-hidden="true" className="col-start-2 row-start-1 text-sm font-bold text-muted-foreground">vs</span>
           </div>
         </Card>
+
+        {homeRank && awayRank && (
+          <Card title="Power rankings" action={<Link to="/power-rankings" className="text-xs font-semibold text-primary hover:underline">View all</Link>}>
+            <div role="table" aria-label="Power rankings" className="divide-y divide-border">
+              <CompareRow label="Rank" better={betterSide(homeRank.rank, awayRank.rank, true)}
+                home={<span className="inline-flex items-center">#{homeRank.rank}<RatingChange places={homeRank.change} /></span>}
+                away={<span className="inline-flex items-center"><RatingChange places={awayRank.change} />#{awayRank.rank}</span>} />
+              {row("Rating", homeRank.rating, awayRank.rating, oneDecimal)}
+              {FACTORS.map((factor) => (
+                <CompareRow key={factor} label={FACTOR_LABELS[factor]} better={betterSide(homeRank.scores[factor], awayRank.scores[factor])}
+                  home={partCell(homeRank, factor, "home")} away={partCell(awayRank, factor, "away")} />
+              ))}
+            </div>
+            <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Scores are out of 99, where 60 is the league average, with each club's league place beside them. Arrows show places gained or lost in the latest update.</p>
+          </Card>
+        )}
 
         <Card title="Market values">
           <div role="table" aria-label="Market values" className="divide-y divide-border">
