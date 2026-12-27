@@ -106,3 +106,11 @@ test("a small win after a big one doesn't lower the winner's form", () => {
   assert.ok(form([big]).rating > form([]).rating);
   assert.ok(form([big, match("a", "c", 2, 1, "2027-01-03")]).rating >= form([big]).rating);
 });
+
+test("each part shows its real value and place, and clubs level on it share a place", () => {
+  const clubs = rateClubs(data({ players: [...squad("a", 45), ...squad("b", 40), ...squad("c", 40)] }), "");
+  const of = (slug: string) => clubs.find((c) => c.slug === slug)!;
+  assert.deepEqual(["a", "b", "c"].map((s) => of(s).places.superValue), [1, 2, 2]);
+  assert.equal(Math.round(of("a").crores.superValue), 45);
+  assert.equal(of("a").places.form, null);
+});

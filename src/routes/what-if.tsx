@@ -8,23 +8,24 @@ import { ClubLink } from "@/components/profile-links";
 import { QualificationLegend } from "@/components/qualification-legend";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
+import { WhatIfTransfers } from "@/components/what-if-transfers";
 import { useClubs } from "@/lib/club-data";
 import { qualification } from "@/lib/clubs";
 import { liveScore } from "@/lib/live-match";
 import type { Match } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
-import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
+import { NEW_PAGES_FROM_SEASON, SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
-import { countedGuesses, openMatches, readGoals, whatIfRankings, whatIfTable, type Guess, type Guesses } from "@/lib/what-if";
+import { countedGuesses, openMatches, readGoals, whatIfRankings, whatIfTable, type Guess, type Guesses, type WhatIfDeal } from "@/lib/what-if";
 
 export const Route = createFileRoute("/what-if")({
   head: () => ({
     meta: [
       { title: "What If? — Bhooja Football League" },
-      { name: "description", content: "Type in scores for upcoming BFL matches and watch the league table and Power Rankings change." },
+      { name: "description", content: "Try out scores and transfers and watch the BFL league table and Power Rankings change." },
       { property: "og:title", content: "BFL What If?" },
-      { property: "og:description", content: "Type in scores for upcoming matches and watch the league table and Power Rankings change." },
+      { property: "og:description", content: "Try out scores and transfers and watch the league table and Power Rankings change." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -67,13 +68,13 @@ function ScoreRow({ match, guess, onChange }: { match: Match; guess: Guess; onCh
   );
 }
 
-/** The Power Rankings with the typed scores added. */
-function WhatIfRankings({ guesses, counted }: { guesses: Guesses; counted: number }) {
+/** The Power Rankings with the typed scores and pretend transfers added. */
+function WhatIfRankings({ guesses, deals, changed }: { guesses: Guesses; deals: WhatIfDeal[]; changed: boolean }) {
   const data = useRankingData();
   const { teamName } = useClubs();
-  const clubs = useMemo(() => whatIfRankings(data, guesses), [data, guesses]);
+  const clubs = useMemo(() => whatIfRankings(data, guesses, deals), [data, guesses, deals]);
   return (
-    <Card title={counted ? "Your Power Rankings" : "Power Rankings"} action={<Link to="/power-rankings" className="text-xs font-semibold text-primary hover:underline">How it works</Link>}>
+    <Card title={changed ? "Your Power Rankings" : "Power Rankings"} action={<Link to="/power-rankings" className="text-xs font-semibold text-primary hover:underline">How it works</Link>}>
       <ol className="divide-y divide-border">
         {clubs.map((club) => (
           <li key={club.slug} className="flex items-center gap-2 px-4 py-2.5 text-sm">
@@ -85,7 +86,7 @@ function WhatIfRankings({ guesses, counted }: { guesses: Guesses; counted: numbe
           </li>
         ))}
       </ol>
-      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Your scores change each club's form. Goalscorers aren't typed here, so nobody's goals or assists are added.</p>
+      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Your scores change each club's form, and your transfers change squad values and player form. Goalscorers aren't typed here, so nobody's goals or assists are added.</p>
     </Card>
   );
 }
@@ -100,6 +101,7 @@ function WhatIf() {
   const { matches, season } = useLeague();
   const { teams, teamName } = useClubs();
   const [guesses, setGuesses] = useState<Guesses>({});
+  const [deals, setDeals] = useState<WhatIfDeal[]>([]);
   const [chosen, setChosen] = useState<number | null>(null);
   const open = useMemo(() => openMatches(matches), [matches]);
   const rows = useMemo(() => whatIfTable(matches, teams, guesses), [matches, teams, guesses]);
@@ -107,7 +109,12 @@ function WhatIf() {
   const day = chosen !== null && days.includes(chosen) ? chosen : days[0];
   const counted = countedGuesses(matches, guesses);
 
-  if (open.length === 0) return <Card><p className="px-4 py-10 text-center text-sm text-muted-foreground">{matches.length ? `Every Season ${season} league match has been played.` : "Add scores here once the season's fixtures are up."}</p></Card>;
+  const canTransfer = Number(season) >= SQUAD_RULES_FROM_SEASON;
+  const noScores = <Card><p className="px-4 py-10 text-center text-sm text-muted-foreground">{matches.length ? `Every Season ${season} league match has been played.` : "Add scores here once the season's fixtures are up."}</p></Card>;
+  const transfers = canTransfer && <WhatIfTransfers deals={deals} onChange={setDeals} />;
+  const rankings = Number(season) >= NEW_PAGES_FROM_SEASON && <WhatIfRankings guesses={guesses} deals={deals} changed={counted > 0 || deals.length > 0} />;
+
+  if (open.length === 0) return canTransfer ? <div className="grid gap-5 lg:grid-cols-2 lg:items-start">{transfers}{rankings}{noScores}</div> : noScores;
 
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
@@ -150,7 +157,7 @@ function WhatIf() {
         </Card>
         <QualificationLegend />
       </div>
-      <Card title="Your scores" className="lg:row-span-2">
+      <Card title="Your scores" className={canTransfer ? "lg:row-span-3" : "lg:row-span-2"}>
         <div role="group" aria-label="Choose a matchday" className="flex flex-wrap gap-2 border-b border-border px-4 py-3">
           {days.map((d) => <Button key={d} type="button" size="sm" variant={d === day ? "default" : "outline"} aria-pressed={d === day} aria-label={`Matchday ${d}`} onClick={() => setChosen(d)}>MD{d}</Button>)}
         </div>
@@ -164,7 +171,8 @@ function WhatIf() {
         </ul>
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">Only you can see these scores. They clear when you leave the page.</p>
       </Card>
-      {Number(season) >= NEW_PAGES_FROM_SEASON && <WhatIfRankings guesses={guesses} counted={counted} />}
+      {transfers}
+      {rankings}
     </div>
   );
 }

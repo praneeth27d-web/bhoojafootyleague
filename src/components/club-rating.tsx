@@ -4,7 +4,8 @@ import { ArrowDown, ArrowUp, Minus } from "lucide-react";
 import { Card } from "@/components/app-shell";
 import { RatingGraphBody } from "@/components/rating-graph";
 import { useClubs } from "@/lib/club-data";
-import { FACTOR_LABELS, FACTORS, powerRankings, type ClubRating } from "@/lib/power-rankings";
+import { formatCr } from "@/lib/market-value";
+import { FACTOR_LABELS, FACTORS, powerRankings, type ClubRating, type Factor } from "@/lib/power-rankings";
 import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
 
@@ -19,13 +20,21 @@ export function RatingChange({ places }: { places: number }) {
   );
 }
 
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+
+/** What a score stands for: the real value in crores where there is one, and the club's place in that part. */
+function meaning(club: ClubRating, factor: Factor): string {
+  const place = `${ordinal(club.places[factor]!)} in the league`;
+  return factor === "value" || factor === "superValue" ? `${formatCr(club.crores[factor] * 10_000_000)} · ${place}` : place;
+}
+
 /** The parts that make up a club's rating. */
 export function RatingParts({ club }: { club: ClubRating }) {
   return (
     <dl className="space-y-3">
       {FACTORS.filter((f) => club.scores[f] !== null).map((factor) => (
-        <div key={factor} className="grid grid-cols-[9rem_minmax(0,1fr)_1.75rem] items-center gap-3 text-xs">
-          <dt className="text-muted-foreground">{FACTOR_LABELS[factor]}</dt>
+        <div key={factor} className="grid grid-cols-[10rem_minmax(0,1fr)_1.75rem] items-center gap-3 text-xs">
+          <dt className="text-muted-foreground"><span className="block font-semibold text-foreground">{FACTOR_LABELS[factor]}</span><span className="num block">{meaning(club, factor)}</span></dt>
           <dd aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${club.scores[factor]}%` }} /></dd>
           <dd className="num text-right font-bold">{club.scores[factor]}</dd>
         </div>

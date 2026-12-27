@@ -37,6 +37,10 @@ export type ClubRating = {
   rating: number;
   /** Each part on the same scale. Null when there is nothing to judge yet; the rating then counts that part as average. */
   scores: Record<Factor, number | null>;
+  /** The club's place among all clubs in each part; clubs level on the figure share a place. Null like the score. */
+  places: Record<Factor, number | null>;
+  /** The real figures behind the two value parts, in crores. */
+  crores: { value: number; superValue: number };
   squad: RankedPlayer[];
 };
 export type PowerRankings = { clubs: (ClubRating & { change: number })[]; latest: string | null };
@@ -160,12 +164,14 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
   const rated = raw.map((club) => {
     let total = 0;
     const scores = {} as Record<Factor, number | null>;
+    const places = {} as Record<Factor, number | null>;
     for (const factor of FACTORS) {
       const spreads = scaled.get(factor)!(club.factors[factor]);
       scores[factor] = club.judged[factor] ? Math.round(show(spreads)) : null;
+      places[factor] = club.judged[factor] ? 1 + raw.filter((c) => c.judged[factor] && c.factors[factor] - club.factors[factor] > 1e-9).length : null;
       total += (WEIGHTS[factor] / 100) * spreads;
     }
-    return { slug: club.slug, strength: total, scores, squad: club.squad };
+    return { slug: club.slug, strength: total, scores, places, crores: { value: club.factors.value, superValue: club.factors.superValue }, squad: club.squad };
   });
   return rated
     .sort((a, b) => b.strength - a.strength || a.slug.localeCompare(b.slug))
