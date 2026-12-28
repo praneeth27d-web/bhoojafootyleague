@@ -1,9 +1,9 @@
-import realMadrid from "@/assets/real-madrid.png.asset.json";
-import acMilan from "@/assets/ac-milan-crest.png";
-import bayern from "@/assets/bayern.png";
-import psg from "@/assets/psg.png";
-import manUnited from "@/assets/manchester-united.png";
-import manCity from "@/assets/man-city.png.asset.json";
+import realMadrid from "@/assets/real-madrid-crest.webp";
+import acMilan from "@/assets/ac-milan-crest.webp";
+import bayern from "@/assets/bayern-crest.webp";
+import psg from "@/assets/psg-crest.webp";
+import manUnited from "@/assets/manchester-united-crest.webp";
+import manCity from "@/assets/manchester-city-crest.webp";
 import { useBadgeTap, useProfileTap } from "@/components/profile-links";
 import { useSeason } from "@/components/season-context";
 import { season1Name } from "@/lib/season1";
@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 // Clubs keep the slug they started with when they are renamed, so old matches and links still work. Careful: "ac-milan" is
 // Manchester City, and AC Milan is "juventus".
 const crests: Record<string, string> = {
-  "ac-milan": manCity.url,
-  "real-madrid": realMadrid.url,
+  "ac-milan": manCity,
+  "real-madrid": realMadrid,
   juventus: acMilan,
   chelsea: bayern,
   arsenal: psg,
@@ -22,7 +22,7 @@ const crests: Record<string, string> = {
 };
 
 const season1Crests: Record<string, string> = {
-  "ac-milan": manCity.url,
+  "ac-milan": manCity,
 };
 
 /** Team name for the currently selected season (Season 1 rebrands apply). */
