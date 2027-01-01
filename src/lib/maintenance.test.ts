@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isPreviewHost, REOPENS_AT, staysOpen, timeLeft } from "./maintenance";
+import { isClosed, isPreviewHost, REOPENS_AT, staysOpen, timeLeft } from "./maintenance";
 
 describe("maintenance page", () => {
   it("reopens at noon in India on 1 January 2027", () => {
@@ -11,6 +11,9 @@ describe("maintenance page", () => {
     assert.deepEqual(timeLeft(REOPENS_AT - 90_061_000), { days: 1, hours: 1, minutes: 1, seconds: 1 });
     assert.equal(timeLeft(REOPENS_AT), null);
     assert.equal(timeLeft(REOPENS_AT + 5000), null);
+  });
+  it("opens by itself at noon and not a second before", () => {
+    assert.deepEqual([REOPENS_AT - 1000, REOPENS_AT - 1, REOPENS_AT, REOPENS_AT + 86_400_000].map(isClosed), [true, true, false, false]);
   });
   it("keeps only the admin pages open", () => {
     assert.deepEqual(["/admin", "/auth", "/reset-password", "/", "/table", "/teams/chelsea/squad", "/administrator"].map(staysOpen), [true, true, true, false, false, false, false]);

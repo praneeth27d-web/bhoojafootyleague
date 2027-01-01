@@ -1,8 +1,11 @@
-/** Turn this off and publish to reopen the website. */
+/** The website reopens by itself at REOPENS_AT. Turning this off and publishing opens it sooner. */
 export const MAINTENANCE_ON = true;
 
 /** 1 January 2027, 12:00 PM India time. */
 export const REOPENS_AT = Date.parse("2027-01-01T12:00:00+05:30");
+
+/** Whether visitors see the countdown page at this moment. */
+export const isClosed = (now: number) => MAINTENANCE_ON && now < REOPENS_AT;
 
 /** Pages the league admins still need while the website is closed. */
 const ALWAYS_OPEN = ["/admin", "/auth", "/reset-password"];
