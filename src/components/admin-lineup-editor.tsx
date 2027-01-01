@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AdminSaves } from "@/components/admin-saves";
 import { PlayerOptions } from "@/components/player-options";
 import { Button } from "@/components/ui/button";
 import { adminDb } from "@/lib/admin-db";
@@ -150,5 +151,6 @@ export function AdminLineupEditor({ match, players, refresh }: { match: Match; p
       <ul className="mt-3 divide-y divide-border">{match.cards.map((event) => <li key={event.id} className="flex justify-between py-2 text-sm"><span>{event.playerName} · {event.cardType.replaceAll("_", " ")}</span><Button size="sm" variant="outline" onClick={() => removeEvent("match_cards", event.id)}>Remove</Button></li>)}{match.penaltyEvents.map((event) => <li key={event.id} className="flex justify-between py-2 text-sm"><span>{event.playerName} · {PENALTY_EVENT_LABELS[event.eventType].toLowerCase()}</span><Button size="sm" variant="outline" onClick={() => removeEvent("match_penalty_events", event.id)}>Remove</Button></li>)}</ul>
     </div>
     {message && <p className="text-sm font-semibold text-primary">{message}</p>}
+    {match.status !== "live" && <AdminSaves match={match} refresh={refresh} />}
   </div>;
 }

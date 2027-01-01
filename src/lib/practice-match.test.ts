@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { liveScore, liveSeconds } from "./live-match";
 import { matchTimeline } from "./match-timeline";
 import { matchResult } from "./match-result";
-import { addPracticeCard, addPracticeGoal, createPracticeMatch, patchPractice, removePractice, skipMinutes } from "./practice-match";
+import { addPracticeCard, addPracticeGoal, addPracticeSave, removePracticeSave, createPracticeMatch, patchPractice, removePractice, skipMinutes } from "./practice-match";
 import { tieState } from "./season-outcomes";
 
 const player = (id: string) => ({ id, slug: id, name: id.toUpperCase(), jerseyNumber: 1, marketValue: "₹10cr", captain: false, viceCaptain: false }) as never;
@@ -40,4 +40,23 @@ test("a practice Final can go to extra time, a league match can't", () => {
   const level = { home: 2, away: 2 };
   assert.equal(tieState(setUp("final"), level, []).level, true);
   assert.equal(tieState(setUp("league"), level, []).level, false);
+});
+
+test("saves keep the recorded minute, update the lineup count and can be removed", () => {
+  let m = addPracticeSave(setUp(), { player_id: "j1", minute: 7 }, "s1", at(420));
+  m = addPracticeSave(m, { player_id: "j1", minute: null }, "s2", at(480));
+  assert.equal(m.lineups.find((l) => l.playerId === "j1")?.saves, 2);
+  assert.deepEqual(matchTimeline(m).filter((e) => e.kind === "save").map((e) => e.minute), [7, null]);
+  m = removePracticeSave(m, "s1");
+  assert.equal(m.lineups.find((l) => l.playerId === "j1")?.saves, 1);
+  assert.equal(m.saveEvents?.length, 1);
+  m = removePracticeSave(m, "s2");
+  assert.equal(m.lineups.find((l) => l.playerId === "j1")?.saves, 0);
+});
+
+test("saves do not change earlier seasons or accept players outside the lineup", () => {
+  const old = { ...setUp(), season: 2 };
+  assert.equal(addPracticeSave(old, { player_id: "j1", minute: 2 }, "s", at(120)), old);
+  const m = setUp();
+  assert.equal(addPracticeSave(m, { player_id: "absent", minute: 2 }, "s", at(120)), m);
 });

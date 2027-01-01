@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AdminSaves } from "@/components/admin-saves";
 import { Button } from "@/components/ui/button";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { PENALTY_EVENT_LABELS, teamName, type Match } from "@/lib/league";
@@ -217,6 +218,9 @@ export function AdminLiveMatch({ match, refresh, store = databaseStore(match.id)
               <Button type="button" onClick={recordGoal} disabled={!scorer || saving}>Record goal</Button>
               <Button type="button" variant="outline" onClick={undoLastGoal} disabled={saving || match.goals.length === 0}>Undo last goal</Button>
             </div>
+          )}
+          {running && lineup.length > 0 && (
+            <AdminSaves match={match} refresh={refresh} store={store} live />
           )}
           {running && lineup.length > 0 && (
             <div className="space-y-2 border-t border-border pt-3">

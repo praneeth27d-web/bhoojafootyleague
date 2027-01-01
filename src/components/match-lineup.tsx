@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState } from "react";
+import { SaveIcon } from "@/components/save-icon";
 import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import { Link } from "@tanstack/react-router";
@@ -113,6 +114,7 @@ function Marker({ entry, match, view }: { entry: MatchLineup; match: Match; view
       {replacement && <span className="mt-1 rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-destructive" title="Replacement player">REP</span>}
       {debut && <span className="mt-1 rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-black leading-none text-primary" title="First match for this club">DEBUT</span>}
       {!showStats && <span className="num mt-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary" aria-label={`Market value ${entry.marketValue ?? "not set"}`}>{entry.marketValue ?? "—"}</span>}
+      {showStats && match.season >= 3 && entry.saves != null && <span className="num mt-1 inline-flex items-center gap-1 text-xs font-bold" aria-label={`${entry.saves} saves`}><SaveIcon />×{entry.saves}</span>}
     </Link>
     </Button>
   );

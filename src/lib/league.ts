@@ -106,6 +106,7 @@ export type MatchPenaltyEvent = { recordedAt?: string | null;
 };
 
 export type MatchSubstitution = { recordedAt?: string | null; id: string; side: "home" | "away"; minute: number | null; playerOutId: string; playerOutName: string; playerInId: string; playerInName: string };
+export type MatchSave = { id: string; playerId: string; playerName: string; side: "home" | "away"; minute: number | null; recordedAt?: string | null };
 
 export type Match = {
   id: string;
@@ -130,6 +131,7 @@ export type Match = {
   lineups: MatchLineup[];
   cards: MatchCard[];
   penaltyEvents: MatchPenaltyEvent[];
+  saveEvents?: MatchSave[];
   substitutions?: MatchSubstitution[];
   homeFormation: string;
   awayFormation: string;

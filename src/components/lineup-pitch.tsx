@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { SaveIcon } from "@/components/save-icon";
 import { Button } from "@/components/ui/button";
 import { TeamCrest } from "@/components/team-badge";
 import assistBootLight from "@/assets/assist-boot-light.png";
@@ -17,7 +18,7 @@ export function PlayerStatLine({ stats }: { stats: Stats }) {
         <img src={assistBootDark} alt="" className="hidden size-3.5 object-contain dark:block" />
         {stats.assists}
       </span>
-      {stats.saves != null && <span className="inline-flex items-center gap-0.5"><span aria-hidden="true">🧤</span>{stats.saves}</span>}
+      {stats.saves != null && <span className="inline-flex items-center gap-0.5"><SaveIcon className="size-4" />{stats.saves}</span>}
     </span>
   );
 }

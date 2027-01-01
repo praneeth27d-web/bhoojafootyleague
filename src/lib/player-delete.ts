@@ -10,6 +10,7 @@ export type PlayerRecords = {
   awardPicks: number;
   transfers: number;
   usedInSwaps: number;
+  saves?: number;
 };
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -22,6 +23,7 @@ export function describePlayerRecords(r: PlayerRecords): string[] {
   if (r.goalsWithAssist) lines.push(`teammates will lose ${count(r.goalsWithAssist, "assist", "assists")} made for those goals`);
   if (r.assists) lines.push(`${count(r.assists, "goal", "goals")} by teammates will no longer show an assist`);
   if (r.cards) lines.push(`${count(r.cards, "card", "cards")} will be removed`);
+  if (r.saves) lines.push(`${count(r.saves, "save", "saves")} will be removed`);
   if (r.penaltyEvents) lines.push(`${count(r.penaltyEvents, "penalty record", "penalty records")} will be removed`);
   if (r.playerOfTheMatch) lines.push(`${count(r.playerOfTheMatch, "match", "matches")} will have no Player of the Match`);
   if (r.awardPicks) lines.push(`${count(r.awardPicks, "award pick", "award picks")} will be removed`);

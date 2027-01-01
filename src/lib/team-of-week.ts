@@ -6,7 +6,7 @@ export type TotwStats = { goals: number; assists: number; saves?: number | null 
 
 export const SEASON_TEAM = 0;
 
-type WindowMatch = { season: number; matchday: number; round: string | null };
+type WindowMatch = { season: number; matchday: number; round?: string | null };
 
 /** First matchday of every pair (1 & 2, 2 & 3, …) where the season has fixtures on both. */
 export function totwWindows(matches: WindowMatch[], season: number): number[] {

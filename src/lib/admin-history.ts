@@ -24,10 +24,10 @@ export const rowKey = (table: string, row: Row) => keysOf(table).map((k) => Stri
 
 /** Rows the database deletes along with another row. */
 const CHILDREN: Record<string, { table: string; column: string }[]> = {
-  matches: ["match_goals", "match_lineups", "match_cards", "match_penalty_events", "match_substitutions"].map((table) => ({ table, column: "match_id" })),
+  matches: ["match_goals", "match_lineups", "match_cards", "match_penalty_events", "match_substitutions", "match_saves"].map((table) => ({ table, column: "match_id" })),
   players: [
     { table: "match_goals", column: "scorer_id" }, { table: "match_substitutions", column: "player_out_id" }, { table: "match_substitutions", column: "player_in_id" },
-    ...["match_lineups", "match_cards", "match_penalty_events", "transfers", "season_rosters", "season_award_picks", "team_of_week_picks"].map((table) => ({ table, column: "player_id" })),
+    ...["match_lineups", "match_cards", "match_penalty_events", "match_saves", "transfers", "season_rosters", "season_award_picks", "team_of_week_picks"].map((table) => ({ table, column: "player_id" })),
   ],
 };
 /** Rows that stay but lose their link to a deleted player. */
@@ -37,7 +37,7 @@ const SEASON_ROWS = ["matches", "transfers", "season_rosters", "club_fund_grants
 /** Tables that may not exist yet. */
 const OPTIONAL = new Set(["team_of_week_picks"]);
 /** Parents first: added in this order and removed in reverse. */
-const ORDER = ["seasons", "players", "matches", "season_rosters", "match_lineups", "match_goals", "match_cards", "match_penalty_events", "match_substitutions", "transfers", "club_fund_grants", "season_award_picks", "team_of_week_picks"];
+const ORDER = ["seasons", "players", "matches", "season_rosters", "match_lineups", "match_goals", "match_cards", "match_penalty_events", "match_substitutions", "match_saves", "transfers", "club_fund_grants", "season_award_picks", "team_of_week_picks"];
 const place = (table: string) => { const at = ORDER.indexOf(table); return at < 0 ? ORDER.length : at; };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -294,6 +294,8 @@ export function describeEntry(entry: Entry, names: Names): string {
   const card = find("match_cards")[0];
   if (card) return `${on(card)["card_type"] === "yellow" ? "Yellow card" : "Red card"} for ${player(on(card)["player_id"])}${removed(card)}`;
   const penalty = find("match_penalty_events")[0];
+  const save = find("match_saves")[0];
+  if (save) return `Save by ${player(on(save)["player_id"])}${removed(save)}`;
   if (penalty) return `${{ earned: "Penalty earned", missed: "Penalty missed", saved: "Penalty saved", conceded: "Penalty given away" }[String(on(penalty)["event_type"])] ?? "Penalty"} (${player(on(penalty)["player_id"])})${removed(penalty)}`;
   const grant = find("club_fund_grants")[0];
   if (grant) return `₹${Number(on(grant)["amount_cr"])}cr for ${names.club(on(grant)["club_slug"])}${removed(grant)}`;

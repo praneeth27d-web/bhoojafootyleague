@@ -8,7 +8,7 @@ import { useClubs } from "@/lib/club-data";
 import type { Match } from "@/lib/league";
 import { useLeague } from "@/lib/league-data";
 import type { MatchStore } from "@/lib/match-store";
-import { addPracticeCard, addPracticeGoal, addPracticePenalty, createPracticeMatch, markPracticePlayed, patchPractice, removePractice, skipMinutes, type PracticeKind } from "@/lib/practice-match";
+import { addPracticeCard, addPracticeGoal, addPracticePenalty, addPracticeSave, removePracticeSave, createPracticeMatch, markPracticePlayed, patchPractice, removePractice, skipMinutes, type PracticeKind } from "@/lib/practice-match";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
 
 const selectClass = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary";
@@ -39,6 +39,8 @@ export function PracticeMatch() {
       addGoal: (goal) => { const key = id(); return change((m) => addPracticeGoal(m, goal, key, new Date())); },
       addCard: (card) => { const key = id(); return change((m) => addPracticeCard(m, card, key, new Date())); },
       addPenaltyEvent: (event) => { const key = id(); return change((m) => addPracticePenalty(m, event, key, new Date())); },
+      addSave: (save) => { const key = id(); return change((m) => addPracticeSave(m, save, key, new Date())); },
+      removeSave: (save) => change((m) => removePracticeSave(m, save)),
       removeGoal: (goal) => change((m) => removePractice(m, goal)),
       removeEvent: (_table, event) => change((m) => removePractice(m, event)),
       markPlayed: (players) => change((m) => markPracticePlayed(m, players)),

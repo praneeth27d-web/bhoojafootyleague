@@ -25,6 +25,11 @@ test("nothing shows until saves are recorded, or for Season 2", () => {
   assert.deepEqual(rate("gk", data({}, 2)), [null, null]);
 });
 
+test("live and replacement saves never count in individual totals", () => {
+  assert.deepEqual(rate("gk", data({ matches: [{ ...data().matches[0], status: "live" }] })), [null, null]);
+  assert.deepEqual(rate("gk", data({ lineups: data().lineups.map((l) => l.player_id === "gk" ? { ...l, is_replacement: true } : l) })), [null, null]);
+});
+
 test("a substitute keeper only answers for goals after coming on", () => {
   const d = data({ lineups: [line("gk", "home", 0, 1), line("gk2", "home", 0, 4, { role: "substitute" }), line("hd", "home", 1), line("st", "away", 1)], subs: [{ match_id: "m", player_out_id: "gk", player_in_id: "gk2", side: "home", created_at: t(5) }] });
   assert.deepEqual(rate("gk", d), [1, 50]);

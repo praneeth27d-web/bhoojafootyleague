@@ -1,4 +1,5 @@
 import { liveScore } from "@/lib/live-match";
+import { SaveIcon } from "@/components/save-icon";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftRight, CircleDot, Flag, Goal, Hand, ShieldAlert, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,13 +12,14 @@ import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
 import { matchTimeline, type TimelineEvent } from "@/lib/match-timeline";
 
 function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
+  if (kind === "save" || kind === "saved") return <SaveIcon />;
   if (kind === "yellow" || kind === "red" || kind === "second_yellow_red") {
     return <span className="relative flex h-5 w-5 shrink-0" aria-hidden="true">
       {kind === "second_yellow_red" && <span className="absolute left-0 top-0 h-4 w-2.5 -rotate-6 rounded-[2px] bg-pos-mid" />}
       <span className={`absolute right-0 top-0 h-4 w-2.5 rounded-[2px] ${kind === "yellow" ? "bg-pos-mid" : "bg-pos-low"} ${kind === "second_yellow_red" ? "rotate-6" : ""}`} />
     </span>;
   }
-  const Icon = kind === "goal" ? Goal : kind === "own_goal" ? ShieldAlert : kind === "earned" ? Flag : kind === "saved" ? Hand : kind === "conceded" ? TriangleAlert : kind === "substitution" ? ArrowLeftRight : CircleDot;
+  const Icon = kind === "goal" ? Goal : kind === "own_goal" ? ShieldAlert : kind === "earned" ? Flag : kind === "conceded" ? TriangleAlert : kind === "substitution" ? ArrowLeftRight : CircleDot;
   return <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />;
 }
 

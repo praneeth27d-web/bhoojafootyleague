@@ -6,7 +6,7 @@ import type { Match, Team } from "./league";
 const name = (s: string) => ({ juve: "Juventus", rma: "Real Madrid", che: "Chelsea" })[s] ?? s;
 let day = 0;
 const m = (home: string, away: string, hg: number, ag: number, extra: Partial<Match> = {}) => ({ id: `m${++day}`, season: 3, matchday: 1, round: null, date: new Date(Date.UTC(2027, 0, day)).toISOString(), status: "completed", homeSlug: home, awaySlug: away, homeGoals: hg, awayGoals: ag, shootout: [], ...extra }) as unknown as Match;
-const kicks = (home: number, away: number) => [...Array(home).fill({ side: "home", scored: true }), ...Array(away).fill({ side: "away", scored: true })] as Match["shootout"];
+const kicks = (home: number, away: number) => [...Array(home).fill({ side: "home", scored: true }), ...Array(away).fill({ side: "away", scored: true })] as NonNullable<Match["shootout"]>;
 const show = (match: Match, all = [match]) => { const r = matchResult(match, all, name); return r && [r.kind, r.title, r.detail]; };
 
 describe("full-time result", () => {

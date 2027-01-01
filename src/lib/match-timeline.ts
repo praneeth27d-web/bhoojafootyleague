@@ -1,8 +1,8 @@
 import { PENALTY_EVENT_LABELS, type Match } from "./league";
 import { ET_HALF_MINUTES, HALF_MINUTES } from "./live-match";
 
-export function hasMatchTimeline(match: Pick<Match, "status" | "livePeriod">) {
-  return match.status === "live" || (match.status === "completed" && match.livePeriod === "full_time");
+export function hasMatchTimeline(match: Pick<Match, "status" | "livePeriod" | "saveEvents" | "season"> | Pick<Match, "status" | "livePeriod">) {
+  return match.status === "live" || (match.status === "completed" && (match.livePeriod === "full_time" || ("season" in match && match.season >= 3 && !!match.saveEvents?.length)));
 }
 
 export type TimelineEvent = {
@@ -12,7 +12,7 @@ export type TimelineEvent = {
   playerId: string;
   playerName: string;
   label: string;
-  kind: "goal" | "own_goal" | "yellow" | "red" | "second_yellow_red" | "earned" | "missed" | "saved" | "conceded" | "substitution";
+  kind: "goal" | "own_goal" | "yellow" | "red" | "second_yellow_red" | "earned" | "missed" | "saved" | "conceded" | "substitution" | "save";
   assistId?: string | null;
   assistName?: string | null;
   recordedAt?: string | null;
@@ -110,6 +110,7 @@ export function matchTimeline(match: Match): TimelineEvent[] {
   });
   return putInOrder([
     ...goals,
+    ...(match.season >= 3 ? match.saveEvents ?? [] : []).map((save): RawEvent => ({ ...save, id: `save-${save.id}`, kind: "save", label: "Save" })),
     ...match.cards.map((card): RawEvent => ({
       ...card, id: `card-${card.id}`, kind: card.cardType,
       label: card.cardType === "yellow" ? "Yellow card" : card.cardType === "red" ? "Red card" : "Second yellow · red card",

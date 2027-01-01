@@ -15,15 +15,15 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AwardsRouteImport } from './routes/awards'
 import { Route as ClubStatsRouteImport } from './routes/club-stats'
 import { Route as CompareRouteImport } from './routes/compare'
+import { Route as CompareClubsRouteImport } from './routes/compare-clubs'
 import { Route as FixturesResultsRouteImport } from './routes/fixtures-results'
+import { Route as MaintenanceRouteImport } from './routes/maintenance'
+import { Route as PowerRankingsRouteImport } from './routes/power-rankings'
+import { Route as RecordsRouteImport } from './routes/records'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TableRouteImport } from './routes/table'
 import { Route as TeamOfTheWeekRouteImport } from './routes/team-of-the-week'
-import { Route as MaintenanceRouteImport } from './routes/maintenance'
-import { Route as CompareClubsRouteImport } from './routes/compare-clubs'
-import { Route as RecordsRouteImport } from './routes/records'
-import { Route as PowerRankingsRouteImport } from './routes/power-rankings'
 import { Route as TransfersRouteImport } from './routes/transfers'
 import { Route as WhatIfRouteImport } from './routes/what-if'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -69,9 +69,29 @@ const CompareRoute = CompareRouteImport.update({
   path: '/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompareClubsRoute = CompareClubsRouteImport.update({
+  id: '/compare-clubs',
+  path: '/compare-clubs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FixturesResultsRoute = FixturesResultsRouteImport.update({
   id: '/fixtures-results',
   path: '/fixtures-results',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaintenanceRoute = MaintenanceRouteImport.update({
+  id: '/maintenance',
+  path: '/maintenance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PowerRankingsRoute = PowerRankingsRouteImport.update({
+  id: '/power-rankings',
+  path: '/power-rankings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecordsRoute = RecordsRouteImport.update({
+  id: '/records',
+  path: '/records',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -92,26 +112,6 @@ const TableRoute = TableRouteImport.update({
 const TeamOfTheWeekRoute = TeamOfTheWeekRouteImport.update({
   id: '/team-of-the-week',
   path: '/team-of-the-week',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MaintenanceRoute = MaintenanceRouteImport.update({
-  id: '/maintenance',
-  path: '/maintenance',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CompareClubsRoute = CompareClubsRouteImport.update({
-  id: '/compare-clubs',
-  path: '/compare-clubs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PowerRankingsRoute = PowerRankingsRouteImport.update({
-  id: '/power-rankings',
-  path: '/power-rankings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RecordsRoute = RecordsRouteImport.update({
-  id: '/records',
-  path: '/records',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TransfersRoute = TransfersRouteImport.update({
@@ -196,15 +196,15 @@ export interface FileRoutesByFullPath {
   '/awards': typeof AwardsRoute
   '/club-stats': typeof ClubStatsRoute
   '/compare': typeof CompareRoute
+  '/compare-clubs': typeof CompareClubsRoute
   '/fixtures-results': typeof FixturesResultsRoute
+  '/maintenance': typeof MaintenanceRoute
+  '/power-rankings': typeof PowerRankingsRoute
+  '/records': typeof RecordsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/stats': typeof StatsRoute
   '/table': typeof TableRoute
   '/team-of-the-week': typeof TeamOfTheWeekRoute
-  '/maintenance': typeof MaintenanceRoute
-  '/compare-clubs': typeof CompareClubsRoute
-  '/power-rankings': typeof PowerRankingsRoute
-  '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
   '/what-if': typeof WhatIfRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -227,15 +227,15 @@ export interface FileRoutesByTo {
   '/awards': typeof AwardsRoute
   '/club-stats': typeof ClubStatsRoute
   '/compare': typeof CompareRoute
+  '/compare-clubs': typeof CompareClubsRoute
   '/fixtures-results': typeof FixturesResultsRoute
+  '/maintenance': typeof MaintenanceRoute
+  '/power-rankings': typeof PowerRankingsRoute
+  '/records': typeof RecordsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/stats': typeof StatsRoute
   '/table': typeof TableRoute
   '/team-of-the-week': typeof TeamOfTheWeekRoute
-  '/maintenance': typeof MaintenanceRoute
-  '/compare-clubs': typeof CompareClubsRoute
-  '/power-rankings': typeof PowerRankingsRoute
-  '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
   '/what-if': typeof WhatIfRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -260,15 +260,15 @@ export interface FileRoutesById {
   '/awards': typeof AwardsRoute
   '/club-stats': typeof ClubStatsRoute
   '/compare': typeof CompareRoute
+  '/compare-clubs': typeof CompareClubsRoute
   '/fixtures-results': typeof FixturesResultsRoute
+  '/maintenance': typeof MaintenanceRoute
+  '/power-rankings': typeof PowerRankingsRoute
+  '/records': typeof RecordsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/stats': typeof StatsRoute
   '/table': typeof TableRoute
   '/team-of-the-week': typeof TeamOfTheWeekRoute
-  '/maintenance': typeof MaintenanceRoute
-  '/compare-clubs': typeof CompareClubsRoute
-  '/power-rankings': typeof PowerRankingsRoute
-  '/records': typeof RecordsRoute
   '/transfers': typeof TransfersRoute
   '/what-if': typeof WhatIfRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -293,15 +293,15 @@ export interface FileRouteTypes {
     | '/awards'
     | '/club-stats'
     | '/compare'
+    | '/compare-clubs'
     | '/fixtures-results'
+    | '/maintenance'
+    | '/power-rankings'
+    | '/records'
     | '/reset-password'
     | '/stats'
     | '/table'
     | '/team-of-the-week'
-    | '/maintenance'
-    | '/compare-clubs'
-    | '/power-rankings'
-    | '/records'
     | '/transfers'
     | '/what-if'
     | '/admin'
@@ -324,15 +324,15 @@ export interface FileRouteTypes {
     | '/awards'
     | '/club-stats'
     | '/compare'
+    | '/compare-clubs'
     | '/fixtures-results'
+    | '/maintenance'
+    | '/power-rankings'
+    | '/records'
     | '/reset-password'
     | '/stats'
     | '/table'
     | '/team-of-the-week'
-    | '/maintenance'
-    | '/compare-clubs'
-    | '/power-rankings'
-    | '/records'
     | '/transfers'
     | '/what-if'
     | '/admin'
@@ -356,15 +356,15 @@ export interface FileRouteTypes {
     | '/awards'
     | '/club-stats'
     | '/compare'
+    | '/compare-clubs'
     | '/fixtures-results'
+    | '/maintenance'
+    | '/power-rankings'
+    | '/records'
     | '/reset-password'
     | '/stats'
     | '/table'
     | '/team-of-the-week'
-    | '/maintenance'
-    | '/compare-clubs'
-    | '/power-rankings'
-    | '/records'
     | '/transfers'
     | '/what-if'
     | '/_authenticated/admin'
@@ -389,15 +389,15 @@ export interface RootRouteChildren {
   AwardsRoute: typeof AwardsRoute
   ClubStatsRoute: typeof ClubStatsRoute
   CompareRoute: typeof CompareRoute
+  CompareClubsRoute: typeof CompareClubsRoute
   FixturesResultsRoute: typeof FixturesResultsRoute
+  MaintenanceRoute: typeof MaintenanceRoute
+  PowerRankingsRoute: typeof PowerRankingsRoute
+  RecordsRoute: typeof RecordsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   StatsRoute: typeof StatsRoute
   TableRoute: typeof TableRoute
   TeamOfTheWeekRoute: typeof TeamOfTheWeekRoute
-  MaintenanceRoute: typeof MaintenanceRoute
-  CompareClubsRoute: typeof CompareClubsRoute
-  PowerRankingsRoute: typeof PowerRankingsRoute
-  RecordsRoute: typeof RecordsRoute
   TransfersRoute: typeof TransfersRoute
   WhatIfRoute: typeof WhatIfRoute
   MatchesMatchIdRoute: typeof MatchesMatchIdRoute
@@ -450,11 +450,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/compare-clubs': {
+      id: '/compare-clubs'
+      path: '/compare-clubs'
+      fullPath: '/compare-clubs'
+      preLoaderRoute: typeof CompareClubsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fixtures-results': {
       id: '/fixtures-results'
       path: '/fixtures-results'
       fullPath: '/fixtures-results'
       preLoaderRoute: typeof FixturesResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/maintenance': {
+      id: '/maintenance'
+      path: '/maintenance'
+      fullPath: '/maintenance'
+      preLoaderRoute: typeof MaintenanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/power-rankings': {
+      id: '/power-rankings'
+      path: '/power-rankings'
+      fullPath: '/power-rankings'
+      preLoaderRoute: typeof PowerRankingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/records': {
+      id: '/records'
+      path: '/records'
+      fullPath: '/records'
+      preLoaderRoute: typeof RecordsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -483,34 +511,6 @@ declare module '@tanstack/react-router' {
       path: '/team-of-the-week'
       fullPath: '/team-of-the-week'
       preLoaderRoute: typeof TeamOfTheWeekRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/maintenance': {
-      id: '/maintenance'
-      path: '/maintenance'
-      fullPath: '/maintenance'
-      preLoaderRoute: typeof MaintenanceRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/compare-clubs': {
-      id: '/compare-clubs'
-      path: '/compare-clubs'
-      fullPath: '/compare-clubs'
-      preLoaderRoute: typeof CompareClubsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/power-rankings': {
-      id: '/power-rankings'
-      path: '/power-rankings'
-      fullPath: '/power-rankings'
-      preLoaderRoute: typeof PowerRankingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/records': {
-      id: '/records'
-      path: '/records'
-      fullPath: '/records'
-      preLoaderRoute: typeof RecordsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/transfers': {
@@ -665,15 +665,15 @@ const rootRouteChildren: RootRouteChildren = {
   AwardsRoute: AwardsRoute,
   ClubStatsRoute: ClubStatsRoute,
   CompareRoute: CompareRoute,
+  CompareClubsRoute: CompareClubsRoute,
   FixturesResultsRoute: FixturesResultsRoute,
+  MaintenanceRoute: MaintenanceRoute,
+  PowerRankingsRoute: PowerRankingsRoute,
+  RecordsRoute: RecordsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   StatsRoute: StatsRoute,
   TableRoute: TableRoute,
   TeamOfTheWeekRoute: TeamOfTheWeekRoute,
-  MaintenanceRoute: MaintenanceRoute,
-  CompareClubsRoute: CompareClubsRoute,
-  PowerRankingsRoute: PowerRankingsRoute,
-  RecordsRoute: RecordsRoute,
   TransfersRoute: TransfersRoute,
   WhatIfRoute: WhatIfRoute,
   MatchesMatchIdRoute: MatchesMatchIdRoute,

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Goalkeeper saves: timed live entry, completed-match corrections, official icon, shared totals, penalty event types, and browser/test verification. Other requested updates are outside this turn.
+
 - [x] Finish Finance with zero opening balances, exclude all pre-update transfers, and verify grants and public statements.
 
 - [x] Fix Barcelona page and Club Stats visibility from Season 3; repair missing transfer roster entries and prevent recurrence.

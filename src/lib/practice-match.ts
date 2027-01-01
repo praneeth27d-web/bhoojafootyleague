@@ -1,6 +1,6 @@
 import type { BestLineup } from "./best-lineup";
 import type { Match, MatchLineup, Player } from "./league";
-import type { CardRow, GoalRow, PenaltyRow } from "./match-store";
+import type { CardRow, GoalRow, PenaltyRow, SaveRow } from "./match-store";
 
 /** A pretend match. It only ever lives in the page's memory: nothing here may read from or write to the database. */
 export const PRACTICE_ID = "practice";
@@ -70,6 +70,16 @@ export const addPracticeCard = (match: Match, card: CardRow, id: string, now: Da
 export const addPracticePenalty = (match: Match, event: PenaltyRow, id: string, now: Date): Match => ({ ...match, penaltyEvents: [...match.penaltyEvents, { ...eventBase(match, event.player_id, event.minute, id, now), eventType: event.event_type }] });
 export const removePractice = (match: Match, id: string): Match => ({ ...match, goals: match.goals.filter((g) => g.id !== id), cards: match.cards.filter((c) => c.id !== id), penaltyEvents: match.penaltyEvents.filter((e) => e.id !== id) });
 export const markPracticePlayed = (match: Match, ids: string[]): Match => ({ ...match, lineups: match.lineups.map((l) => (ids.includes(l.playerId) ? { ...l, played: true } : l)) });
+export function addPracticeSave(match: Match, save: SaveRow, id: string, now: Date): Match {
+  const entry = inLineup(match, save.player_id);
+  if (match.season < 3 || !entry) return match;
+  return { ...match, saveEvents: [...(match.saveEvents ?? []), { id, playerId: entry.playerId, playerName: entry.playerName, side: entry.side, minute: save.minute, recordedAt: now.toISOString() }], lineups: match.lineups.map((l) => l.playerId === save.player_id ? { ...l, saves: (l.saves ?? 0) + 1 } : l) };
+}
+export function removePracticeSave(match: Match, id: string): Match {
+  const event = match.saveEvents?.find((e) => e.id === id);
+  if (!event) return match;
+  return { ...match, saveEvents: (match.saveEvents ?? []).filter((e) => e.id !== id), lineups: match.lineups.map((l) => l.playerId === event.playerId ? { ...l, saves: Math.max(0, (l.saves ?? 0) - 1) } : l) };
+}
 
 /** Moves the clock on, so a whole match can be tried in a minute or two. */
 export function skipMinutes(match: Match, minutes: number): Match {

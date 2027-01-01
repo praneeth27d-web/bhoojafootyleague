@@ -12,7 +12,7 @@ export function useRankingData(): RankingData {
   return useMemo(() => {
     const lastSeason = (rosters ?? []).filter((r) => r.season === season - 1);
     return {
-      season, clubs: teams.map((t) => t.slug), players, transfers, matches: allMatches,
+      season, clubs: teams.map((t) => t.slug), players: players.map((p) => ({ ...p, inSquad: p.inSquad ?? false })), transfers, matches: allMatches,
       lastSeasonValues: new Map(teams.map((t) => [t.slug, averageValue(lastSeason.filter((r) => r.team_slug === t.slug).map((r) => ({ marketValue: r.market_value ?? null })))])),
     };
   }, [season, teams, players, transfers, allMatches, rosters]);

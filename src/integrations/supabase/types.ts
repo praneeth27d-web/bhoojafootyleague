@@ -190,6 +190,7 @@ export type Database = {
           player_id: string
           position_index: number
           role: string
+          saves: number | null
           side: string
           updated_at: string
         }
@@ -203,6 +204,7 @@ export type Database = {
           player_id: string
           position_index?: number
           role: string
+          saves?: number | null
           side: string
           updated_at?: string
         }
@@ -215,6 +217,7 @@ export type Database = {
           player_id?: string
           position_index?: number
           role?: string
+          saves?: number | null
           side?: string
           updated_at?: string
         }
@@ -271,6 +274,46 @@ export type Database = {
           },
           {
             foreignKeyName: "match_penalty_events_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_saves: {
+        Row: {
+          created_at: string
+          id: string
+          match_id: string
+          minute: number | null
+          player_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          match_id: string
+          minute?: number | null
+          player_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          match_id?: string
+          minute?: number | null
+          player_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_saves_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_saves_player_id_fkey"
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"

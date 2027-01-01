@@ -19,13 +19,14 @@ async function readPlayerRecords(id: string): Promise<PlayerRecords> {
     supabase.from("season_award_picks").select("id", countOnly).eq("player_id", id),
     supabase.from("transfers").select("id", countOnly).eq("player_id", id),
     supabase.from("transfers").select("id", countOnly).eq("swap_player_id", id),
+    supabase.from("match_saves").select("id", countOnly).eq("player_id", id),
   ]);
   const at = (index: number) => {
     const result = results[index];
     if (!result || result.error || result.count === null) throw new Error("Could not check this player's records, so nothing was deleted. Try again.");
     return result.count;
   };
-  return { goals: at(0), goalsWithAssist: at(1), assists: at(2), matches: at(3), cards: at(4), penaltyEvents: at(5), playerOfTheMatch: at(6), awardPicks: at(7), transfers: at(8), usedInSwaps: at(9) };
+  return { goals: at(0), goalsWithAssist: at(1), assists: at(2), matches: at(3), cards: at(4), penaltyEvents: at(5), playerOfTheMatch: at(6), awardPicks: at(7), transfers: at(8), usedInSwaps: at(9), saves: at(10) };
 }
 
 export function DeletePlayer({ player, onDeleted }: { player: { id: string; name: string }; onDeleted: (name: string) => Promise<void> }) {
