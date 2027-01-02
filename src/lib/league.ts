@@ -81,6 +81,8 @@ export type MatchLineup = {
   marketValue?: string | null;
   /** Saves made in this match; missing until the referee can record them. */
   saves?: number | null;
+  /** Goals let in while in goal, entered in League Admin. Null means worked out automatically. */
+  goalsConceded?: number | null;
 };
 
 export type MatchCard = { recordedAt?: string | null;

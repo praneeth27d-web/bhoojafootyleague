@@ -35,3 +35,12 @@ test("a substitute keeper only answers for goals after coming on", () => {
   assert.deepEqual(rate("gk", d), [1, 50]);
   assert.deepEqual(rate("gk2", d).map((n) => Math.round(n!)), [4, 67]);
 });
+
+test("goals conceded entered in League Admin are split between the keepers", () => {
+  const d = (gk: number | null, hd: number | null) => data({ lineups: [line("gk", "home", 0, 8, { goals_conceded: gk }), line("hd", "home", 1, 3, { goals_conceded: hd }), line("st", "away", 1)] });
+  assert.deepEqual(rate("gk", d(2, 1)), [8, 80]);
+  assert.deepEqual(rate("hd", d(2, 1)), [3, 75]);
+  // The starter left on automatic gets the rest, and entering 0 is a real 0.
+  assert.deepEqual(rate("gk", d(null, 1)), [8, 80]);
+  assert.deepEqual(rate("hd", d(3, 0)), [3, 100]);
+});

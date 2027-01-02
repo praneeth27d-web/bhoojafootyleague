@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AdminConceded } from "@/components/admin-conceded";
 import { AdminSaves } from "@/components/admin-saves";
 import { PlayerOptions } from "@/components/player-options";
 import { Button } from "@/components/ui/button";
@@ -152,5 +153,6 @@ export function AdminLineupEditor({ match, players, refresh }: { match: Match; p
     </div>
     {message && <p className="text-sm font-semibold text-primary">{message}</p>}
     {match.status !== "live" && <AdminSaves match={match} refresh={refresh} />}
+    {match.status === "completed" && <AdminConceded match={match} refresh={refresh} />}
   </div>;
 }

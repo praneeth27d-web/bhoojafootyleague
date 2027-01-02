@@ -1,6 +1,6 @@
 import type { Match, Player } from "./league";
 import { PENALTY_DETAILS_FROM_SEASON } from "./penalty-saves";
-import { concededInGoal, keeperGame, savePercentage } from "./save-rate";
+import { concededEntered, concededInGoal, keeperGame, savePercentage } from "./save-rate";
 
 /** Webs start here, chosen by the league admin so people can see how they work. Season 2 has no saves or penalties given away. */
 export const WEBS_FROM_SEASON = 2;
@@ -48,7 +48,7 @@ function gamesOf(playerId: string, matches: Match[]): Game[] {
   return matches.flatMap((match) => {
     if (match.status !== "completed") return [];
     const entry = match.lineups.find((l) => l.playerId === playerId && l.played && !l.isReplacement);
-    return entry ? [{ match, entry, inGoal: (entry.role === "starter" && entry.positionIndex === 0) || (savesIn(entry) ?? 0) > 0 }] : [];
+    return entry ? [{ match, entry, inGoal: (entry.role === "starter" && entry.positionIndex === 0) || (savesIn(entry) ?? 0) > 0 || entry.goalsConceded != null }] : [];
   });
 }
 
@@ -62,9 +62,9 @@ function cardPoints(player: WebPlayer, matches: Match[]): number {
 }
 
 /** A match as the save percentage formula needs it. */
-const keeperMatch = (match: Match) => ({
+export const keeperMatch = (match: Match) => ({
   season: match.season,
-  lineup: match.lineups.map((l) => ({ playerId: l.playerId, side: l.side, starter: l.role === "starter", place: l.positionIndex, saves: savesIn(l) })),
+  lineup: match.lineups.map((l) => ({ playerId: l.playerId, side: l.side, starter: l.role === "starter", place: l.positionIndex, saves: savesIn(l), conceded: l.goalsConceded ?? null })),
   swaps: (match.substitutions ?? []).map((s) => ({ side: s.side, outId: s.playerOutId, inId: s.playerInId, at: s.recordedAt ?? null })),
   score: { home: match.homeGoals ?? 0, away: match.awayGoals ?? 0 },
   goals: match.goals.flatMap((g) => {
@@ -107,7 +107,11 @@ function statsIn(player: WebPlayer, games: Game[], discipline: number): Stats {
     assists: each(assists),
     earned: each(events("earned")),
     potm: each(sum(({ match }) => (match.potmId === player.id ? 1 : 0))),
-    defence: each(sum(({ match, entry }) => (entry.side === "home" ? match.awayGoals : match.homeGoals) ?? 0)),
+    defence: each(sum(({ match, entry }) => {
+      const kept = keeperMatch(match);
+      const own = concededEntered(entry.side, kept) ? concededInGoal(player.id, kept) : null;
+      return own ?? (entry.side === "home" ? match.awayGoals : match.homeGoals) ?? 0;
+    })),
     saves: kept.length ? saves / kept.length : null,
     saved: saves,
     savePercentage: kept.length ? savePercentage(saves, conceded) : null,

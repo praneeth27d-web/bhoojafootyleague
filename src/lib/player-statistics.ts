@@ -3,7 +3,7 @@ import { PENALTY_DETAILS_FROM_SEASON, penaltyRecord } from "./penalty-saves";
 
 export type StatMatch = { id: string; status: string; potm_player_id: string | null; season?: number; home_goals?: number | null; away_goals?: number | null };
 export type StatGoal = { match_id: string; scorer_id: string; assist_id: string | null; is_penalty: boolean; is_own_goal: boolean; created_at?: string };
-export type StatLineup = { match_id: string; player_id: string; played: boolean; is_replacement: boolean; side?: "home" | "away"; role?: string; position_index?: number; saves?: number | null };
+export type StatLineup = { match_id: string; player_id: string; played: boolean; is_replacement: boolean; side?: "home" | "away"; role?: string; position_index?: number; saves?: number | null; goals_conceded?: number | null };
 export type StatSub = { match_id: string; player_out_id: string; player_in_id: string; side: string; created_at?: string };
 export type StatCard = { match_id: string; player_id: string; card_type: string };
 export type StatPenalty = { match_id: string; player_id: string; event_type: string };
@@ -51,7 +51,7 @@ export function calculatePlayerStatistics(playerId: string, data: { matches: Sta
     const lineup = data.lineups.filter((l) => l.match_id === match.id);
     const game = keeperGame(playerId, {
       season: match.season ?? SAVES_FROM_SEASON,
-      lineup: lineup.map((l) => ({ playerId: l.player_id, side: l.side ?? "home", starter: l.role === "starter", place: l.position_index ?? -1, saves: l.saves ?? null })),
+      lineup: lineup.map((l) => ({ playerId: l.player_id, side: l.side ?? "home", starter: l.role === "starter", place: l.position_index ?? -1, saves: l.saves ?? null, conceded: l.goals_conceded ?? null })),
       swaps: (data.subs ?? []).filter((s) => s.match_id === match.id).map((s) => ({ side: s.side === "away" ? "away" : "home", outId: s.player_out_id, inId: s.player_in_id, at: s.created_at ?? null })),
       score: { home: match.home_goals ?? 0, away: match.away_goals ?? 0 },
       goals: data.goals.filter((g) => g.match_id === match.id).flatMap((g) => {

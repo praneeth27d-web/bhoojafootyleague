@@ -71,7 +71,7 @@ type RawGoal = {
   created_at?: string;
 };
 
-type RawLineup = { id: string; match_id: string; player_id: string; side: "home" | "away"; role: "starter" | "substitute"; position_index: number; played: boolean; is_replacement: boolean; saves?: number | null };
+type RawLineup = { id: string; match_id: string; player_id: string; side: "home" | "away"; role: "starter" | "substitute"; position_index: number; played: boolean; is_replacement: boolean; saves?: number | null; goals_conceded?: number | null };
 type RawSave = { id: string; match_id: string; player_id: string; minute: number | null; created_at: string };
 type RawCard = { id: string; match_id: string; player_id: string; minute: number | null; card_type: "yellow" | "red" | "second_yellow_red"; created_at?: string };
 type RawSub = { id: string; match_id: string; player_out_id: string; player_in_id: string; side: string; minute: number | null; created_at?: string };
@@ -258,7 +258,7 @@ export function useLeague(scope: "season" | "all" = "season") {
         goals: buildGoals(m.id, m.season),
         lineups: raw.lineups.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
-          return { id: entry.id, playerId: entry.player_id, playerSlug: player?.slug ?? "", playerName: player?.name ?? "Unknown", playerTeamSlug: clubIn(player, m.season), jerseyNumber: player?.jersey_number ?? null, marketValue: valueIn(player, m.season), captain: player?.captain ?? false, viceCaptain: player?.vice_captain ?? false, side: entry.side, role: entry.role, positionIndex: entry.position_index, saves: (entry as { saves?: number | null }).saves ?? null, played: entry.played, isReplacement: entry.is_replacement };
+          return { id: entry.id, playerId: entry.player_id, playerSlug: player?.slug ?? "", playerName: player?.name ?? "Unknown", playerTeamSlug: clubIn(player, m.season), jerseyNumber: player?.jersey_number ?? null, marketValue: valueIn(player, m.season), captain: player?.captain ?? false, viceCaptain: player?.vice_captain ?? false, side: entry.side, role: entry.role, positionIndex: entry.position_index, saves: (entry as { saves?: number | null }).saves ?? null, goalsConceded: entry.goals_conceded ?? null, played: entry.played, isReplacement: entry.is_replacement };
         }),
         cards: raw.cards.filter((entry) => entry.match_id === m.id).map((entry) => {
           const player = byId.get(entry.player_id);
