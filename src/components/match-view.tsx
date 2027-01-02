@@ -14,7 +14,9 @@ import { LiveResults, ReplayResult } from "@/components/result-celebration";
 import { TeamCrest } from "@/components/team-badge";
 import { Button } from "@/components/ui/button";
 import { WinChance } from "@/components/win-chance";
-import { formatKickoff, teamName, type Match } from "@/lib/league";
+import { formatKickoff, type Match } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
+import { ClubSeason } from "@/components/club-season";
 import { liveScore, shootoutState } from "@/lib/live-match";
 import { hasMatchTimeline } from "@/lib/match-timeline";
 import { legInfo } from "@/lib/season-outcomes";
@@ -34,7 +36,12 @@ function PlayerLink({ slug, name }: { slug: string | null; name: string }) {
 }
 
 /** Everything on a match page under its title. The practice match shows the same view, so both always look alike. */
-export function MatchView({ match: m, allMatches }: { match: Match; allMatches: Match[] }) {
+export function MatchView(props: { match: Match; allMatches: Match[] }) {
+  return <ClubSeason season={props.match.season}><SeasonMatchView {...props} /></ClubSeason>;
+}
+
+function SeasonMatchView({ match: m, allMatches }: { match: Match; allMatches: Match[] }) {
+  const { teamName } = useClubs(m.season);
   const [view, setView] = useState<"details" | "lineup" | "timeline">("details");
   const live = m.status === "live";
   const { firstLeg, aggregate } = legInfo(m, allMatches);

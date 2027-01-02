@@ -5,7 +5,8 @@ import { ArrowLeftRight, CircleDot, Flag, Goal, Hand, ShieldAlert, TriangleAlert
 import { Button } from "@/components/ui/button";
 import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
-import { teamName, type Match } from "@/lib/league";
+import { type Match } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
 import { shootoutKicks } from "@/lib/shootout-kicks";
 import { NEW_PAGES_FROM_SEASON } from "@/lib/squad-membership";
@@ -24,6 +25,7 @@ function EventIcon({ kind }: { kind: TimelineEvent["kind"] }) {
 }
 
 export function MatchTimeline({ match }: { match: Match }) {
+  const { teamName } = useClubs(match.season);
   const { getPlayerById } = useLeague("all");
   const events = matchTimeline(match);
   const kicks = match.season >= NEW_PAGES_FROM_SEASON ? shootoutKicks(match.shootout) : [];

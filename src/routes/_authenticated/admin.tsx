@@ -9,6 +9,7 @@ import { AdminLineupEditor } from "@/components/admin-lineup-editor";
 import { AdminLiveMatch } from "@/components/admin-live-match";
 import { PlayerOptions } from "@/components/player-options";
 import { PracticeMatch } from "@/components/practice-match";
+import { ManageClubs } from "@/components/manage-clubs";
 import { adminDb, adminHistory, useAdminHistory } from "@/lib/admin-db";
 import { supabase } from "@/integrations/supabase/client";
 import { useSeason } from "@/components/season-context";
@@ -66,7 +67,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const tabs = ["matches", "squads", "transfers", "finance", "awards", "totw", "practice"] as const;
+const tabs = ["matches", "squads", "clubs", "transfers", "finance", "awards", "totw", "practice"] as const;
 type Tab = (typeof tabs)[number];
 
 function AdminPage() {
@@ -184,7 +185,7 @@ function AdminPage() {
                   : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {t === "totw" ? "Team of the week" : t === "practice" ? "Practice match" : t}
+              {t === "clubs" ? "Manage clubs" : t === "totw" ? "Team of the week" : t === "practice" ? "Practice match" : t}
             </button>
           ))}
         </div>
@@ -213,6 +214,7 @@ function AdminPage() {
           <MatchesAdmin league={league} refresh={refresh} activeSeason={activeSeason} />
         )}
         {tab === "squads" && <SquadsAdmin league={league} refresh={refresh} />}
+        {tab === "clubs" && <ManageClubs key={activeSeason} season={activeSeason} allowed={isAdmin === true} refresh={refresh} />}
         {tab === "transfers" && <TransfersAdmin league={league} refresh={refresh} activeSeason={activeSeason} />}
         {tab === "finance" && <FinanceAdmin activeSeason={activeSeason} />}
         {tab === "totw" && <TeamOfWeekAdmin key={activeSeason} season={activeSeason} players={league.players} />}

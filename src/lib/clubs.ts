@@ -2,6 +2,16 @@ import type { Team } from "./league";
 
 export type Club = Team & { firstSeason: number; crestPath: string | null; crestUrl?: string | undefined };
 
+export type ClubProfile = { club_slug: string; season: number; name: string; short: string; crest_path: string | null };
+
+/** A saved rebrand lasts until the next rebrand, never reaching into earlier seasons. */
+export function clubInSeason(club: Club, profiles: ClubProfile[], season: number): Club {
+  if (season < 3) return club;
+  const profile = profiles.filter((p) => p.club_slug === club.slug && p.season <= season && p.season >= 3)
+    .sort((a, b) => b.season - a.season)[0];
+  return profile ? { ...club, name: profile.name, short: profile.short, crestPath: profile.crest_path ?? club.crestPath } : club;
+}
+
 export function clubsForSeason(clubs: Club[], season: number): Club[] {
   return clubs.filter((club) => club.firstSeason <= season);
 }

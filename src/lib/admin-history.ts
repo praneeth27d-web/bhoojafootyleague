@@ -18,7 +18,7 @@ export type Db = {
   rpc: (name: string, args: Row) => Promise<{ data: unknown; error: { message: string } | null }>;
 };
 
-const KEYS: Record<string, string[]> = { team_of_week_picks: ["season", "matchday", "slot"] };
+const KEYS: Record<string, string[]> = { clubs: ["slug"], team_of_week_picks: ["season", "matchday", "slot"] };
 const keysOf = (table: string) => KEYS[table] ?? ["id"];
 export const rowKey = (table: string, row: Row) => keysOf(table).map((k) => String(row[k])).join("|");
 
@@ -33,11 +33,11 @@ const CHILDREN: Record<string, { table: string; column: string }[]> = {
 /** Rows that stay but lose their link to a deleted player. */
 const UNLINKED: Record<string, { table: string; column: string }[]> = { players: [{ table: "matches", column: "potm_player_id" }, { table: "match_goals", column: "assist_id" }] };
 /** Nothing in the database stops a season with matches from being deleted, so undo checks for itself. */
-const SEASON_ROWS = ["matches", "transfers", "season_rosters", "club_fund_grants", "season_award_picks"];
+const SEASON_ROWS = ["matches", "transfers", "season_rosters", "club_fund_grants", "season_award_picks", "club_season_profiles"];
 /** Tables that may not exist yet. */
 const OPTIONAL = new Set(["team_of_week_picks"]);
 /** Parents first: added in this order and removed in reverse. */
-const ORDER = ["seasons", "players", "matches", "season_rosters", "match_lineups", "match_goals", "match_cards", "match_penalty_events", "match_substitutions", "match_saves", "transfers", "club_fund_grants", "season_award_picks", "team_of_week_picks"];
+const ORDER = ["seasons", "clubs", "club_season_profiles", "players", "matches", "season_rosters", "match_lineups", "match_goals", "match_cards", "match_penalty_events", "match_substitutions", "match_saves", "transfers", "club_fund_grants", "season_award_picks", "team_of_week_picks"];
 const place = (table: string) => { const at = ORDER.indexOf(table); return at < 0 ? ORDER.length : at; };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -136,6 +136,8 @@ export function createHistory(db: Db, clock: () => number = Date.now) {
     // Adding a player or changing their value also changes their squad rows.
     const squadRows = (ids: unknown[]) => (w.table === "players" ? byIds("season_rosters", "player_id", ids) : Promise.resolve([]));
     return track(async () => {
+      // New clubs have no DELETE policy: do not offer an undo that cannot succeed.
+      if (w.table === "clubs" && w.kind === "insert") throw new Error("New clubs cannot be undone");
       if (w.kind === "insert") return async () => [...diffRows(w.table, [], saved), ...diffRows("season_rosters", [], await squadRows(saved.map((r) => r["id"])))];
       if (w.kind === "update") {
         const before = await read(w.table, w.filters);
@@ -279,6 +281,8 @@ export function describeEntry(entry: Entry, names: Names): string {
   const removed = (c: Change) => (c.after ? "" : " removed");
 
   const season = find("seasons")[0];
+  const branding = find("club_season_profiles")[0];
+  if (branding) return `${on(branding)["name"]} · Season ${on(branding)["season"]} club branding`;
   if (season) return `Season ${on(season)["number"]} ${season.after ? "started" : "deleted"}`;
   const person = find("players").find((c) => !c.before || !c.after);
   if (person) return `${on(person)["name"]} ${person.after ? "added" : "deleted"}`;

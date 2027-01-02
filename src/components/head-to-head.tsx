@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Card } from "@/components/app-shell";
 import { ClubLink } from "@/components/profile-links";
 import { TeamBadge } from "@/components/team-badge";
-import { formatKickoff, formatShortDate, teamName } from "@/lib/league";
+import { formatKickoff, formatShortDate } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
 import { clubMeetings, meetingRecord, type Meeting } from "@/lib/head-to-head";
 import { SQUAD_RULES_FROM_SEASON } from "@/lib/squad-membership";
@@ -18,6 +19,7 @@ function RecordPill({
   slug?: string;
   pillClass: string;
 }) {
+  const { teamName } = useClubs();
   return (
     <div className="flex min-w-16 flex-col items-center gap-1">
       <span className={`num rounded-full px-4 py-1.5 text-sm font-bold ${pillClass}`}>{count}</span>
@@ -31,6 +33,7 @@ function RecordPill({
 
 /** Win/draw/win record and every meeting between two clubs. `everySeason` counts all seasons even when viewing an old one. */
 export function HeadToHead({ match, everySeason = false }: { match: Meeting; everySeason?: boolean }) {
+  const { teamName } = useClubs(match.season);
   const { allMatches } = useLeague("all");
   const allTime = everySeason || match.season >= SQUAD_RULES_FROM_SEASON;
   const meetings = clubMeetings(match, allMatches, allTime);
@@ -89,11 +92,11 @@ export function HeadToHead({ match, everySeason = false }: { match: Meeting; eve
                         </span>
                       </div>
                       <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 font-semibold">
-                        <TeamBadge slug={m.homeSlug} nameFirst className="min-w-0 justify-end" crestClassName="size-5" />
+                        <TeamBadge slug={m.homeSlug} season={m.season} nameFirst className="min-w-0 justify-end" crestClassName="size-5" />
                         <span className="num">
                           {done ? `${m.homeGoals}–${m.awayGoals}` : `${formatKickoff(m.date).split(", ").pop()} IST`}
                         </span>
-                        <TeamBadge slug={m.awaySlug} className="min-w-0" crestClassName="size-5" />
+                        <TeamBadge slug={m.awaySlug} season={m.season} className="min-w-0" crestClassName="size-5" />
                       </div>
                     </Link>
                   </li>

@@ -9,7 +9,8 @@ import assistBootDark from "@/assets/assist-boot-dark.png";
 import ownGoalSymbol from "@/assets/own-goal-symbol.png.asset.json";
 import penaltyEarnedSymbol from "@/assets/penalty-earned-v2.png.asset.json";
 import penaltyMissedSymbol from "@/assets/penalty-missed-v2.png.asset.json";
-import { PENALTY_EVENT_LABELS, teamName, type Match, type MatchLineup } from "@/lib/league";
+import { PENALTY_EVENT_LABELS, type Match, type MatchLineup } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
 import { debutants } from "@/lib/debuts";
 import { useLeague, useLeagueRaw } from "@/lib/league-data";
 import { placeStarters } from "@/lib/lineup-slots";
@@ -166,6 +167,7 @@ function PitchHalf({ side, match, view }: { side: "home" | "away"; match: Match;
 }
 
 function TeamHeader({ side, match }: { side: "home" | "away"; match: Match }) {
+  const { teamName } = useClubs(match.season);
   const slug = side === "home" ? match.homeSlug : match.awaySlug;
   const formation = side === "home" ? match.homeFormation : match.awayFormation;
   return (
@@ -177,6 +179,7 @@ function TeamHeader({ side, match }: { side: "home" | "away"; match: Match }) {
 }
 
 function Substitutes({ side, match, view }: { side: "home" | "away"; match: Match; view: LineupView }) {
+  const { teamName } = useClubs(match.season);
   const substitutes = match.lineups
     .filter((entry) => entry.side === side && entry.role === "substitute")
     .sort((a, b) => a.positionIndex - b.positionIndex);

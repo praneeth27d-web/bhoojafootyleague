@@ -10,7 +10,7 @@ import { moveLabel, transferHistory, type HistoryStep } from "@/lib/transfer-his
 /** Every club a player has been at, newest move first and their first club at the bottom. */
 export function TransferHistory({ playerId }: { playerId: string }) {
   const { transfers, rosters, players } = useLeagueRaw();
-  const { teamName } = useClubs("all");
+  const { nameAt } = useClubs("all");
   const { start, steps } = transferHistory(playerId, transfers, rosters ?? []);
   if (!start && steps.length === 0) return null;
 
@@ -23,12 +23,12 @@ export function TransferHistory({ playerId }: { playerId: string }) {
       <ol className="divide-y divide-border">
         {[...steps].reverse().map((step) => (
           <li key={step.key} className="flex items-center gap-3 px-4 py-3.5">
-            <ClubLink slug={step.to}><TeamCrest slug={step.to} className="size-8" /></ClubLink>
+            <ClubLink slug={step.to}><TeamCrest slug={step.to} season={step.season} className="size-8" /></ClubLink>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold"><ClubLink slug={step.to}>{teamName(step.to)}</ClubLink></p>
-              {step.from && <p className="text-xs text-muted-foreground">from <ClubLink slug={step.from}>{teamName(step.from)}</ClubLink></p>}
+              <p className="text-sm font-bold"><ClubLink slug={step.to}>{nameAt(step.to, step.season)}</ClubLink></p>
+              {step.from && <p className="text-xs text-muted-foreground">from <ClubLink slug={step.from}>{nameAt(step.from, step.season)}</ClubLink></p>}
               {step.otherWay.length > 0 && <p className="text-xs text-muted-foreground">{step.kind === "transfer" ? "with " : "for "}{people(step)}{step.kind === "transfer" && " going the other way"}</p>}
-              {step.kind === "swap" && !!step.fee && step.payer && <p className="text-xs text-muted-foreground">{teamName(step.payer)} also paid ₹{step.fee}cr</p>}
+              {step.kind === "swap" && !!step.fee && step.payer && <p className="text-xs text-muted-foreground">{nameAt(step.payer, step.season)} also paid ₹{step.fee}cr</p>}
               <p className="mt-0.5 text-xs text-muted-foreground">Season {step.season}{step.date && ` · ${formatShortDate(step.date)}`}</p>
             </div>
             <span className="num shrink-0 text-right text-sm font-bold text-primary">{moveLabel(step)}</span>
@@ -36,9 +36,9 @@ export function TransferHistory({ playerId }: { playerId: string }) {
         ))}
         {start && (
           <li className="flex items-center gap-3 px-4 py-3.5">
-            <ClubLink slug={start.club}><TeamCrest slug={start.club} className="size-8" /></ClubLink>
+            <ClubLink slug={start.club}><TeamCrest slug={start.club} season={start.season} className="size-8" /></ClubLink>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold"><ClubLink slug={start.club}>{teamName(start.club)}</ClubLink></p>
+              <p className="text-sm font-bold"><ClubLink slug={start.club}>{nameAt(start.club, start.season)}</ClubLink></p>
               <p className="mt-0.5 text-xs text-muted-foreground">Season {start.season}</p>
             </div>
             <span className="shrink-0 text-right text-sm font-semibold text-muted-foreground">First club</span>

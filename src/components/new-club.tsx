@@ -8,6 +8,7 @@ import { clubsQueryKey, useClubs } from "@/lib/club-data";
 import { normalizeClubCrest } from "@/lib/club-crest";
 import { validateNewClub } from "@/lib/clubs";
 import { slugify } from "@/lib/league";
+import { adminDb } from "@/lib/admin-db";
 
 const inputClass = "mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-primary";
 
@@ -55,7 +56,7 @@ export function NewClub({ season, allowed, refresh }: { season: number; allowed:
       const upload = await supabase.storage.from("club-crests").upload(path, crest, { contentType: "image/png", upsert: false });
       if (upload.error) throw upload.error;
       uploaded = true;
-      const result = await supabase.from("clubs").insert({ slug, name: name.trim(), short: short.trim().toUpperCase(), first_season: season, crest_path: path });
+      const result = await adminDb.from("clubs").insert({ slug, name: name.trim(), short: short.trim().toUpperCase(), first_season: season, crest_path: path });
       if (result.error) throw result.error;
       uploaded = false;
       await queryClient.invalidateQueries({ queryKey: clubsQueryKey, refetchType: "all" });

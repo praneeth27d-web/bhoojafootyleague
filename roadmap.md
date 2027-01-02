@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Update 2: Manage clubs, season-scoped branding and crest upload, historical displays, undo and desktop/phone checks.
+
 - [ ] Goalkeeper saves: timed live entry, completed-match corrections, official icon, shared totals, penalty event types, and browser/test verification. Other requested updates are outside this turn.
 
 - [x] Finish Finance with zero opening balances, exclude all pre-update transfers, and verify grants and public statements.

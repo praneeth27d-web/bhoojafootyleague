@@ -1,7 +1,8 @@
 import { useRef, type ReactNode, type TouchEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { teamName, type Match } from "@/lib/league";
+import { type Match } from "@/lib/league";
+import { useClubs } from "@/lib/club-data";
 import { matchdayPlace, swipeDirection } from "@/lib/matchday-order";
 
 /** True when the finger started on something that already moves sideways, such as a wide table. */
@@ -15,6 +16,7 @@ function movesSideways(target: EventTarget | null, stop: Element) {
 const arrowClass = "flex size-9 shrink-0 items-center justify-center rounded-md border border-border transition-colors";
 
 function Arrow({ match, side }: { match: Match | null; side: "previous" | "next" }) {
+  const { teamName } = useClubs(match?.season);
   const Icon = side === "previous" ? ChevronLeft : ChevronRight;
   if (!match) return <span aria-hidden="true" className={`${arrowClass} opacity-30`}><Icon className="size-4" /></span>;
   // Replacing keeps Back going to where the visitor came from, not through every match they swiped past.

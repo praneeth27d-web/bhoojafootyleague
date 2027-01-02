@@ -53,6 +53,55 @@ export type Database = {
           },
         ]
       }
+      club_season_profiles: {
+        Row: {
+          club_slug: string
+          created_at: string
+          crest_path: string | null
+          id: string
+          name: string
+          season: number
+          short: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          club_slug: string
+          created_at?: string
+          crest_path?: string | null
+          id?: string
+          name: string
+          season: number
+          short: string
+          updated_at?: string
+        }
+        Update: {
+          club_slug?: string
+          created_at?: string
+          crest_path?: string | null
+          id?: string
+          name?: string
+          season?: number
+          short?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_season_profiles_club_slug_fkey"
+            columns: ["club_slug"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "club_season_profiles_season_fkey"
+            columns: ["season"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["number"]
+          },
+        ]
+      }
       clubs: {
         Row: {
           created_at: string
