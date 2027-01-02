@@ -1,0 +1,1 @@
+ALTER TABLE public.match_lineups ADD COLUMN goals_conceded integer DEFAULT NULL CHECK (goals_conceded IS NULL OR goals_conceded >= 0);

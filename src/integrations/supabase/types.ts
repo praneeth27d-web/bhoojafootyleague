@@ -183,6 +183,7 @@ export type Database = {
       match_lineups: {
         Row: {
           created_at: string
+          goals_conceded: number | null
           id: string
           is_replacement: boolean
           match_id: string
@@ -197,6 +198,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          goals_conceded?: number | null
           id?: string
           is_replacement?: boolean
           match_id: string
@@ -210,6 +212,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          goals_conceded?: number | null
           id?: string
           is_replacement?: boolean
           match_id?: string
