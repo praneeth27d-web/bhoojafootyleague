@@ -6,11 +6,11 @@ import { ClubLink } from "@/components/profile-links";
 import { TeamCrest } from "@/components/team-badge";
 import type { Match } from "@/lib/league";
 import { chancesNow } from "@/lib/live-chances";
-import { powerRankings } from "@/lib/power-rankings";
+import { lineupRatings, powerRankings } from "@/lib/power-rankings";
 import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
 
-/** Each club's chance of winning, from the Power Rankings before the match and from the score and clock once it is live. */
+/** Each club's chance of winning, from the Power Rankings (and the lineups, once both are in) before the match and from the score and clock once it is live. */
 export function WinChance({ match, teamName }: { match: Match; teamName: (slug: string) => string }) {
   const data = useRankingData();
   const live = match.status === "live";
@@ -18,11 +18,13 @@ export function WinChance({ match, teamName }: { match: Match; teamName: (slug: 
   const ratings = useMemo(() => {
     // Ratings belong to the season being viewed.
     if (data.season !== match.season) return null;
+    const fromLineups = lineupRatings(data, match);
+    if (fromLineups) return { ...fromLineups, lineups: true };
     const { clubs } = powerRankings(data);
     const rating = (slug: string) => clubs.find((c) => c.slug === slug)?.rating;
     const [home, away] = [rating(match.homeSlug), rating(match.awaySlug)];
-    return home === undefined || away === undefined ? null : { home, away };
-  }, [data, match.season, match.homeSlug, match.awaySlug]);
+    return home === undefined || away === undefined ? null : { home, away, lineups: false };
+  }, [data, match]);
   if (!ratings) return null;
 
   const { start, current, penalty, canDraw, secondLeg } = chancesNow(match, ratings, data.matches, now);
@@ -53,7 +55,9 @@ export function WinChance({ match, teamName }: { match: Match; teamName: (slug: 
         <p className="mt-3 text-xs text-muted-foreground">
           {live
             ? <>Changes with every goal, penalty, card and minute. Before kick-off: <span className="num">{teamName(match.homeSlug)} {start.home}%{canDraw && `, draw ${start.draw}%`}, {teamName(match.awaySlug)} {start.away}%</span>.</>
-            : <>Based on today's <Link to="/power-rankings" className="font-semibold text-primary hover:underline">Power Rankings</Link>{secondLeg && " and the first leg"}, so it changes with every match and transfer.</>}
+            : ratings.lineups
+            ? <>Based on the players in today's lineups, replacements included, and each club's form in the <Link to="/power-rankings" className="font-semibold text-primary hover:underline">Power Rankings</Link>{secondLeg && ", plus the first leg"}.</>
+            : <>Based on today's <Link to="/power-rankings" className="font-semibold text-primary hover:underline">Power Rankings</Link>{secondLeg && " and the first leg"}, so it changes with every match and transfer, and once both lineups are in.</>}
         </p>
       </div>
     </Card>

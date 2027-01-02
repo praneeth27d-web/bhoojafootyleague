@@ -68,7 +68,7 @@
 
 - Average value (`averageValue` in `src/lib/market-value.ts`) divides by at least 5 players. Always use it instead of dividing by squad size.
 
-- Win chances in match previews (`src/components/win-chance.tsx`, `matchChances`) and the rating graph (`src/components/rating-graph.tsx`, `ratingHistory`) both read the Power Rankings; load their data with `useRankingData`. Clubs show both on their Summary tab (`ClubPowerRanking`). League matches always keep at least 1% for a draw; playoffs have none.
+- Win chances in match previews (`src/components/win-chance.tsx`, `matchChances`) and the rating graph (`src/components/rating-graph.tsx`, `ratingHistory`) both read the Power Rankings; load their data with `useRankingData`. Clubs show both on their Summary tab (`ClubPowerRanking`). League matches always keep at least 1% for a draw; playoffs have none. Once both clubs have five starters in, `lineupRatings` replaces the club ratings for that match, live included (league admin's request): same weights, but value and player form come from the ten players starting, replacements too, and club form stays. Playoff chances use it for that match as well; Power Rankings and fixture difficulty never do.
 
 - Live win chances (`src/lib/live-chances.ts`) start from the Power Rankings and move with the score, clock, first-leg lead and shootout. `WinChance` shows them on live matches and the pre-match version in previews; keep the two equal at kick-off. A red card leaves a club a player short for the rest of the match, a yellow costs 1 to 2 points, and an untaken penalty moves the chances 80% of the way to a goal (all requested by the league admin).
 

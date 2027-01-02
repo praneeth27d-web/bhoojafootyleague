@@ -7,7 +7,7 @@ import { useClubs } from "@/lib/club-data";
 import { useLeague } from "@/lib/league-data";
 import { chancesNow } from "@/lib/live-chances";
 import { chancePercent, playoffChances, type Chance } from "@/lib/playoff-chances";
-import { powerRankings, type MatchChances } from "@/lib/power-rankings";
+import { lineupRatings, lineupsReady, powerRankings, type MatchChances } from "@/lib/power-rankings";
 import { useRankingData } from "@/lib/use-power-rankings";
 import { cn } from "@/lib/utils";
 
@@ -29,13 +29,15 @@ export function PlayoffChances() {
   const { teams, teamName } = useClubs();
   const { matches, knockouts } = useLeague();
   const playing = useMemo(() => [...matches, ...knockouts].filter((m) => m.status === "live"), [matches, knockouts]);
+  /** Matches with their own chances: being played, or with both lineups in. */
+  const known = useMemo(() => [...matches, ...knockouts].filter((m) => m.status === "live" || (m.status === "upcoming" && lineupsReady(m))), [matches, knockouts]);
   const now = useNow(playing.length > 0);
   const moment = playing.length > 0 ? Math.floor(now / REFRESH_MS) * REFRESH_MS : 0;
   const clubs = useMemo(() => {
     const ratings = new Map(powerRankings(data).clubs.map((c) => [c.slug, c.rating]));
-    const live = new Map<string, MatchChances>(playing.map((m) => [m.id, chancesNow(m, { home: ratings.get(m.homeSlug) ?? 60, away: ratings.get(m.awaySlug) ?? 60 }, data.matches, moment).current]));
+    const live = new Map<string, MatchChances>(known.map((m) => [m.id, chancesNow(m, lineupRatings(data, m) ?? { home: ratings.get(m.homeSlug) ?? 60, away: ratings.get(m.awaySlug) ?? 60 }, data.matches, moment).current]));
     return playoffChances({ clubs: teams, league: matches, playoffs: knockouts, history: data.matches, ratings, live });
-  }, [data, teams, matches, knockouts, playing, moment]);
+  }, [data, teams, matches, knockouts, known, moment]);
 
   if (matches.length === 0) return <Card title="Playoff chances"><p className="px-4 py-10 text-center text-sm text-muted-foreground">Chances appear once the season's fixtures are added.</p></Card>;
 

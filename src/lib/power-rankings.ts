@@ -111,8 +111,8 @@ export function teamForm(results: number[]): number {
   }, 0);
 }
 
-/** Every club's rating at the end of a day. An empty day means before the season's first transfer or match. */
-export function rateClubs(data: RankingData, day: string): ClubRating[] {
+/** The figures behind every club's rating at the end of a day, and how far each part is from the league average. */
+function measureClubs(data: RankingData, day: string) {
   const { season, clubs } = data;
   const averagesOn = (when: string) => {
     const at = squadsOn(when, data.players, data.transfers);
@@ -159,8 +159,15 @@ export function rateClubs(data: RankingData, day: string): ClubRating[] {
     const spread = Math.max(MIN_SPREAD[factor], Math.sqrt(mean(values.map((v) => (v - middle) ** 2))));
     scaled.set(factor, (value) => (value - middle) / spread);
   }
-  const show = (spreads: number) => Math.max(1, Math.min(99, AVERAGE_RATING + POINTS_PER_SPREAD * spreads));
+  const formOf = (player: Pick<RankedPlayer, "id" | "position">) => playerForm(player.id, player.position, played, usual);
+  return { raw, scaled, formOf };
+}
 
+const show = (spreads: number) => Math.max(1, Math.min(99, AVERAGE_RATING + POINTS_PER_SPREAD * spreads));
+
+/** Every club's rating at the end of a day. An empty day means before the season's first transfer or match. */
+export function rateClubs(data: RankingData, day: string): ClubRating[] {
+  const { raw, scaled } = measureClubs(data, day);
   const rated = raw.map((club) => {
     let total = 0;
     const scores = {} as Record<Factor, number | null>;
@@ -191,6 +198,33 @@ export function powerRankings(data: RankingData): PowerRankings {
   const now = rateClubs(data, latest ?? "");
   const before = latest === null ? now : rateClubs(data, days.at(-2) ?? "");
   return { clubs: now.map((c) => ({ ...c, change: before.find((b) => b.slug === c.slug)!.rank - c.rank })), latest };
+}
+
+const TEAM_SIZE = 5;
+const startersOf = (match: Pick<Match, "lineups">, side: "home" | "away") => match.lineups.filter((l) => l.side === side && l.role === "starter");
+
+/** Both clubs have named all five starters. */
+export const lineupsReady = (match: Pick<Match, "lineups">) => startersOf(match, "home").length >= TEAM_SIZE && startersOf(match, "away").length >= TEAM_SIZE;
+
+/**
+ * Both clubs' strength for one match from the players actually starting, replacements included, or null until both
+ * lineups are in. The weights are the Power Rankings' own, but the value and player form parts judge these five
+ * against the clubs' strongest fives, because whoever isn't playing can't help. Club form stays.
+ */
+export function lineupRatings(data: RankingData, match: Pick<Match, "homeSlug" | "awaySlug" | "lineups">): { home: number; away: number } | null {
+  if (!lineupsReady(match)) return null;
+  const { raw, scaled, formOf } = measureClubs(data, eventDays(data).at(-1) ?? "");
+  const players = new Map(data.players.map((p) => [p.id, p]));
+  const rate = (side: "home" | "away") => {
+    const club = raw.find((c) => c.slug === (side === "home" ? match.homeSlug : match.awaySlug));
+    if (!club) return null;
+    const five = startersOf(match, side).map((l) => ({ id: l.playerId, position: players.get(l.playerId)?.position ?? null, marketValue: players.get(l.playerId)?.marketValue ?? l.marketValue ?? null }));
+    const value = scaled.get("superValue")!(averageValue(five) / CRORE);
+    const form = scaled.get("players")!(mean(five.map(formOf)));
+    return show(((WEIGHTS.value + WEIGHTS.superValue) * value + WEIGHTS.form * scaled.get("form")!(club.factors.form) + WEIGHTS.players * form) / 100);
+  };
+  const [home, away] = [rate("home"), rate("away")];
+  return home === null || away === null ? null : { home, away };
 }
 
 /** Every club's rating at the start of the season and after each day with a match or transfer, oldest first. */

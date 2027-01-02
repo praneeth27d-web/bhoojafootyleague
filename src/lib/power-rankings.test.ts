@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Match } from "./league";
-import { matchChances, powerRankings, rateClubs, ratingHistory, resultValue, seasonMoves, squadsOn, teamForm, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
+import { lineupRatings, matchChances, powerRankings, rateClubs, ratingHistory, resultValue, seasonMoves, squadsOn, teamForm, winChance, type RankedPlayer, type RankingData, type RankingTransfer } from "./power-rankings";
 
 const player = (id: string, teamSlug: string, cr: number): RankedPlayer => ({ id, name: id, slug: id, teamSlug, inSquad: true, marketValue: `₹${cr}cr`, position: "CM" });
 const squad = (club: string, cr: number, size = 6) => Array.from({ length: size }, (_, i) => player(`${club}${i}`, club, cr));
@@ -113,4 +113,25 @@ test("each part shows its real value and place, and clubs level on it share a pl
   assert.deepEqual(["a", "b", "c"].map((s) => of(s).places.superValue), [1, 2, 2]);
   assert.equal(Math.round(of("a").crores.superValue), 45);
   assert.equal(of("a").places.form, null);
+});
+
+const five = (ids: string[], side: "home" | "away") => ids.map((playerId, positionIndex) => ({ playerId, side, role: "starter", positionIndex, played: true, isReplacement: false }));
+const named = (home: string[], away: string[]) => ({ homeSlug: "a", awaySlug: "b", lineups: [...five(home, "home"), ...five(away, "away")] }) as unknown as Match;
+const ids = (club: string) => [0, 1, 2, 3, 4].map((i) => `${club}${i}`);
+
+test("chances follow the players starting, once both lineups are in", () => {
+  const d = data();
+  const full = lineupRatings(d, named(ids("a"), ids("b")))!;
+  assert.ok(full.home > full.away);
+  // Club a without its best players, filled with replacements from the weakest club.
+  const weak = lineupRatings(d, named(["a0", ...ids("c").slice(0, 4)], ids("b")))!;
+  assert.ok(weak.home < weak.away);
+  assert.equal(weak.away, full.away);
+  assert.equal(lineupRatings(d, named(ids("a").slice(0, 4), ids("b"))), null);
+});
+
+test("bench players make no difference once the lineups are in", () => {
+  const d = data({ players: [...data().players, player("bench", "a", 1)] });
+  const r = lineupRatings(d, named(ids("a"), ids("b")))!;
+  assert.ok(Math.abs(r.home - lineupRatings(data(), named(ids("a"), ids("b")))!.home) < 1e-9);
 });
